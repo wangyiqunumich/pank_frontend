@@ -1251,6 +1251,29 @@ export default function KnowledgeGraph({ inspectSelection, prefetchEvidence = tr
       if (!wasHovering) dispatch(setHoverState(true));
       setHoverTarget(next);
     });
+    cy.on('drag', 'node', ({target}) => {
+      const annotation = target.data('cellPlacement');
+      if (!annotation) return;
+      const region = cy.getElementById(`__cell_background__:${annotation.cellId}`);
+      if (region.empty()) return;
+      const center = region.position();
+      const dx = target.position('x') - center.x;
+      const dy = target.position('y') - center.y;
+      const rx = region.width() / 2, ry = region.height() / 2;
+      if (annotation.placement === 'surface') {
+        const radius = Math.hypot(dx / rx, dy / ry);
+        target.position(radius ? {x: center.x + dx / radius, y: center.y + dy / radius}
+          : {x: center.x + rx, y: center.y});
+      } else {
+        // All four corners stay strictly inside, including the node border.
+        const margin = Math.hypot((target.outerWidth() / 2 + 1) / rx, (target.outerHeight() / 2 + 1) / ry);
+        const radius = Math.hypot(dx / rx, dy / ry);
+        if (radius > 0 && radius + margin >= 1) {
+          const scale = Math.max(0, 1 - margin) / radius;
+          target.position({x: center.x + dx * scale, y: center.y + dy * scale});
+        }
+      }
+    });
     cy.on('viewport grab', () => { if (hoverEnabled.current) dismissHover(); });
     cy.on("zoom", () => {
       setZoomLevel(cy.zoom());

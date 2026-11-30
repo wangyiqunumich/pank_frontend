@@ -242,7 +242,7 @@ export function graphElements(result, positions = {}, routes = {}, options = {})
     const position = finitePoint(positions[node['~id']]) || { x: index * 36, y: 0 };
     const sample = review ? {} : samplePresentation(node, result);
     const label = node.list_label || (labels.includes('provenance') ? 'Metadata definition' : sample.sample_display_label || raw.name || node.display_label || raw.id || node['~id']);
-    return { data: { ...raw, ...sample, evidence_properties: { ...raw }, element_kind: 'node', viewer_ref: node.ref ? { ...node.ref } : null, id: node['~id'], label: displayWords(label).length > 55 ? displayWords(label).slice(0, 52) + '…' : displayWords(label), type, raw_labels: labels, Level: positions[node['~id']]?.Level || 'Core' }, position: { ...position } };
+    return { data: { ...raw, ...sample, evidence_properties: { ...raw }, cellPlacement: positions[node['~id']]?.cellPlacement || null, element_kind: 'node', viewer_ref: node.ref ? { ...node.ref } : null, id: node['~id'], label: displayWords(label).length > 55 ? displayWords(label).slice(0, 52) + '…' : displayWords(label), type, raw_labels: labels, Level: positions[node['~id']]?.Level || 'Core' }, position: { ...position } };
   });
   const byId = Object.fromEntries(nodes.map((node) => [node.data.id, node]));
   const edgeStyles = new Map();
@@ -345,6 +345,10 @@ export function updateGraphElements(cy, next, previous) {
           existing.lock();
           layoutChanged = true;
         }
+      } else if (node.data.cellPlacement && (!samePosition(baseline, modelPositions.get(node.data.id))
+          || JSON.stringify(existing.data('cellPlacement')) !== JSON.stringify(node.data.cellPlacement))) {
+        existing.position(modelPositions.get(node.data.id));
+        layoutChanged = true;
       } else if (baseline && !samePosition(existing.position(), baseline)) movedNodes.add(node.data.id);
       else if (!samePosition(existing.position(), modelPositions.get(node.data.id))) {
         existing.position(modelPositions.get(node.data.id));

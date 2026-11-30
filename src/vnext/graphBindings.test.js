@@ -356,9 +356,13 @@ test('mixed expression and CCC reuse the exact Cell and reserve one region per o
   expect(layout.cell_regions.map(region => region.id)).toEqual(['CL_0002410_active', 'CL_0000115', 'CL_0000169']);
   const receiver = layout.cell_regions[1];
   expect(receiver.label).toBe('');
-  expect(xy.KDR.x).toBe(receiver.x);
+  expect(xy.KDR.x).toBe(receiver.x - receiver.width / 2);
+  const sender = layout.cell_regions[0];
+  expect(xy.TIMP3.x).toBe(sender.x + sender.width / 2);
+  expect(xy.KDR.cellPlacement).toEqual({cellId: receiver.id, placement: 'surface'});
+  expect(xy.CL_0000115.cellPlacement).toEqual({cellId: receiver.id, placement: 'inside'});
   expect(xy.CL_0000115.x).toBe(receiver.x);
-  expect(xy.CL_0000115.y).toBeGreaterThan(xy.KDR.y);
+  expect(xy.CL_0000115.y).toBe(receiver.y);
   expect(xy.other.y).toBeGreaterThan(receiver.y + receiver.height / 2);
   const bound = graphElements(graph, xy, {}, {cellRegions: layout.cell_regions});
   expect(bound.nodes.filter(node => !node.data.cellRegion).map(node => node.data.id)).toEqual(ids);
