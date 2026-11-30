@@ -48,7 +48,7 @@ export function cccCellLayout(graph, positions = {}) {
   const labelWidth = id => {
     const node = nodes.get(id);
     const label = node?.list_label || node?.['~properties']?.name || node?.display_label || id;
-    return Math.min(55, String(label).length) * 6 + 12;
+    return Math.max(positions[id]?.width || 0, Math.min(55, String(label).length) * 3.6 + 9);
   };
   let right = 0;
   let bottom = 0;
@@ -67,10 +67,14 @@ export function cccCellLayout(graph, positions = {}) {
       sides[direction >= 0 ? 'right' : 'left'].push(gene);
     }
     const maxWidth = genes.reduce((max, gene) => Math.max(max, labelWidth(gene)), 0);
-    const width = Math.max(90, cellNode ? labelWidth(cellNode) * 1.35 : label.length * 3.8 + 18,
-      (cellNode ? labelWidth(cellNode) : 0) + maxWidth + 32);
     const rows = Math.max(sides.left.length, sides.right.length);
-    const height = Math.max(62, rows * 30 + 20);
+    const insideWidth = cellNode ? labelWidth(cellNode) : 0;
+    // Captions wrap independently of the membrane. Reserve body space for
+    // actual nodes, with clearance for expression edges and each surface row.
+    const width = cellNode
+      ? insideWidth + (genes.length ? maxWidth + 42 : 20)
+      : 48 + Math.min(maxWidth, 64) * 0.3 + Math.min(genes.length - 1, 6) * 4;
+    const height = Math.max(cellNode ? 48 : 38, width * 0.59, (rows - 1) * 32 + 34);
     const x = right + previousOverhang + maxWidth / 2 + width / 2;
     const y = 0;
     const place = (node, x, y, placement) => {
@@ -84,10 +88,10 @@ export function cccCellLayout(graph, positions = {}) {
       });
     }
     if (cellNode) place(cellNode, x, y, 'inside');
-    regions.push({id, label: cellNode ? '' : label, x, y, width, height,
+    regions.push({id, label: cellNode ? '' : label, x, y, width, height, captionWidth: width * 0.67,
       border: BORDER_COLORS[regions.length % BORDER_COLORS.length]});
     previousOverhang = maxWidth / 2;
-    right = x + width / 2 + 34;
+    right = x + width / 2 + 23;
     bottom = Math.max(bottom, y + height / 2);
   }
   if (!regions.length) return null;
@@ -107,4 +111,19 @@ export function cccCellLayout(graph, positions = {}) {
     }
   }
   return {xy, layout: {mode: 'cell_type_mode', cell_regions: regions}};
+}
+
+// Project a dragged center back onto its declared surface or inside the region.
+// "inside" includes clearance for every corner of the rendered node.
+export function constrainCellPosition(placement, point, center, rx, ry, halfWidth, halfHeight) {
+  const dx = point.x - center.x, dy = point.y - center.y;
+  const radius = Math.hypot(dx / rx, dy / ry);
+  if (placement === 'surface') {
+    return radius ? {x: center.x + dx / radius, y: center.y + dy / radius}
+      : {x: center.x + rx, y: center.y};
+  }
+  const margin = Math.hypot((halfWidth + 1) / rx, (halfHeight + 1) / ry);
+  if (!radius || radius + margin < 1) return point;
+  const scale = Math.max(0, 1 - margin) / radius;
+  return {x: center.x + dx * scale, y: center.y + dy * scale};
 }

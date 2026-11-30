@@ -282,7 +282,7 @@ export function graphElements(result, positions = {}, routes = {}, options = {})
     if (!region?.id || ![region.x, region.y, region.width, region.height].every(Number.isFinite)
         || region.width <= 0 || region.height <= 0) continue;
     const id = `__cell_background__:${region.id}`;
-    nodes.push({data: {id, label: region.label, cellRegion: true, regionWidth: region.width,
+    nodes.push({data: {id, label: region.label, cellRegion: true, regionWidth: region.width, captionWidth: region.captionWidth || region.width,
       regionHeight: region.height, regionBorder: region.border,
       cellTypeRef: region.cell_type_ref},
       position: {x: region.x, y: region.y}, selectable: false, grabbable: false, locked: true});

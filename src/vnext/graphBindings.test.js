@@ -373,3 +373,15 @@ test('mixed expression and CCC reuse the exact Cell and reserve one region per o
   }}, ...expression]});
   expect(ambiguous.xy.KDR.y).toBeGreaterThan(ambiguous.xy.CL_0000115.y);
 });
+
+test('cell dimensions respond to internal content and surface occupancy', () => {
+  const ids = ['L1','L2','R','CL_101','CL_102'];
+  const nodes = ids.map(id => ({'~id': id}));
+  const edge = {'~type':'LIGAND_RECEPTOR','~start':'L1','~end':'R',ccc_context:{
+    sender_cell_id:'CL_101',source:'A long name for a sender cell',receiver_cell_id:'CL_102',target:'Receiver'}};
+  const region = edges => cccCellLayout({nodes,edges}).layout.cell_regions[0];
+  const empty = region([edge]);
+  expect(region([edge,{'~type':'GENE_DETECTED_IN','~start':'L1','~end':'CL_101'}]).width).toBeGreaterThan(empty.width);
+  expect(region([edge,{...edge,'~start':'L2'}]).height).toBeGreaterThan(empty.height);
+  expect(region([{...edge,ccc_context:{...edge.ccc_context,source:'A'}}]).width).toBe(empty.width);
+});

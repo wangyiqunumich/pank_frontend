@@ -1,3 +1,4 @@
+import {constrainCellPosition} from './cccCellLayout';
 "use client";
 
 import '../components/styles.css';
@@ -1175,11 +1176,11 @@ export default function KnowledgeGraph({ inspectSelection, prefetchEvidence = tr
           selector: 'node[cellRegion]',
           style: {
             'shape': 'ellipse', 'width': 'data(regionWidth)', 'height': 'data(regionHeight)',
-            'background-opacity': 0,
-            'border-color': 'data(regionBorder)', 'border-width': 0.9,
+            'background-color': 'data(regionBorder)', 'background-opacity': 0.035,
+            'border-color': 'data(regionBorder)', 'border-width': 0.65,
             'label': 'data(label)', 'color': 'data(regionBorder)', 'font-size': '5.5px',
-            'text-wrap': 'wrap', 'text-max-width': 'data(regionWidth)',
-            'font-weight': 700, 'text-valign': 'top', 'text-halign': 'center', 'text-margin-y': -2,
+            'text-wrap': 'wrap', 'text-max-width': 'data(captionWidth)',
+            'font-weight': 500, 'text-valign': 'center', 'text-halign': 'center', 'text-margin-y': 0,
             'text-background-opacity': 0, 'events': 'no',
             'z-index-compare': 'manual', 'z-index': -1,
           },
@@ -1256,23 +1257,8 @@ export default function KnowledgeGraph({ inspectSelection, prefetchEvidence = tr
       if (!annotation) return;
       const region = cy.getElementById(`__cell_background__:${annotation.cellId}`);
       if (region.empty()) return;
-      const center = region.position();
-      const dx = target.position('x') - center.x;
-      const dy = target.position('y') - center.y;
-      const rx = region.width() / 2, ry = region.height() / 2;
-      if (annotation.placement === 'surface') {
-        const radius = Math.hypot(dx / rx, dy / ry);
-        target.position(radius ? {x: center.x + dx / radius, y: center.y + dy / radius}
-          : {x: center.x + rx, y: center.y});
-      } else {
-        // All four corners stay strictly inside, including the node border.
-        const margin = Math.hypot((target.outerWidth() / 2 + 1) / rx, (target.outerHeight() / 2 + 1) / ry);
-        const radius = Math.hypot(dx / rx, dy / ry);
-        if (radius > 0 && radius + margin >= 1) {
-          const scale = Math.max(0, 1 - margin) / radius;
-          target.position({x: center.x + dx * scale, y: center.y + dy * scale});
-        }
-      }
+      target.position(constrainCellPosition(annotation.placement, target.position(), region.position(),
+        region.width() / 2, region.height() / 2, target.outerWidth() / 2, target.outerHeight() / 2));
     });
     cy.on('viewport grab', () => { if (hoverEnabled.current) dismissHover(); });
     cy.on("zoom", () => {
