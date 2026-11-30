@@ -1,7 +1,7 @@
-import {constrainCellPosition} from './cccCellLayout';
 "use client";
 
 import '../components/styles.css';
+import {constrainCellPosition} from './cccCellLayout';
 import { compactCardModel } from './cardPresentationLayout';
 import cardLayout from '../schema/card_layout_schema.json';
 import { recordedInfocardModel, recordedText } from '../vnext/recordedPresentation';
