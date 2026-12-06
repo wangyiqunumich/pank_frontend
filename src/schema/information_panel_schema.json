@@ -45,53 +45,19 @@
         {
           "title": "Donor",
           "fields": [
-            "pankbase_id",
-            "pancdb_id",
-            "center_donor_id"
+            "id",
+            "rrid",
+            "pankbase_id"
           ]
         },
         {
-          "title": "Demographics",
+          "title": "Basic metadata",
           "fields": [
+            "sex",
             "age",
-            "sex_at_birth",
-            "gender",
-            "race",
-            "predicted_genetic_ancestry"
-          ]
-        },
-        {
-          "title": "Recorded status",
-          "fields": [
-            "derived_diabetes_status",
-            "diabetes_type",
-            "diabetes_duration",
-            "aab_state",
-            "aab_count",
-            "aab_panel_complete",
-            "source_t1d_stage",
-            "staging_basis"
-          ]
-        },
-        {
-          "title": "Clinical measurements",
-          "fields": [
-            "bmi",
-            "c_peptide_ng_ml",
-            "hba1c_percentage",
-            "family_history_of_diabetes",
-            "other_disease_records",
-            "other_therapy"
-          ]
-        },
-        {
-          "title": "Donation and coverage",
-          "fields": [
-            "donation_type",
-            "cause_of_death",
-            "hospital_stay_hours",
-            "metadata_coverage",
-            "rna_v3_4_included"
+            "reason_of_death",
+            "hba1c",
+            "aab_positive"
           ]
         }
       ]
@@ -121,15 +87,6 @@
     "ccc_contexts": {
       "title": "Cell–cell contexts",
       "visualization": "ccc_dot_matrix"
-    },
-    "metadata_donor": {
-      "title": "Source annotations"
-    },
-    "metadata_sample": {
-      "title": "Sample crosswalk"
-    },
-    "metadata_sample_source": {
-      "title": "Source memberships"
     }
   },
   "field_labels": {
@@ -155,9 +112,9 @@
     "source_records": "Source annotations",
     "specificity_rank": "Specificity rank",
     "magnitude_rank": "Magnitude rank",
-    "n_donors_sig": "Significant donors",
+    "n_donors_sig": "Donors passing the criterion",
     "n_donors_celltypes_ok": "Eligible donors",
-    "frac_sig_of_eligible": "Significant donor fraction",
+    "frac_sig_of_eligible": "Fraction of eligible donors",
     "n_members": "Members",
     "purity": "Purity",
     "beta": "Effect estimate",
@@ -180,7 +137,7 @@
     "receptor_complex": "Receptor",
     "n_donors_detected": "Donors with detection",
     "passes_specificity_cutoff": "Passes specificity cutoff",
-    "confidence": "Source confidence",
+    "confidence": "JP-derived confidence",
     "lr_means": "Ligand–receptor mean",
     "cellphone_pvals": "CellPhoneDB P value",
     "expr_prod": "Expression product",
@@ -194,7 +151,14 @@
     "description": "Description",
     "tissue_name": "Tissue",
     "effect_allele": "Effect allele",
-    "other_allele": "Other allele"
+    "other_allele": "Other allele",
+    "sex": "Sex",
+    "hba1c": "HbA1c (%)",
+    "aab_positive": "AAB+",
+    "reason_of_death": "Reason of death",
+    "credible_set_id": "Credible set",
+    "credible_set_size": "Variants",
+    "credible_set_purity": "Purity"
   },
   "compact_summaries": {
     "expression": {
@@ -236,7 +200,12 @@
   },
   "field_descriptions": {
     "start_loc": "Start coordinate in base pairs, 0-based.",
-    "end_loc": "End coordinate in base pairs, exclusive."
+    "end_loc": "End coordinate in base pairs, exclusive.",
+    "confidence": "JP-derived measure added to the LIANA+ output; not a native LIANA confidence statistic.",
+    "n_donors_celltypes_ok": "Pair-specific eligible donors with both sender and receiver cell types; this denominator is not all 46 donors.",
+    "n_donors_sig": "Native count of eligible donors passing the source criterion for this ligand–receptor context.",
+    "cellphone_pvals": "Native CellPhoneDB P value from 1,000 permutations. A stored zero is displayed as <0.001; raw downloads retain zero.",
+    "aab_positive": "Positive when at least one tested antibody is positive; negative requires a complete four-antibody panel. Incomplete negative panels remain unrecorded."
   },
   "production_design_source": {
     "branch": "production",
@@ -414,11 +383,11 @@
     "compact_context": {
       "GENE_DETECTED_IN__Gene__anatomical_structure": {
         "method": "Raw-count CPM",
-        "data": "PanKbase V3.4 · RNA-seq · no treatment"
+        "data": "PanKbase V3.5 · RNA-seq · no treatment"
       },
       "GENE_ENRICHED_IN__Gene__anatomical_structure": {
         "method": "DESeq2 · cell type vs rest",
-        "data": "PanKbase V3.4 · RNA-seq · no treatment"
+        "data": "PanKbase V3.5 · RNA-seq · no treatment"
       }
     },
     "presets": {
@@ -598,26 +567,6 @@
       "frac_sig_of_eligible",
       "passes_specificity_cutoff",
       "confidence"
-    ],
-    "metadata_donor": [
-      "source_records"
-    ],
-    "metadata_sample": [
-      "donor_id",
-      "tissue_id",
-      "modality",
-      "rrid",
-      "conditions",
-      "treatments",
-      "n_cells"
-    ],
-    "metadata_sample_source": [
-      "source_sample_id",
-      "donor_id",
-      "rrid",
-      "rrid_scope",
-      "condition",
-      "treatment"
     ]
   },
   "literal_value_fields": [

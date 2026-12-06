@@ -1,3 +1,4 @@
+import { DATA_RELEASE, CONVENTIONAL_RESULT_PREFIX } from './dataRelease';
 import { newId } from '../utils/agentIdentity';
 import { safeSessionStorage } from '../utils/safeStorage';
 import { abortError, readWithRecovery, waitDelay } from './readRecovery';
@@ -115,7 +116,7 @@ async function admit(path, payload, key) {
 }
 export function createPlanOnce(question, sessionId = '', requestId = null, parentRunId = null) {
   // Legacy call sites retain a stable locally mapped intent; current UI passes UUIDs.
-  const legacyKey = `pank-vnext:intent:1104:${JSON.stringify([sessionId, requestId || question])}`;
+  const legacyKey = `pank-vnext:intent:${DATA_RELEASE}:${JSON.stringify([sessionId, requestId || question])}`;
   const previousIntent = readSaved(legacyKey);
   const id = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId || '') ? requestId : previousIntent?.request_id || newId();
   const durableSessionId = sessionId || previousIntent?.session_id || newId();
@@ -136,9 +137,9 @@ export function createResultOnce(payload) {
   if (!TECH_DEMO && getDevConfig().vnextEnabled && payload.parameters?.edge_id && /^(qtl_|gwas_)/.test(payload.template_id || '')) {
     const { edge_id, variant_id } = payload.parameters;
     if (!/^[0-9a-f]{16,64}$/.test(edge_id) || (variant_id && !/^(?:rs[0-9]{1,20}|(?:chr)?(?:[1-9]|1[0-9]|2[0-2]|X|Y):[0-9]{1,10}_[ACGT]{1,40}_[ACGT]{1,40})$/.test(variant_id))) return Promise.reject(new Error('Invalid signal identity.'));
-    return Promise.resolve({ result_id: `ec2-1104-${edge_id}${variant_id ? `~${variant_id}` : ''}` });
+    return Promise.resolve({ result_id: `${CONVENTIONAL_RESULT_PREFIX}${edge_id}${variant_id ? `~${variant_id}` : ''}` });
   }
-  const key = `pank-vnext:result:1104:${JSON.stringify(payload)}`;
+  const key = `pank-vnext:result:${DATA_RELEASE}:${JSON.stringify(payload)}`;
   if (inFlight.has(key)) return inFlight.get(key);
   const previous = readSaved(key);
   if (identity(previous?.result_id)) return Promise.resolve(previous);
@@ -146,7 +147,7 @@ export function createResultOnce(payload) {
   inFlight.set(key, task);
   return task;
 }
-export const getResult = (id, options = {}) => readWithRecovery(async () => validateIdentity(await (id.startsWith('ec2-1104-') ? conventionalRequest(`/result?${new URLSearchParams({result_id:id})}`, {signal:options.signal}) : request(`/results/${encodeURIComponent(id)}${options.graph_revision !== undefined ? `?graph_revision=${options.graph_revision}` : ''}`, { signal: options.signal })), 'result_id', id, true), options);
+export const getResult = (id, options = {}) => readWithRecovery(async () => validateIdentity(await (/^ec2-(?:1104|202612)-/.test(id) ? conventionalRequest(`/result?${new URLSearchParams({result_id:id})}`, {signal:options.signal}) : request(`/results/${encodeURIComponent(id)}${options.graph_revision !== undefined ? `?graph_revision=${options.graph_revision}` : ''}`, { signal: options.signal })), 'result_id', id, true), options);
 export async function conventionalRequest(path, {signal} = {}) {
   const controller = new AbortController();
   const cancel = () => controller.abort();

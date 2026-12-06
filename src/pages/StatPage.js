@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import data from '../statistics/statistics20261104.json';
+import data from '../statistics/statistics20261206.json';
 import './Statistics.css';
 
 const number = value => value.toLocaleString('en-US');
@@ -23,10 +23,11 @@ const PANKBASE_POLICY_URL = 'https://pankbase.org/policies.html';
 const HPAP_POLICY_URL = 'https://hpap.pmacs.upenn.edu/user-agreement';
 const isPanKbaseSource = source => /\b(PanKbase|PanKgraph)\b/.test(source.name) || ['Metadata', 'Functional API'].includes(source.name);
 const isHPAPSource = source => /\bHPAP\b|PANC-DB/.test(source.name);
-const hasPanKbasePolicy = row => row.sources.some(isPanKbaseSource);
-const hasHPAPPolicy = row => row.sources.some(isHPAPSource);
-const displayedLicenses = row => row.sources.every(source => isPanKbaseSource(source) || isHPAPSource(source)) ? [] : row.licenses.filter(value => value !== 'unknown');
+const hasPanKbasePolicy = row => row.licenseLinks ? row.licenseLinks.some(link => link.license === 'LicenseRef-PanKbase-Data-Use') : row.sources.some(isPanKbaseSource);
+const hasHPAPPolicy = row => row.licenseLinks ? row.licenseLinks.some(link => link.license === 'LicenseRef-HPAP-PanKbase-Authorized-Distribution') : row.sources.some(isHPAPSource);
+const displayedLicenses = row => row.licenseLinks ? row.licenses.filter(value => !['unknown', 'Refer to source', 'LicenseRef-PanKbase-Data-Use', 'LicenseRef-HPAP-PanKbase-Authorized-Distribution'].includes(value)) : row.sources.every(source => isPanKbaseSource(source) || isHPAPSource(source)) ? [] : row.licenses.filter(value => value !== 'unknown');
 function Licenses({ row }) {
+  if (row.licenseLinks) return <div className="stats-licenses">{row.licenseLinks.map(link => <ExternalLink key={`${link.license}:${link.url}`} href={link.url} title={link.license}>{link.label}</ExternalLink>)}</div>;
   const pankbase = hasPanKbasePolicy(row);
   const hpap = hasHPAPPolicy(row);
   const values = displayedLicenses(row);
@@ -47,7 +48,7 @@ export default function StatPage() {
   const [sort, setSort] = useState('count');
   const rows = useMemo(() => data.rows.filter(row => row.kind === kind
     && (!linkedOnly || row.library.length > 0)
-    && (license === 'all' || (license === 'policy' ? hasPanKbasePolicy(row) : license === 'hpap' ? hasHPAPPolicy(row) : license === 'unknown' ? !hasPanKbasePolicy(row) && !hasHPAPPolicy(row) && row.licenses.includes('unknown') : displayedLicenses(row).length > 0))
+    && (license === 'all' || (license === 'policy' ? hasPanKbasePolicy(row) : license === 'hpap' ? hasHPAPPolicy(row) : license === 'unknown' ? !hasPanKbasePolicy(row) && !hasHPAPPolicy(row) && row.licenses.some(value => ['unknown', 'Refer to source'].includes(value)) : displayedLicenses(row).length > 0))
     && [row.name, row.type, row.endpoints, ...row.sources.map(s => s.name), ...row.licenses, ...row.library.map(l => l.label)].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
     .sort((a, b) => sort === 'count' ? b.count - a.count : a.name.localeCompare(b.name)), [kind, query, license, linkedOnly, sort]);
   const reset = () => { setQuery(''); setLicense('all'); setLinkedOnly(false); setSort('count'); };
@@ -56,7 +57,7 @@ export default function StatPage() {
       <div className="stats-eyebrow">DATA RESOURCES <span>{data.release}</span></div>
       <h1 id="stats-title">Statistics & data sources</h1>
       <p className="stats-intro">Explore the biological entities and relationships in PanKgraph, with source provenance, recorded licenses, and links to the PanKbase Data Library.</p>
-      <div className="stats-meta"><span>Version date · November 4, 2026</span><span>Human · GRCh38</span><ExternalLink href="https://data.pankbase.org/">Browse PanKbase Data Library</ExternalLink></div>
+      <div className="stats-meta"><span>Version date · {data.dateLabel || new Date(`${data.date}T12:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}</span><span>Human · GRCh38</span><ExternalLink href="https://data.pankbase.org/">Browse PanKbase Data Library</ExternalLink></div>
     </header>
     <section className="stats-metrics" aria-label="Version totals">
       {[['Graph nodes', data.totals.nodes, 'Biological entities & metadata'], ['Relationships', data.totals.edges, 'Contextualized graph records'], ['Supporting table rows', data.totals.sqlRows, `Across ${data.totals.sqlTables} evidence & lookup tables`]].map(([label, count, description]) => <div className="stats-metric" key={label}><span>{label}</span><strong>{number(count)}</strong><small>{description}</small></div>)}
@@ -77,7 +78,7 @@ export default function StatPage() {
         <tbody>{rows.map(row => <tr key={row.id}>
           <th scope="row"><span className="stats-row-name">{row.name}</span>{row.endpoints && <small className="stats-endpoints">{row.endpoints}</small>}<details className="stats-record-details"><summary>Type & version</summary><code>{row.type}</code>{row.versions.map(version => <small key={version}>{version}</small>)}</details></th>
           <td className="stats-count">{number(row.count)}</td>
-          <td><div className="stats-sources">{row.sources.map(source => <span key={source.name}>{source.url ? <ExternalLink href={source.url}>{source.name}</ExternalLink> : source.name}</span>)}{row.methods && <details><summary>Methods & code</summary>{row.methods.map(method => <div key={method.url}><ExternalLink href={method.url}>{method.label}</ExternalLink></div>)}</details>}</div></td>
+          <td><div className="stats-sources">{row.sources.map(source => <span key={`${source.name}:${source.url || ''}`}>{source.url ? <ExternalLink href={source.url}>{source.name}</ExternalLink> : source.name}</span>)}{row.methods && <details><summary>Methods & code</summary>{row.methods.map(method => <div key={method.url}><ExternalLink href={method.url}>{method.label}</ExternalLink></div>)}</details>}</div></td>
           <td><Licenses row={row} /></td><td><LibraryLinks row={row} /></td>
         </tr>)}</tbody>
       </table>{!rows.length && <div className="stats-empty"><strong>No matching data types</strong><p>Try a different source or clear the filters.</p><button type="button" onClick={reset}>Clear filters</button></div>}</div>

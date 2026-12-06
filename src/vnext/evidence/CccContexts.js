@@ -83,7 +83,7 @@ export function CccDotMatrix({state, display, endpoints}) {
             const diameter = rank >= 0 && rank <= 1 ? 9 + 19 * Math.sqrt(-Math.log10(Math.max(1e-12, rank)) / 12) : 9;
             const intensity = !Number.isFinite(mean) || min === max ? 0.5 : (mean - min) / (max - min);
             const supported = row.selection_status === 'supporting';
-            const label = `${interaction}. Specificity rank: ${row.specificity_rank ?? 'unavailable'}. Ligand–receptor mean: ${row.lr_means ?? 'unavailable'}. ${row.n_donors_sig ?? '?'} / ${row.n_donors_celltypes_ok ?? '?'} significant / eligible donors.${supported ? ' Supports the edge.' : ''}`;
+            const label = `${interaction}. Specificity rank: ${row.specificity_rank ?? 'unavailable'}. Ligand–receptor mean: ${row.lr_means ?? 'unavailable'}. ${row.n_donors_sig ?? '?'} / ${row.n_donors_celltypes_ok ?? '?'} donors passing the criterion / pair-specific eligible donors.${supported ? ' Supports the edge.' : ''}`;
             return <tr key={i}><th scope="row">{interaction}</th><td><span className="xe-ccc-mark" tabIndex={0} title={label} aria-label={label}
               role="img" data-support={supported} data-missing={!Number.isFinite(mean)}
               style={{'--dot-size':`${diameter}px`, '--dot-color-weight':`${28 + 72 * intensity}%`}} /></td></tr>;
