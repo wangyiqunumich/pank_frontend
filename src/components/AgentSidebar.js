@@ -12,7 +12,6 @@ import {
   useNavigate,
 } from 'react-router-dom';
 
-import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined';
 import AddIcon from '@mui/icons-material/Add';
 import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined';
 import PersonOutlineOutlinedIcon
@@ -33,13 +32,13 @@ import {
 import { ReactComponent as SidebarLeftIcon } from '../image/sidebar.left.svg';
 import { ReactComponent as SkillIcon } from '../image/skill.svg';
 import { readRecentChats } from '../utils/chatSessionStorage';
-import { isLoginEnabled, PROFILE_PATH } from '../account/loginConfig';
 
 const SIDEBAR_EXPANDED_WIDTH = 264;
 const SIDEBAR_COLLAPSED_WIDTH = 80;
 const SIDEBAR_HOVER_BG = '#E3F0F1';
 const SIDEBAR_ACTIVE_BG = '#D9EAEB';
 const SIDEBAR_CONTENT_ALIGN_PL = 2.625;
+const SHOW_SIDEBAR_SIGN_IN = false;
 
 function SidebarButton({ active, icon, label, onClick, open }) {
   const button = (
@@ -141,8 +140,6 @@ export default function AgentSidebar({ activeNav = 'new-chat', forceFullHeight: 
   }, [open]);
 
   const isUserMenuOpen = Boolean(userMenuAnchorEl);
-  // Sign-in is optional and offered only where login is enabled (see account/loginConfig).
-  const showSignIn = isLoginEnabled();
   const routeParams = new URLSearchParams(location.search);
   const currentProvider = location.pathname === '/agent-vnext' || routeParams.get('provider') === 'vnext' || routeParams.has('run_id') ? 'vnext' : 'legacy';
   const currentSessionId = useMemo(() => {
@@ -177,11 +174,6 @@ export default function AgentSidebar({ activeNav = 'new-chat', forceFullHeight: 
     handleCloseUserMenu();
     const returnTo = `${location.pathname}${location.search}${location.hash}`;
     auth.signinRedirect({ state: { returnTo } });
-  };
-
-  const handleOpenProfile = () => {
-    handleCloseUserMenu();
-    navigate(PROFILE_PATH);
   };
 
   const handleCognitoLogout = () => {
@@ -354,7 +346,7 @@ export default function AgentSidebar({ activeNav = 'new-chat', forceFullHeight: 
         </Box>
       </Box>
 
-      {showSignIn ? (
+      {SHOW_SIDEBAR_SIGN_IN ? (
         <>
           <Box sx={{ position: 'sticky', bottom: 0, pb: 3, pt: 1, mt: 'auto', bgcolor: '#F8FBFC', zIndex: 1 }}>
             <Button
@@ -436,8 +428,8 @@ export default function AgentSidebar({ activeNav = 'new-chat', forceFullHeight: 
             ) : (
               <MenuItem onClick={handleCloseUserMenu} sx={{ cursor: 'default', '&:hover': { bgcolor: '#FFFFFF' } }}>
                 <ListItemText
-                  primary="PanKgraph account"
-                  secondary="Optional. Used for IIDP data access."
+                  primary="PanKgraph Account"
+                  secondary="us-east-1_yUEKWJIVn"
                   primaryTypographyProps={{ fontFamily: 'Inter', fontWeight: 600, fontSize: 14, color: '#1F2937' }}
                   secondaryTypographyProps={{ fontFamily: 'Inter', fontSize: 12, color: '#6B7280' }}
                 />
@@ -449,25 +441,19 @@ export default function AgentSidebar({ activeNav = 'new-chat', forceFullHeight: 
                   <PersonOutlineOutlinedIcon fontSize="small" />
                 </ListItemIcon>
                 <ListItemText
-                  primary="Sign in or create account"
+                  primary="Sign in with Cognito"
                   secondary={auth?.isLoading ? 'Loading auth...' : undefined}
                   secondaryTypographyProps={{ fontFamily: 'Inter', fontSize: 11 }}
                 />
               </MenuItem>
-            ) : ([
-              <MenuItem key="profile" onClick={handleOpenProfile}>
-                <ListItemIcon sx={{ minWidth: 30, color: '#5A6161' }}>
-                  <AccountCircleOutlinedIcon fontSize="small" />
-                </ListItemIcon>
-                <ListItemText primary="Profile" />
-              </MenuItem>,
-              <MenuItem key="logout" onClick={handleCognitoLogout}>
+            ) : (
+              <MenuItem onClick={handleCognitoLogout}>
                 <ListItemIcon sx={{ minWidth: 30, color: '#5A6161' }}>
                   <LogoutOutlinedIcon fontSize="small" />
                 </ListItemIcon>
                 <ListItemText primary="Log out" />
-              </MenuItem>,
-            ])}
+              </MenuItem>
+            )}
           </Menu>
         </>
       ) : null}

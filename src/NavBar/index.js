@@ -7,6 +7,7 @@ import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import MenuRoundedIcon from '@mui/icons-material/MenuRounded';
 import { Drawer, IconButton, Typography } from '@mui/material';
 
+import { NavAccountMobileLinks, NavAccountTopItem } from '../account/NavAccount';
 import hirnLogo from '../image/logo-hirn.svg';
 import { TECH_DEMO, uiPath } from '../vnext/hosting';
 
@@ -40,9 +41,7 @@ const topMenuItems = [
   },
   {
     label: 'Login',
-    icon: 'https://hugeampkpncms.org/sites/default/files/users/user32/pankbase/user-icon.svg',
-    iconAlt: 'User Icon',
-    disabled: true,
+    account: true,
   },
 ];
 
@@ -184,7 +183,7 @@ function NavBar() {
           <div className="menu-wrapper">
             <div className="topmenu">
               {topMenuItems.map((item) => (
-                item.href ? (
+                item.account ? <NavAccountTopItem key={item.label} /> : item.href ? (
                   <a className="topmenu-item" href={item.href} key={item.label}>
                     <span>{item.label}</span>
                     {item.icon ? (
@@ -320,6 +319,7 @@ function NavBar() {
                 </div>
               );
             })}
+            <NavAccountMobileLinks onNavigate={closeMobileDrawer} />
           </div>
         </div>
       </Drawer>
