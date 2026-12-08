@@ -1,5 +1,5 @@
-// Client for the PanKgraph user profile API (aws/user-profile): an HTTP API whose
-// routes accept only access tokens from Cognito pool us-east-1_yUEKWJIVn.
+// Client for the PanKgraph user API (aws/user-profile and aws/iidp-handshake): an HTTP API
+// whose routes accept only access tokens from Cognito pool us-east-1_yUEKWJIVn.
 export const PROFILE_API_BASE = (
   process.env.REACT_APP_PROFILE_API_URL || 'https://87eoyspf5h.execute-api.us-east-1.amazonaws.com'
 ).replace(/\/+$/, '');
@@ -11,20 +11,25 @@ export const SECTORS = [
 ];
 
 export class ProfileApiError extends Error {
-  constructor(message, status) {
+  constructor(message, status, data = null) {
     super(message);
     this.name = 'ProfileApiError';
     this.status = status;
+    this.data = data;
   }
 }
 
-async function request(method, accessToken, body, timeoutMs = 15000) {
-  if (!accessToken) throw new ProfileApiError('Sign in to use your profile.', 401);
+const PROFILE = { path: '/me/profile', service: 'profile service', signIn: 'Sign in to use your profile.', timeoutMs: 15000 };
+// The gateway scales to zero, so a first call can take ~10 s on top of the Entra exchange.
+const IIDP = { path: '/me/iidp/handshake', service: 'IIDP connection', signIn: 'Sign in to connect to IIDP.', timeoutMs: 35000 };
+
+async function request(method, accessToken, body, { path, service, signIn, timeoutMs } = PROFILE) {
+  if (!accessToken) throw new ProfileApiError(signIn, 401);
   const controller = typeof AbortController === 'undefined' ? null : new AbortController();
   const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
   let response;
   try {
-    response = await fetch(`${PROFILE_API_BASE}/me/profile`, {
+    response = await fetch(`${PROFILE_API_BASE}${path}`, {
       method,
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -36,7 +41,7 @@ async function request(method, accessToken, body, timeoutMs = 15000) {
       signal: controller?.signal,
     });
   } catch (_) {
-    throw new ProfileApiError('Could not reach the profile service. Check your connection and try again.', 0);
+    throw new ProfileApiError(`Could not reach the ${service}. Check your connection and try again.`, 0);
   } finally {
     if (timer) clearTimeout(timer);
   }
@@ -45,8 +50,8 @@ async function request(method, accessToken, body, timeoutMs = 15000) {
   if (!response.ok) {
     const fallback = response.status === 401
       ? 'Your session has expired. Sign in again.'
-      : `The profile service returned an error (${response.status}).`;
-    throw new ProfileApiError((data && (data.error || data.message)) || fallback, response.status);
+      : `The ${service} returned an error (${response.status}).`;
+    throw new ProfileApiError((data && (data.error || data.message)) || fallback, response.status, data);
   }
   return data;
 }
@@ -56,6 +61,13 @@ export const fetchProfile = (accessToken) => request('GET', accessToken);
 
 /** PUT /me/profile with { first_name, last_name, orcid, sector }; null clears a field. */
 export const saveProfile = (accessToken, changes) => request('PUT', accessToken, changes);
+
+/**
+ * GET /me/iidp/handshake -> { ok, tool, server, is_error, text: [], structured }.
+ * Runs IIDP's handshake tool through the Consilience gateway for the signed-in user.
+ * On failure the error's data holds { step, upstream_status }.
+ */
+export const runIidpHandshake = (accessToken) => request('GET', accessToken, undefined, IIDP);
 
 // Remembered per user so the post-sign-in prompt appears at most once.
 export const promptDismissedKey = (sub) => `pank-profile-prompt-dismissed:${sub}`;
