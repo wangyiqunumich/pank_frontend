@@ -28,6 +28,8 @@ Validation:
 
 CORS allows `http://localhost:3000`, `https://dev.pankgraph.org` and `https://pankgraph.org`.
 
+The same API also serves `GET /me/iidp/handshake`, from a separate Lambda (see `../iidp-handshake/README.md`).
+
 ## AWS resources (us-east-1)
 
 | Resource | Name |

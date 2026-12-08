@@ -20,6 +20,7 @@ import {
 } from '@mui/material';
 
 import AgentSidebar from '../components/AgentSidebar';
+import IidpConnectionPanel from './IidpConnectionPanel';
 import { safeSessionStorage } from '../utils/safeStorage';
 import { isLoginEnabled, PROFILE_PATH } from './loginConfig';
 import { normalizeOrcid } from './orcid';
@@ -303,6 +304,8 @@ export default function ProfilePage() {
           </Button>
         </Box>
       </Paper>
+
+      <IidpConnectionPanel getToken={() => tokenRef.current} />
     </Shell>
   );
 }
