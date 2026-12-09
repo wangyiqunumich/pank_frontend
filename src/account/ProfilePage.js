@@ -20,6 +20,7 @@ import {
 } from '@mui/material';
 
 import AgentSidebar from '../components/AgentSidebar';
+import PancreatlasAccessPanel from '../pancreatlas/PancreatlasAccessPanel';
 import IidpConnectionPanel from './IidpConnectionPanel';
 import { safeSessionStorage } from '../utils/safeStorage';
 import { isLoginEnabled, PROFILE_PATH } from './loginConfig';
@@ -306,6 +307,7 @@ export default function ProfilePage() {
       </Paper>
 
       <IidpConnectionPanel getToken={() => tokenRef.current} />
+      <PancreatlasAccessPanel getToken={() => tokenRef.current} />
     </Shell>
   );
 }
