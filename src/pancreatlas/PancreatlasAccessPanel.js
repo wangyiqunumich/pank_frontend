@@ -2,97 +2,33 @@ import React, { useEffect, useRef, useState } from 'react';
 
 import { Link as RouterLink } from 'react-router-dom';
 
-import {
-  Alert, Box, Button, Chip, CircularProgress, Link, Paper, Table, TableBody, TableCell,
-  TableContainer, TableHead, TableRow, Typography,
-} from '@mui/material';
+import { Box, Button, Chip, Paper, Typography } from '@mui/material';
 
+import { PANCREATLAS_HISTORY_PATH } from '../account/loginConfig';
 import { fetchPancreatlasHistory } from '../account/profileApi';
-import PancreatlasLink from './PancreatlasLink';
-import { describePancreatlasPage, SAMPLE_PANCREATLAS_URL } from './pancreatlasLinks';
 
 const TEXT = { fontFamily: 'Inter' };
-const HEAD = { ...TEXT, fontWeight: 700, color: '#334155', fontSize: 13, whiteSpace: 'nowrap' };
-const CELL = { ...TEXT, fontSize: 13.5, color: '#1F2937', verticalAlign: 'top' };
-
-const when = (iso) => {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-};
-
-function HistoryTable({ items }) {
-  return (
-    <TableContainer sx={{ mt: 2, border: '1px solid #E2E8F0', borderRadius: '10px', overflowX: 'auto' }}>
-      <Table size="small" aria-label="Pancreatlas access history">
-        <TableHead>
-          <TableRow sx={{ bgcolor: '#F8FAFC' }}>
-            <TableCell sx={HEAD}>Opened</TableCell>
-            <TableCell sx={HEAD}>Pancreatlas page</TableCell>
-            <TableCell sx={HEAD}>From PanKgraph page</TableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {items.map((item) => (
-            <TableRow key={item.access_id}>
-              <TableCell sx={{ ...CELL, whiteSpace: 'nowrap' }}>{when(item.logged_at)}</TableCell>
-              <TableCell sx={CELL}>
-                <PancreatlasLink href={item.url} labelGroups={item.label_groups} variant="text">
-                  {describePancreatlasPage(item)}
-                </PancreatlasLink>
-              </TableCell>
-              <TableCell sx={{ ...CELL, maxWidth: 220, wordBreak: 'break-all' }}>
-                {item.source_path ? (
-                  <Link component={RouterLink} to={item.source_path} sx={{ color: '#0F766E' }}>{item.source_path}</Link>
-                ) : '—'}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </TableContainer>
-  );
-}
 
 /**
- * Profile page panel: the Pancreatlas links this user opened from PanKgraph, newest first.
- * IP address and browser are recorded too, but only administrators see them.
+ * Profile page card: what is recorded, this user's recent counts, and a link to the full
+ * history page. The history itself lives on its own page to keep the profile page short.
  */
 export default function PancreatlasAccessPanel({ getToken }) {
   const tokenRef = useRef(getToken);
   tokenRef.current = getToken;
   const [reloadKey, setReloadKey] = useState(0);
-  const [page, setPage] = useState({ status: 'loading', items: [], next: null, summary: null, error: null });
-  const [more, setMore] = useState({ loading: false, error: null });
+  const [state, setState] = useState({ status: 'loading', summary: null });
 
   useEffect(() => {
     let cancelled = false;
-    setPage((current) => ({ ...current, status: 'loading', error: null }));
-    fetchPancreatlasHistory(tokenRef.current())
-      .then((data) => {
-        if (cancelled) return;
-        setPage({ status: 'ready', items: data.items || [], next: data.next_cursor || null, summary: data.summary || null, error: null });
-        setMore({ loading: false, error: null });
-      })
-      .catch((error) => {
-        if (!cancelled) setPage({ status: 'error', items: [], next: null, summary: null, error });
-      });
+    setState({ status: 'loading', summary: null });
+    fetchPancreatlasHistory(tokenRef.current(), { limit: 1 })
+      .then((data) => { if (!cancelled) setState({ status: 'ready', summary: data.summary || null }); })
+      .catch(() => { if (!cancelled) setState({ status: 'error', summary: null }); });
     return () => { cancelled = true; };
   }, [reloadKey]);
 
-  const reload = () => setReloadKey((key) => key + 1);
-
-  const loadMore = async () => {
-    setMore({ loading: true, error: null });
-    try {
-      const data = await fetchPancreatlasHistory(tokenRef.current(), page.next);
-      setPage((current) => ({ ...current, items: [...current.items, ...(data.items || [])], next: data.next_cursor || null }));
-      setMore({ loading: false, error: null });
-    } catch (error) {
-      setMore({ loading: false, error });
-    }
-  };
-
-  const { status, items, summary, error } = page;
+  const { status, summary } = state;
 
   return (
     <Paper
@@ -108,55 +44,31 @@ export default function PancreatlasAccessPanel({ getToken }) {
         <Chip size="small" label="Test" variant="outlined" />
       </Box>
       <Typography sx={{ ...TEXT, mt: 1, color: '#475569', fontSize: 14.5 }}>
-        Pancreatlas has no login of its own. To protect its images from bulk downloading, PanKgraph
-        records each Pancreatlas link you open from PanKgraph: the link, the time, the PanKgraph page
-        you came from, your IP address and your browser type. PanKgraph administrators review these
-        records for unusual bulk access.
+        PanKgraph records each Pancreatlas link you open from PanKgraph, so unusual bulk access can be reviewed.
       </Typography>
-
-      <Box sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-        <PancreatlasLink href={SAMPLE_PANCREATLAS_URL} onOpened={reload}>
-          Open a sample Pancreatlas page
-        </PancreatlasLink>
-        {summary ? (
+      <Box sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+        <Button
+          component={RouterLink}
+          to={PANCREATLAS_HISTORY_PATH}
+          variant="outlined"
+          sx={{ textTransform: 'none', color: '#0F766E', borderColor: '#99D5CF' }}
+        >
+          View access history
+        </Button>
+        {status === 'ready' && summary ? (
           <Typography sx={{ ...TEXT, fontSize: 13.5, color: '#475569' }}>
             {`Today: ${summary.today} · Last 30 days: ${summary.last_30_days}`}
           </Typography>
         ) : null}
+        {status === 'error' ? (
+          <Typography sx={{ ...TEXT, fontSize: 13.5, color: '#B91C1C' }}>
+            Counts could not be loaded.{' '}
+            <Button size="small" onClick={() => setReloadKey((key) => key + 1)} sx={{ textTransform: 'none', p: 0, minWidth: 0, color: '#B91C1C', textDecoration: 'underline' }}>
+              Try again
+            </Button>
+          </Typography>
+        ) : null}
       </Box>
-
-      {status === 'loading' && !items.length ? (
-        <Box role="status" sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 1, color: '#64748B' }}>
-          <CircularProgress size={16} />
-          <Typography sx={{ ...TEXT, fontSize: 13 }}>Loading your Pancreatlas history…</Typography>
-        </Box>
-      ) : null}
-
-      {status === 'error' ? (
-        <Alert
-          severity="error"
-          sx={{ mt: 2 }}
-          action={<Button color="inherit" size="small" onClick={reload}>Try again</Button>}
-        >
-          {error?.message || 'Your Pancreatlas history could not be loaded.'}
-        </Alert>
-      ) : null}
-
-      {status !== 'error' && items.length ? <HistoryTable items={items} /> : null}
-      {status === 'ready' && !items.length ? (
-        <Typography sx={{ ...TEXT, mt: 2, fontSize: 14, color: '#64748B' }}>
-          You haven&apos;t opened any Pancreatlas links from PanKgraph yet.
-        </Typography>
-      ) : null}
-
-      {page.next && status !== 'error' ? (
-        <Box sx={{ mt: 1.5 }}>
-          <Button onClick={loadMore} disabled={more.loading} sx={{ textTransform: 'none', color: '#0F766E' }}>
-            {more.loading ? 'Loading…' : 'Show older'}
-          </Button>
-          {more.error ? <Alert severity="error" sx={{ mt: 1 }}>{more.error.message}</Alert> : null}
-        </Box>
-      ) : null}
     </Paper>
   );
 }

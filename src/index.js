@@ -11,9 +11,10 @@ import { loadDevConfig, getDevConfig, isDevHost } from './vnext/runtimeConfig';
 import { initializeGtag } from './utils/gtag';
 import { safeLocalStorage, safeSessionStorage } from './utils/safeStorage';
 import { completeSignIn } from './account/authCallback';
-import { PROFILE_PATH } from './account/loginConfig';
+import { PANCREATLAS_HISTORY_PATH, PROFILE_PATH } from './account/loginConfig';
 import ProfilePage from './account/ProfilePage';
 import ProfilePrompt from './account/ProfilePrompt';
+import PancreatlasHistoryPage from './pancreatlas/PancreatlasHistoryPage';
 
 import React from 'react';
 
@@ -124,6 +125,7 @@ loadDevConfig().then(() => root.render(
                 <Route path="/agent-landing" element={<Navigate to="/" replace />} />
                 <Route path="/old-landing" element={<LandingPage />} />
                 <Route path={PROFILE_PATH} element={<ProfilePage />} />
+                <Route path={PANCREATLAS_HISTORY_PATH} element={<PancreatlasHistoryPage />} />
                 <Route path="/callback" element={<AgentLandingPage />} />
                 <Route path="/" element={<AgentLandingPage />} />
                 <Route

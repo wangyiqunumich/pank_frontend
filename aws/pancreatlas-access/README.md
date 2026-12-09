@@ -1,6 +1,6 @@
 # PanKgraph → Pancreatlas access log
 
-Pancreatlas has no login of its own. To deter bulk downloading ("data sweeping"), PanKgraph requires sign-in to open a Pancreatlas link and records each one. Users can see their own history on the Profile page. PanKgraph admins review heavy use with `report.py`.
+Pancreatlas has no login of its own. To deter bulk downloading ("data sweeping"), PanKgraph requires sign-in to open a Pancreatlas link and records each one. Users see their own history on the **Pancreatlas access history** page (`/account/pancreatlas-history`); the Profile page shows only their counts and a link to it. PanKgraph admins review heavy use with `report.py`.
 
 ## What happens when a user opens a Pancreatlas link
 
@@ -46,7 +46,8 @@ Both routes are on the PanKgraph user API (the same one as `/me/profile`) and ne
 - `POST /me/pancreatlas/access` `{url, label_groups?, source_path?}`
   - **201** `{access_id, logged_at, url, today_views}`
   - **400** for a non-Pancreatlas URL or a bad field
-- `GET /me/pancreatlas/access?limit=20&cursor=…`
+- `GET /me/pancreatlas/access?limit=20&before=YYYY-MM-DD&cursor=…`
+  - `before` (optional) starts the list at the end of that UTC day; the history page's "Go to date" uses it
   - **200** `{items, next_cursor, summary}`: the caller's own records, newest first
   - `summary` is `{today, last_30_days}` and comes on the first page only
   - Records leave out `ip`, `user_agent` and `flagged`; those are for admins

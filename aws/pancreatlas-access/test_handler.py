@@ -177,6 +177,22 @@ class AccessLogTest(unittest.TestCase):
         self.assertIsNone(page2["next_cursor"])
         self.assertNotIn("summary", page2)
 
+    def test_history_can_start_from_a_date(self):
+        for day in ("2026-01-05", "2026-01-06", "2026-01-07"):
+            for n in (1, 2):
+                sk = f"access#{day}T0{n}:00:00.000Z#{day}{n}"
+                self.table.items[("user-a", sk)] = {"user_id": "user-a", "sk": sk, "access_id": f"{day}-{n}",
+                                                    "logged_at": sk[7:31], "url": IMAGE, "ip": "198.51.100.7"}
+        status, page1 = self.call("GET /me/pancreatlas/access", params={"before": "2026-01-06", "limit": "3"})
+        self.assertEqual(status, 200)
+        self.assertEqual([i["access_id"] for i in page1["items"]], ["2026-01-06-2", "2026-01-06-1", "2026-01-05-2"])
+        status, page2 = self.call("GET /me/pancreatlas/access",
+                                  params={"before": "2026-01-06", "limit": "3", "cursor": page1["next_cursor"]})
+        self.assertEqual([i["access_id"] for i in page2["items"]], ["2026-01-05-1"])
+        self.assertIsNone(page2["next_cursor"])
+        for bad in ("2026-13-01", "yesterday", "2026-1-6", "2026-01-06T00:00"):
+            self.assertEqual(self.call("GET /me/pancreatlas/access", params={"before": bad})[0], 400, bad)
+
     def test_cursor_cannot_reach_another_user(self):
         self.post({"url": IMAGE}, claims={**CLAIMS, "sub": "user-b"})
         import base64

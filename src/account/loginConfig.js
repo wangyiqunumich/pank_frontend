@@ -6,6 +6,7 @@ import { TECH_DEMO, UI_BASE_PATH } from '../vnext/hosting';
 const LOGIN_HOSTS = ['dev.pankgraph.org', 'localhost'];
 
 export const PROFILE_PATH = '/account/profile';
+export const PANCREATLAS_HISTORY_PATH = '/account/pancreatlas-history';
 
 export function isLoginEnabled(
   hostname = typeof window === 'undefined' ? '' : window.location.hostname,

@@ -7,8 +7,9 @@ reviewed. Heavy use is flagged for review only; nothing is blocked.
 Routes (Cognito access token required; the caller is always the token's `sub`)
   POST /me/pancreatlas/access  {url, label_groups?, source_path?}
        -> 201 {access_id, logged_at, url, today_views}. The client opens the returned url.
-  GET  /me/pancreatlas/access?limit=&cursor=
+  GET  /me/pancreatlas/access?limit=&cursor=&before=YYYY-MM-DD
        -> 200 {items, next_cursor, summary}. Newest first; the caller's own records only.
+          `before` starts the list at the end of that UTC day.
 
 Table (one per partner log; records are kept indefinitely)
   user_id = Cognito sub
@@ -24,7 +25,7 @@ import os
 import re
 import unicodedata
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from urllib.parse import urlsplit
 
@@ -272,6 +273,18 @@ def list_access(user_id, event):
         "ScanIndexForward": False,
         "Limit": limit,
     }
+    before = params.get("before")
+    if before:
+        # Records on or before this UTC day: sort keys start with the time, and "~" sorts
+        # after every character used in the rest of the key.
+        try:
+            day = date.fromisoformat(before) if len(before) == 10 else None
+        except ValueError:
+            day = None
+        if day is None:
+            raise BadRequest("before must be a date like 2026-12-09.")
+        query["KeyConditionExpression"] = "user_id = :u AND sk BETWEEN :a AND :b"
+        query["ExpressionAttributeValues"] = {":u": user_id, ":a": "access#", ":b": f"access#{day.isoformat()}T~"}
     cursor = params.get("cursor")
     if cursor:
         query["ExclusiveStartKey"] = decode_cursor(cursor, user_id)
