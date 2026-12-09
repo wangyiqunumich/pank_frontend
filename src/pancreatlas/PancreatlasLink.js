@@ -101,7 +101,7 @@ export default function PancreatlasLink({
     try {
       const result = await recordPancreatlasAccess(auth.user?.access_token, {
         url: href,
-        label_groups: labelGroups,
+        ...(labelGroups?.length ? { label_groups: labelGroups } : {}),
         source_path: returnTo.replace(/\s/g, '%20').slice(0, 512),
       });
       if (win && !win.closed) {

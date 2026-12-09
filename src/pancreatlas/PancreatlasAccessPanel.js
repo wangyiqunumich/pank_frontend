@@ -28,7 +28,6 @@ function HistoryTable({ items }) {
           <TableRow sx={{ bgcolor: '#F8FAFC' }}>
             <TableCell sx={HEAD}>Opened</TableCell>
             <TableCell sx={HEAD}>Pancreatlas page</TableCell>
-            <TableCell sx={HEAD}>Cell types (label groups)</TableCell>
             <TableCell sx={HEAD}>From PanKgraph page</TableCell>
           </TableRow>
         </TableHead>
@@ -37,16 +36,9 @@ function HistoryTable({ items }) {
             <TableRow key={item.access_id}>
               <TableCell sx={{ ...CELL, whiteSpace: 'nowrap' }}>{when(item.logged_at)}</TableCell>
               <TableCell sx={CELL}>
-                <PancreatlasLink href={item.url} labelGroups={item.label_groups || []} variant="text">
+                <PancreatlasLink href={item.url} labelGroups={item.label_groups} variant="text">
                   {describePancreatlasPage(item)}
                 </PancreatlasLink>
-              </TableCell>
-              <TableCell sx={CELL}>
-                {item.label_groups?.length ? (
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                    {item.label_groups.map((name) => <Chip key={name} label={name} size="small" />)}
-                  </Box>
-                ) : '—'}
               </TableCell>
               <TableCell sx={{ ...CELL, maxWidth: 220, wordBreak: 'break-all' }}>
                 {item.source_path ? (

@@ -71,7 +71,7 @@ test('label groups (Pancreatlas cell types) are optional', async () => {
   render(<MemoryRouter initialEntries={['/result?q=INS']}><PancreatlasLink href={IMAGE} /></MemoryRouter>);
   fireEvent.click(screen.getByRole('button', { name: 'Open in Pancreatlas' }));
   await waitFor(() => expect(tab.location.replace).toHaveBeenCalledWith(IMAGE));
-  expect(JSON.parse(global.fetch.mock.calls[0][1].body).label_groups).toEqual([]);
+  expect(JSON.parse(global.fetch.mock.calls[0][1].body)).not.toHaveProperty('label_groups');
 });
 
 test('if the view cannot be recorded, Pancreatlas is not opened', async () => {
