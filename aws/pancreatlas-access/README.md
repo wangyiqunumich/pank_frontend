@@ -19,7 +19,7 @@ Table `pankgraph-pancreatlas-access` (on-demand, deletion protection and point-i
 
 | Item | Key | Fields |
 | --- | --- | --- |
-| One opened link | `user_id` = Cognito `sub`, `sk` = `access#<time>#<id>` | `url`, `label_groups`, `source_path` (the PanKgraph page), `ip`, `user_agent`, `logged_at`, `day`, `resource_type`, `dataset_id`, `image_id`, `omics_id`, `day_views`, `flagged` |
+| One opened link | `user_id` = Cognito `sub`, `sk` = `access#<time>#<id>` | `url`, `label_groups` (only when sent), `source_path` (the PanKgraph page), `ip`, `user_agent`, `logged_at`, `day`, `resource_type`, `dataset_id`, `image_id`, `omics_id`, `day_views`, `flagged` |
 | That user's count for a UTC day | `user_id`, `sk` = `day#YYYY-MM-DD` | `views`, `count_day`, `first_at`, `last_at` |
 
 - `resource_type`, `dataset_id`, `image_id` and `omics_id` are read from the URL, using Pancreatlas's public routes:
@@ -28,7 +28,7 @@ Table `pankgraph-pancreatlas-access` (on-demand, deletion protection and point-i
   - other `/datasets/<dataset>/…` pages are datasets
   - anything else is a page
 - The images themselves are never stored, only the link.
-- Label groups are the Pancreatlas cell types shown (for example `beta cells`), and are optional. How Pancreatlas puts them into a URL is not known yet, so the page sends them as a separate list.
+- `label_groups` is optional: the Pancreatlas cell types shown, for example `beta cells`. It is stored only when the link sends some, and is not shown on the Profile page. How Pancreatlas puts them into a URL is not known yet, so the page sends them as a separate list.
 - GSI `by-day` (`count_day`, `views`) holds only the day counts. It lists the heaviest users for any day.
 
 ## Heavy use

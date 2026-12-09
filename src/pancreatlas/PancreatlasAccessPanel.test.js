@@ -34,7 +34,7 @@ test('shows what is recorded, the counts and the history, newest first', async (
   const table = await screen.findByRole('table', { name: 'Pancreatlas access history' });
   const row = within(table).getAllByRole('row')[1];
   expect(within(row).getByRole('button', { name: /Image 24015 · dataset 1138/ })).toBeTruthy();
-  expect(within(row).getByText('beta cells')).toBeTruthy();
+  expect(within(table).queryByText(/label groups|cell types/i)).toBeNull();
   expect(within(row).getByRole('link', { name: '/result?q=INS' }).getAttribute('href')).toBe('/result?q=INS');
   expect(screen.getByText('Today: 1 · Last 30 days: 4')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Open a sample Pancreatlas page' })).toBeTruthy();

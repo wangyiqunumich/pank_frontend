@@ -230,12 +230,13 @@ def record_access(user_id, event):
         "url": url,
         "host": parts.hostname.lower(),
         **describe(parts),
-        "label_groups": label_groups,
         "ip": http.get("sourceIp") or None,
         "user_agent": (http.get("userAgent") or "")[:512] or None,
         "day_views": views,
         "flagged": flagged,
     }
+    if label_groups:
+        item["label_groups"] = label_groups
     if source_path:
         item["source_path"] = source_path
     table().put_item(Item={k: v for k, v in item.items() if v is not None})

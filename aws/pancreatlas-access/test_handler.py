@@ -112,6 +112,12 @@ class AccessLogTest(unittest.TestCase):
         self.assertFalse(item["flagged"])
         self.assertTrue(item["sk"].startswith("access#" + item["logged_at"]))
 
+    def test_label_groups_are_optional_and_not_stored_when_absent(self):
+        self.assertEqual(self.post({"url": IMAGE})[0], 201)
+        self.assertEqual(self.post({"url": IMAGE, "label_groups": []})[0], 201)
+        for item in self.accesses():
+            self.assertNotIn("label_groups", item)
+
     def test_reads_pancreatlas_page_types(self):
         cases = {
             "https://pancreatlas.org/explore-all-images/77": {"resource_type": "image", "image_id": "77"},
