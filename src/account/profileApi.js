@@ -77,10 +77,17 @@ export const runIidpHandshake = (accessToken) => request('GET', accessToken, und
 export const recordPancreatlasAccess = (accessToken, access) => request('POST', accessToken, access, PANCREATLAS);
 
 /** GET /me/pancreatlas/access -> { items, next_cursor, summary? }: the user's own records, newest first. */
-export const fetchPancreatlasHistory = (accessToken, cursor) => request('GET', accessToken, undefined, {
-  ...PANCREATLAS,
-  path: cursor ? `${PANCREATLAS.path}?cursor=${encodeURIComponent(cursor)}` : PANCREATLAS.path,
-});
+export const fetchPancreatlasHistory = (accessToken, { cursor, before, limit } = {}) => {
+  const query = new URLSearchParams();
+  if (limit) query.set('limit', String(limit));
+  if (before) query.set('before', before);
+  if (cursor) query.set('cursor', cursor);
+  const search = query.toString();
+  return request('GET', accessToken, undefined, {
+    ...PANCREATLAS,
+    path: search ? `${PANCREATLAS.path}?${search}` : PANCREATLAS.path,
+  });
+};
 
 // Remembered per user so the post-sign-in prompt appears at most once.
 export const promptDismissedKey = (sub) => `pank-profile-prompt-dismissed:${sub}`;

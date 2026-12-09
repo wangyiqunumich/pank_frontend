@@ -8,7 +8,6 @@ import {
   Box,
   Button,
   Chip,
-  CircularProgress,
   FormControl,
   FormControlLabel,
   FormLabel,
@@ -19,8 +18,8 @@ import {
   Typography,
 } from '@mui/material';
 
-import AgentSidebar from '../components/AgentSidebar';
 import PancreatlasAccessPanel from '../pancreatlas/PancreatlasAccessPanel';
+import { Heading, Loading, Shell, TEXT } from './AccountLayout';
 import IidpConnectionPanel from './IidpConnectionPanel';
 import { safeSessionStorage } from '../utils/safeStorage';
 import { isLoginEnabled, PROFILE_PATH } from './loginConfig';
@@ -34,7 +33,6 @@ import {
 
 const NAME_MAX = 100;
 const EMPTY_FORM = { first_name: '', last_name: '', orcid: '', sector: '' };
-const TEXT = { fontFamily: 'Inter' };
 
 const toForm = (profile) => ({
   first_name: profile?.first_name || '',
@@ -60,37 +58,6 @@ export function validateProfileForm(form) {
     },
   };
 }
-
-function Shell({ children }) {
-  return (
-    <Box sx={{ flex: 1, bgcolor: '#FFFFFF', display: 'flex', minHeight: 0 }}>
-      <AgentSidebar activeNav="account" />
-      <Box component="main" sx={{ flex: 1, px: { xs: 2.5, md: 6, lg: 8 }, py: { xs: 3, md: 6 } }}>
-        <Box sx={{ maxWidth: 720, mx: 'auto' }}>{children}</Box>
-      </Box>
-    </Box>
-  );
-}
-
-function Heading({ title, subtitle }) {
-  return (
-    <>
-      <Typography component="h1" sx={{ ...TEXT, fontWeight: 800, fontSize: { xs: 30, md: 36 }, color: '#111827' }}>
-        {title}
-      </Typography>
-      {subtitle ? (
-        <Typography sx={{ ...TEXT, mt: 1, fontSize: 17, color: '#475569' }}>{subtitle}</Typography>
-      ) : null}
-    </>
-  );
-}
-
-const Loading = ({ label }) => (
-  <Box role="status" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mt: 6, color: '#475569' }}>
-    <CircularProgress size={22} />
-    <Typography sx={TEXT}>{label}</Typography>
-  </Box>
-);
 
 export default function ProfilePage() {
   const auth = useAuth();
