@@ -28,7 +28,7 @@ Table `pankgraph-pancreatlas-access` (on-demand, deletion protection and point-i
   - other `/datasets/<dataset>/…` pages are datasets
   - anything else is a page
 - The images themselves are never stored, only the link.
-- How Pancreatlas puts label groups (cell types) into a URL is not known yet, so the page sends them as a separate list.
+- Label groups are the Pancreatlas cell types shown (for example `beta cells`), and are optional. How Pancreatlas puts them into a URL is not known yet, so the page sends them as a separate list.
 - GSI `by-day` (`count_day`, `views`) holds only the day counts. It lists the heaviest users for any day.
 
 ## Heavy use
@@ -84,5 +84,5 @@ CI=true npx react-scripts test --watchAll=false src/pancreatlas
 
 ## Not done yet
 
-- No PanKgraph page links to Pancreatlas yet. Use `<PancreatlasLink href={pancreatlasImageUrl({datasetId, imageId})} labelGroups={[...]} />` once the links are known.
+- No PanKgraph page links to Pancreatlas yet. Use `<PancreatlasLink href={pancreatlasImageUrl({datasetId, imageId})} labelGroups={['beta cells']} />` once the links are known. `labelGroups` (Pancreatlas cell types) is optional.
 - There are no alarms on the heavy-use warning. A CloudWatch metric filter on `pancreatlas_heavy_use` could feed one.

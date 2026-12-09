@@ -28,7 +28,7 @@ function HistoryTable({ items }) {
           <TableRow sx={{ bgcolor: '#F8FAFC' }}>
             <TableCell sx={HEAD}>Opened</TableCell>
             <TableCell sx={HEAD}>Pancreatlas page</TableCell>
-            <TableCell sx={HEAD}>Label groups</TableCell>
+            <TableCell sx={HEAD}>Cell types (label groups)</TableCell>
             <TableCell sx={HEAD}>From PanKgraph page</TableCell>
           </TableRow>
         </TableHead>
@@ -123,7 +123,7 @@ export default function PancreatlasAccessPanel({ getToken }) {
       </Typography>
 
       <Box sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-        <PancreatlasLink href={SAMPLE_PANCREATLAS_URL} labelGroups={['Test']} onOpened={reload}>
+        <PancreatlasLink href={SAMPLE_PANCREATLAS_URL} onOpened={reload}>
           Open a sample Pancreatlas page
         </PancreatlasLink>
         {summary ? (

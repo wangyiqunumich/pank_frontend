@@ -17,7 +17,7 @@ const signedIn = () => ({ isAuthenticated: true, isLoading: false, user: { acces
 
 const renderLink = (props = {}) => render(
   <MemoryRouter initialEntries={['/result?q=INS']}>
-    <PancreatlasLink href={IMAGE} labelGroups={['beta cells', 'CD31']} {...props} />
+    <PancreatlasLink href={IMAGE} labelGroups={['beta cells', 'alpha cells']} {...props} />
   </MemoryRouter>,
 );
 
@@ -59,8 +59,19 @@ test('signed in: records the view, then sends the new tab to Pancreatlas', async
   expect(url).toBe(`${PROFILE_API_BASE}/me/pancreatlas/access`);
   expect(init.method).toBe('POST');
   expect(init.headers.Authorization).toBe('Bearer tok');
-  expect(JSON.parse(init.body)).toEqual({ url: IMAGE, label_groups: ['beta cells', 'CD31'], source_path: '/result?q=INS' });
+  expect(JSON.parse(init.body)).toEqual({ url: IMAGE, label_groups: ['beta cells', 'alpha cells'], source_path: '/result?q=INS' });
   expect(onOpened).toHaveBeenCalledWith(expect.objectContaining({ access_id: 'a1' }));
+});
+
+test('label groups (Pancreatlas cell types) are optional', async () => {
+  mockAuth = signedIn();
+  const tab = fakeTab();
+  window.open.mockReturnValue(tab);
+  global.fetch = jest.fn(() => reply(201, { access_id: 'a1', url: IMAGE, today_views: 1 }));
+  render(<MemoryRouter initialEntries={['/result?q=INS']}><PancreatlasLink href={IMAGE} /></MemoryRouter>);
+  fireEvent.click(screen.getByRole('button', { name: 'Open in Pancreatlas' }));
+  await waitFor(() => expect(tab.location.replace).toHaveBeenCalledWith(IMAGE));
+  expect(JSON.parse(global.fetch.mock.calls[0][1].body).label_groups).toEqual([]);
 });
 
 test('if the view cannot be recorded, Pancreatlas is not opened', async () => {

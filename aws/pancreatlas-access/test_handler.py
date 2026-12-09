@@ -96,7 +96,7 @@ class AccessLogTest(unittest.TestCase):
         self.assertEqual(self.table.items, {})
 
     def test_records_the_link_page_source_ip_and_browser(self):
-        status, body = self.post({"url": IMAGE, "label_groups": [" beta  cells", "CD31", "CD31"],
+        status, body = self.post({"url": IMAGE, "label_groups": [" beta  cells", "alpha cells", "alpha cells"],
                                   "source_path": "/result?q=INS"})
         self.assertEqual(status, 201)
         self.assertEqual(body["url"], IMAGE)
@@ -105,7 +105,7 @@ class AccessLogTest(unittest.TestCase):
         self.assertEqual(item["url"], IMAGE)
         self.assertEqual(item["resource_type"], "image")
         self.assertEqual((item["dataset_id"], item["image_id"]), ("1138", "24015"))
-        self.assertEqual(item["label_groups"], ["beta cells", "CD31"])
+        self.assertEqual(item["label_groups"], ["beta cells", "alpha cells"])
         self.assertEqual(item["source_path"], "/result?q=INS")
         self.assertEqual(item["ip"], "198.51.100.7")
         self.assertEqual(item["user_agent"], "Mozilla/5.0 Test")
