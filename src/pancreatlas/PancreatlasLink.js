@@ -57,7 +57,8 @@ function Trigger({ variant, onClick, disabled, children }) {
 
 /**
  * A link to a Pancreatlas page. Pancreatlas has no login of its own, so opening it needs
- * PanKgraph sign-in, and each view is recorded (link, label groups, this PanKgraph page)
+ * PanKgraph sign-in, and each view is recorded (link, this PanKgraph page, and the optional
+ * label groups: the Pancreatlas cell types shown, e.g. ["beta cells", "alpha cells"])
  * before Pancreatlas opens in a new tab. If the view cannot be recorded, Pancreatlas is not
  * opened. Links that are not https Pancreatlas URLs render nothing.
  */
