@@ -1,0 +1,6 @@
+config.env
+function.zip
+build-*.json
+.create-err
+.perm-err
+__pycache__/

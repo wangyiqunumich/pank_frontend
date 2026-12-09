@@ -102,7 +102,7 @@ API_ID=$(aws apigatewayv2 get-apis --query "Items[?Name=='$API_NAME'].ApiId | [0
 if [ "$API_ID" = "None" ] || [ -z "$API_ID" ]; then
   API_ID=$(aws apigatewayv2 create-api --name "$API_NAME" --protocol-type HTTP \
     --description "PanKgraph user profile API; Cognito $POOL_ID access tokens only" \
-    --cors-configuration "{\"AllowOrigins\":$ORIGINS,\"AllowMethods\":[\"GET\",\"PUT\",\"OPTIONS\"],\"AllowHeaders\":[\"authorization\",\"content-type\"],\"MaxAge\":600}" \
+    --cors-configuration "{\"AllowOrigins\":$ORIGINS,\"AllowMethods\":[\"GET\",\"PUT\",\"POST\",\"OPTIONS\"],\"AllowHeaders\":[\"authorization\",\"content-type\"],\"MaxAge\":600}" \
     --tags project=pankgraph,component=user-profile --query ApiId --output text)
 fi
 AUTH_ID=$(aws apigatewayv2 get-authorizers --api-id "$API_ID" --query "Items[?Name=='cognito-pankgraph-user-login'].AuthorizerId | [0]" --output text)

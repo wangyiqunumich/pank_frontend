@@ -1,4 +1,5 @@
-// Client for the PanKgraph user API (aws/user-profile and aws/iidp-handshake): an HTTP API
+// Client for the PanKgraph user API (aws/user-profile, aws/iidp-handshake and
+// aws/pancreatlas-access): an HTTP API
 // whose routes accept only access tokens from Cognito pool us-east-1_yUEKWJIVn.
 export const PROFILE_API_BASE = (
   process.env.REACT_APP_PROFILE_API_URL || 'https://87eoyspf5h.execute-api.us-east-1.amazonaws.com'
@@ -22,6 +23,7 @@ export class ProfileApiError extends Error {
 const PROFILE = { path: '/me/profile', service: 'profile service', signIn: 'Sign in to use your profile.', timeoutMs: 15000 };
 // The gateway scales to zero, so a first call can take ~10 s on top of the Entra exchange.
 const IIDP = { path: '/me/iidp/handshake', service: 'IIDP connection', signIn: 'Sign in to connect to IIDP.', timeoutMs: 35000 };
+const PANCREATLAS = { path: '/me/pancreatlas/access', service: 'Pancreatlas access log', signIn: 'Sign in to open Pancreatlas images.', timeoutMs: 10000 };
 
 async function request(method, accessToken, body, { path, service, signIn, timeoutMs } = PROFILE) {
   if (!accessToken) throw new ProfileApiError(signIn, 401);
@@ -68,6 +70,18 @@ export const saveProfile = (accessToken, changes) => request('PUT', accessToken,
  * On failure the error's data holds { step, upstream_status }.
  */
 export const runIidpHandshake = (accessToken) => request('GET', accessToken, undefined, IIDP);
+
+/**
+ * POST /me/pancreatlas/access with { url, label_groups, source_path }
+ * -> { access_id, logged_at, url, today_views }. Records the view; open the returned url.
+ */
+export const recordPancreatlasAccess = (accessToken, access) => request('POST', accessToken, access, PANCREATLAS);
+
+/** GET /me/pancreatlas/access -> { items, next_cursor, summary? }: the user's own records, newest first. */
+export const fetchPancreatlasHistory = (accessToken, cursor) => request('GET', accessToken, undefined, {
+  ...PANCREATLAS,
+  path: cursor ? `${PANCREATLAS.path}?cursor=${encodeURIComponent(cursor)}` : PANCREATLAS.path,
+});
 
 // Remembered per user so the post-sign-in prompt appears at most once.
 export const promptDismissedKey = (sub) => `pank-profile-prompt-dismissed:${sub}`;
