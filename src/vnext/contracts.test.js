@@ -173,8 +173,8 @@ test('groups multiple checks without dropping their readable scope', () => {
   ],display_groups:[{id:'cells',title:'Cell context',step_ids:['a','b']},{id:'genetics',title:'Genetic evidence',step_ids:['c']}]}};
   const text = planMarkdown(run);
   expect(text).toContain('Cell context');
-  expect(text).toContain('Check detection (after confirmation)');
-  expect(text).toContain('Check enrichment (after confirmation)');
+  expect(text).toContain('Check detection');
+  expect(text).toContain('Check enrichment');
   expect(text).toContain('Genetic evidence');
 });
 
@@ -191,7 +191,7 @@ test('plan explains corrected anatomy and offers ambiguous candidates without fa
     {state:'resolved',original_term:'ductla cells',name:'ductal cell',id:'CL_0002079',match_kind:'spelling_correction'},
     {state:'ambiguous',requested:{value:'blood'},candidates:[{name:'blood tissue',id:'t'},{name:'blood cells',id:'c'}]}
   ]}]}});
-  expect(text).toContain('ductla cells → ductal cell (CL_0002079) (spelling correction)');
+  expect(text).toContain('ductla cells → ductal cell (spelling correction)');
   expect(text).toContain('more than one possible match');
   expect(text).toContain('blood tissue (t)');
 });
@@ -214,4 +214,21 @@ test('GWAS signal selection keeps distinct disease identities through result cre
   expect(requests.map(request => request.parameters.disease_id)).toEqual(['MONDO:0005147','MONDO:0005148']);
   for (const request of requests) expect(request).toMatchObject({template_id:'gwas_by_variant',parameters:{variant_id:'rs1',lead_variant_id:'rs2',credible_set_id:'set1',data_source:'GWAS source'}});
   expect(templateRequest(new URLSearchParams('sourceTerm=snp@rs1&relationship=GWAS&targetTerm=disease')).parameters).not.toHaveProperty('disease_id');
+});
+
+
+test('plan presentation is short and readable without mutating execution data', () => {
+  const run = {preview:{status:'not_requested'},plan:{steps:[{
+    id:'q1_g', title:'Check GENE_DETECTED_IN and GENE_ENRICHED_IN for CFTR',
+    rationale:'Long explanation '.repeat(100) + 'Graph to retrieve: q1_g Gene',
+    semantic_summary:'Use pancreatic ductal cells. Graph to retrieve: q1_t anatomical_structure',
+    resolved_entities:[{state:'resolved',name:'CFTR',id:'ENSG00000001626'}],
+  }]}};
+  const before = JSON.stringify(run);
+  const text = planMarkdown(run);
+  expect(text).toContain('Check gene detected in and gene enriched in for CFTR');
+  expect(text).toContain('Use pancreatic ductal cells.');
+  expect(text).not.toMatch(/_|Graph to retrieve|Long explanation|ENSG00000001626/);
+  expect(text.length).toBeLessThan(500);
+  expect(JSON.stringify(run)).toBe(before);
 });

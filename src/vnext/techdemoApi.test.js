@@ -22,7 +22,7 @@ test('guide fixture starts without trigger-selected modules and never calls the 
 });
 
 test.each([
-  [false, ['graph_viewer', 'single_cell_browser', 'functional_browser', 'qtl_browser']],
+  [false, ['graph_viewer', 'functional_browser', 'qtl_browser']],
   [true, ['graph_viewer', 'single_cell_browser', 'genome_browser', 'differential_expression', 'functional_browser', 'pca_explorer', 'qtl_browser']],
 ])('the same complete fixture obeys the selected page schema (demo: %s)', (demo, expected) => {
   jest.isolateModules(() => {

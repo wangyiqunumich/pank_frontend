@@ -651,7 +651,6 @@
     },
     "extension_profiles": {
       "result": [
-        "single_cell_browser",
         "functional_browser",
         "qtl_browser",
         "genome_browser"

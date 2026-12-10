@@ -153,6 +153,20 @@ export function normalizeRun(run) {
   return run ? { ...run, error: run.error || run.errors?.[0] } : run;
 }
 
+// Presentation only: keep the executable plan untouched and omit its query dump.
+function planDisplayText(value, limit = 180) {
+  const text = String(value || '')
+    .split(/(?:Graph to retrieve|Cypher query|Query details)\s*:/i)[0]
+    .replace(/```[\s\S]*?```/g, '')
+    .replace(/\b([A-Z]{2,})_(\d+)\b/g, '$1:$2')
+    .replace(/\b[A-Za-z]+(?:_[A-Za-z]+)+\b/g, token => token.replace(/_/g, ' ').toLowerCase())
+    .replace(/_/g, ' ')
+    .replace(/[`*]/g, '')
+    .replace(/\s+/g, ' ').trim();
+  if (text.length <= limit) return text;
+  return `${text.slice(0, limit).replace(/\s+\S*$/, '').trim()}…`;
+}
+
 export function planMarkdown(run) {
   const plan = run?.plan || {};
   const checks = plan.steps || [];
@@ -160,34 +174,41 @@ export function planMarkdown(run) {
     ? plan.display_groups.map(group => ({
         title: group.title,
         question: group.title,
-        rationale: group.step_ids.map(id => {
-          const check = checks.find(s => s.id === id);
-          const outcome = run.preview?.evidence?.steps?.find(s => s.step_id === id)?.status;
-          const status = {complete:'initial evidence available',empty:'no matching records',failed:'retrieval failed',partial:'partial evidence'}[outcome] || 'after confirmation';
-          return `${check?.title || check?.question || id} (${status})`;
-        }).join('; '),
+        semantic_summary: group.step_ids.map(id => { const check = checks.find(s => s.id === id); return check?.title || check?.question || ''; }).filter(Boolean).join('; '),
         resolved_entities: group.step_ids.flatMap(id => checks.find(s => s.id === id)?.resolved_entities || []),
       })) : checks;
   const text = displaySteps.map((step, index) => {
     const entities = (step.resolved_entities || []).map((entity) => {
       if (entity.state === 'resolved') {
-        const matched = `${entity.name || entity.id} (${entity.id})`;
+        const matched = planDisplayText(entity.name || entity.id);
         return ['spelling_correction','verified_alias','dataset_proxy'].includes(entity.match_kind)
-          ? `${entity.original_term || entity.original_requested?.value || entity.requested?.value} → ${matched} (${entity.match_kind.replace(/_/g, ' ')})` : matched;
+          ? `${planDisplayText(entity.original_term || entity.original_requested?.value || entity.requested?.value)} → ${matched} (${entity.match_kind.replace(/_/g, ' ')})` : matched;
       }
       return `${entity.requested?.value || 'Entity'}: ${{needs_clarification:'please choose a match',ambiguous:'more than one possible match',not_found:'no verified match'}[entity.state] || entity.state}${entity.candidates?.length ? `; candidates: ${entity.candidates.map((c) => `${c.name} (${c.id})`).join(', ')}` : ''}`;
     });
-    return `${index + 1}. **${step.title || step.question}**${step.purpose === 'context' ? ' — Related context' : ''}\n\n   ${step.rationale || ''}${step.semantic_summary ? `\n\n   ${step.semantic_summary}` : ''}${step.semantic_issues?.length ? `\n\n   ${step.semantic_issues.join(' ')}` : ''}${entities.length ? `\n\n   Resolved entities: ${entities.join('; ')}` : ''}`;
+    const title = planDisplayText(step.title || step.question || 'Check available evidence');
+    // The title carries the scope. Long rationales and raw graph specifications
+    // stay in the saved plan, rather than competing with the confirmation UI.
+    const summary = String(step.semantic_summary || '').split(/Graph to retrieve\s*:/i)[0].trim();
+    const scope = summary.length <= 160 && !/\b(?:[A-Za-z]+_[A-Za-z_]+|ENSG\d+|(?:CL|UBERON)[_:]\d+)\b/.test(summary)
+      ? planDisplayText(summary, 160) : '';
+    const issues = (step.semantic_issues || []).map(issue => planDisplayText(issue)).filter(Boolean);
+    const corrections = entities.filter((_, i) => {
+      const entity = step.resolved_entities[i];
+      return entity.state !== 'resolved' || ['spelling_correction','verified_alias','dataset_proxy'].includes(entity.match_kind);
+    }).map(entity => planDisplayText(entity));
+    const details = [...(scope ? [scope] : []), ...issues, ...corrections];
+    return `${index + 1}. **${title}**${step.purpose === 'context' ? ' — Related context' : ''}${details.length ? `\n\n   ${details.join(' ')}` : ''}`;
   }).join('\n\n');
   const preview = run?.preview;
   const notice = run?.rerun_advisory || plan.clarification || (!preview && run?.status === 'awaiting_confirmation'
     ? 'This saved plan needs an initial evidence check. Revise the plan to continue.'
-    : preview ? `Initial evidence check: ${preview.status}. Related context is preliminary.` : 'Checking initial graph evidence.');
+    : preview ? `Initial evidence check: ${planDisplayText(preview.status)}.` : 'Checking initial graph evidence.');
   const included = literatureIncluded(plan);
-  const summary = typeof plan.literature_intent?.summary === 'string' ? plan.literature_intent.summary.trim() : '';
+  const summary = typeof plan.literature_intent?.summary === 'string' ? planDisplayText(plan.literature_intent.summary) : '';
   const literature = included === null ? 'Literature evidence: not specified in this saved plan.'
     : `Literature evidence: ${included ? 'included' : 'not included'}. ${summary || (included ? 'After confirmation, add literature context and linked references.' : 'This plan uses graph evidence only.')}`;
-  return `${text}\n\n${literature}\n\n${notice}`;
+  return `${text}\n\n${literature}\n\n${planDisplayText(notice, 320)}`;
 }
 
 const STAGES = { queued: 'Waiting for capacity', planning: 'Preparing the query', preparing_preview: 'Checking available data', resolving_entities: 'Matching biological entities', generating_cypher: 'Preparing the graph query', validating: 'Checking the graph query', enriching_graph: 'Retrieving linked graph context', querying_graph: 'Checking graph evidence', preparing_execution: 'Preparing the investigation', reusing_preview: 'Using the checked graph evidence', writing_answer: 'Writing the grounded answer', searching_literature: 'Searching literature', awaiting_confirmation: 'Ready for your review', waiting_for_model_service: 'Waiting for the model service', recovering_model_response: 'Retrying the model response' };

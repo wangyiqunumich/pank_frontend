@@ -112,3 +112,6 @@ test('mixed evidence uses persistent tabs without any visualization preview popu
  expect(screen.getByTestId('graph')).toBe(graphElement);
  expect(screen.queryByRole('region', { name: 'Visualization preview' })).toBeNull();
 });
+
+// The released result page hides this retained component.
+jest.mock('./hosting', () => ({...jest.requireActual('./hosting'), TECH_DEMO: true}));
