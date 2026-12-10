@@ -223,7 +223,7 @@ export function listEdgeRoutes(result, positions) {
     const leaf=finitePoint(positions[id]), peers=connected.filter(e=>e['~start']===id||e['~end']===id);
     peers.forEach((e,i)=>{
       const dy=(i-(peers.length-1)/2)*9;
-      const elbow=origin.x+(leaf.x-origin.x)*0.25;
+      const elbow=origin.x+direction*((positions[hub].width||35)/2+7);
       const port={x:leaf.x-direction*((positions[id].width||70)/2+2),y:leaf.y+dy};
       const points=[{x:elbow,y:origin.y},{x:elbow,y:port.y}];
       const outward=e['~start']===hub;
