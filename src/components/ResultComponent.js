@@ -1,4 +1,4 @@
-import rehypeZeroPValues, {formatZeroPProse} from '../vnext/pValueDisplay';
+import rehypeZeroPValues, {formatScientificProse} from '../vnext/pValueDisplay';
 // QuestionAnswerPage.jsx
 // Requires: @mui/material @mui/icons-material @emotion/react @emotion/styled @fontsource/open-sans
 import * as React from 'react';
@@ -259,7 +259,7 @@ function processTextLinks(text, graphData, onPmidClick) {
 
 function BodyText({ text, graphData, onPmidClick }) {
     const processedParts = React.useMemo(
-        () => processTextLinks(formatZeroPProse(text), graphData, onPmidClick),
+        () => processTextLinks(formatScientificProse(text), graphData, onPmidClick),
         [text, graphData, onPmidClick]
     );
 

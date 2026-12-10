@@ -1,4 +1,5 @@
 "use client";
+import {scientificNumber} from '../vnext/scientificDisplay';
 import {zeroPValue, ZERO_P_DISPLAY} from '../vnext/pValueDisplay';
 
 import './styles.css';
@@ -121,7 +122,7 @@ const InfocardData = ({ value, config, dataKey }) => {
           <>{value !== undefined ? parseInt(value).toLocaleString() : "No Data"}</>
         ) :
           type === "float" ? (
-            <>{value !== undefined ? parseFloat(value).toFixed(setting || 1) : "No Data"}</>
+            <>{value !== undefined ? scientificNumber(value) : "No Data"}</>
             ) :
               type === "scientific" ? (
                 <>{
@@ -152,7 +153,7 @@ const InfocardData = ({ value, config, dataKey }) => {
               fontWeight: "700",
               fontSize: "12px"
             }}>
-              {value ? (type === "label_chr" ? `Chr${value}` : `${parseFloat(value).toFixed(1)}%`) : "No Data"}
+              {value ? (type === "label_chr" ? `Chr${value}` : `${scientificNumber(value)}%`) : "No Data"}
             </div>
           ) : (
             <span>{value}</span>
@@ -487,7 +488,7 @@ const FreqList = ({ title, string, config }) => {
             lineHeight: "14px",
             marginTop: "-5px",
           }}>
-            {`${alleleLabels[0]} ${content.value[0] ? (content.value[0] * 100).toFixed(2) : "Nan"}%`}
+            {`${alleleLabels[0]} ${content.value[0] ? scientificNumber(content.value[0] * 100) : "Nan"}%`}
           </Typography>
           <Typography sx={{
             fontFamily: "Open Sans",
@@ -497,7 +498,7 @@ const FreqList = ({ title, string, config }) => {
             lineHeight: "14px",
             marginTop: "-5px",
           }}>
-            {`${alleleLabels[1]} ${content.value[1] ? (content.value[1] * 100).toFixed(2) : "Nan"}%`}
+            {`${alleleLabels[1]} ${content.value[1] ? scientificNumber(content.value[1] * 100) : "Nan"}%`}
           </Typography>
         </Box>
       </Box>

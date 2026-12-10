@@ -1,4 +1,4 @@
-import rehypeZeroPValues, {formatZeroPProse} from './pValueDisplay';
+import rehypeZeroPValues, {formatScientificProse} from './pValueDisplay';
 import {DEV_MODULES} from './hosting';
 import {setGuideActiveModule} from './moduleGuide/bridge';
 // QuestionAnswerPage.jsx
@@ -301,7 +301,7 @@ function processTextLinks(text, graphData, onPmidClick) {
 
 function BodyText({ text, graphData, onPmidClick }) {
     const processedParts = React.useMemo(
-        () => processTextLinks(formatZeroPProse(text), graphData, onPmidClick),
+        () => processTextLinks(formatScientificProse(text), graphData, onPmidClick),
         [text, graphData, onPmidClick]
     );
 

@@ -154,8 +154,8 @@ test('zero p values render as bounds in prose and tables without changing raw CS
   const {container}=render(<AnswerMarkdown answer={answer} />);
   expect(container.textContent).toContain('<0.01');
   expect(container.querySelector('tbody tr').textContent).toContain('SKAP2<0.010.0');
-  expect(container.textContent).toContain('P = 1.1e-5');
-  expect(container.textContent).toContain('log2FC = 0.0');
+  expect(container.textContent).toContain('P = 1.100e-5');
+  expect(container.textContent).toContain('log2FC = 0.000e+0');
   jest.spyOn(HTMLAnchorElement.prototype,'click').mockImplementation(()=>{});
   fireEvent.click(screen.getByRole('button',{name:'Download CSV'}));
   expect(await readBlob(window.URL.createObjectURL.mock.calls[0][0])).toContain('SKAP2,0.0,0.0');
@@ -169,5 +169,26 @@ test('legacy HTML p-value columns use the same bound and preserve ordinary zero 
  test('zero P prose with sentence punctuation is normalized', () => {
  const {container}=render(<AnswerMarkdown answer={'Adjusted P = 0.0. Also padj: 0.0000. P = 0.01 stays nonzero.'}/>);
  expect(container.textContent.match(/<0.01/g)).toHaveLength(2);
- expect(container.textContent).toContain('P = 0.01');
+ expect(container.textContent).toContain('P = 1.000e-2');
  });
+
+test('scientific display preserves raw CSV, provenance, IDs and integer counts', async()=>{
+ const {container}=render(<AnswerMarkdown answer={'P = 1.09741666546831e-5; log2FC = -2.86302033862833; version 1.2345; ENSG0001.1234; `P = 0.0`.\n\n| Gene | Value | Version | Count |\n|---|---|---|---|\n| SKAP2 | 0.488110700229774 | 1.2345 | 35 |\n| A | 2.0 | 2.34 | 7 |'}/>);
+ expect(container.textContent).toContain('1.097e-5');
+ expect(container.textContent).toContain('-2.863e+0');
+ expect(container.textContent).toContain('4.881e-1');
+ expect(container.textContent).toContain('version 1.2345');
+ expect(container.textContent).toContain('ENSG0001.1234');
+ expect(container.querySelector('code').textContent).toBe('P = 0.0');
+ jest.spyOn(HTMLAnchorElement.prototype,'click').mockImplementation(()=>{});
+ fireEvent.click(screen.getByRole('button',{name:'Download CSV'}));
+ const csv=await readBlob(window.URL.createObjectURL.mock.calls[0][0]);
+ expect(csv).toContain('SKAP2,0.488110700229774,1.2345,35');
+});
+
+test('previous times-ten scientific notation keeps the exponent when normalized',()=>{
+ const {container}=render(<AnswerMarkdown answer={'P = 1.40 × 10⁻⁷; beta = -2.5 × 10^3; P = 0.0.'}/>);
+ expect(container.textContent).toContain('1.400e-7');
+ expect(container.textContent).toContain('-2.500e+3');
+ expect(container.textContent).toContain('<0.01');
+});

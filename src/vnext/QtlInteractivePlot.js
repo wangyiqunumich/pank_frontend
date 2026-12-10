@@ -1,3 +1,4 @@
+import {scientificNumber} from './scientificDisplay';
 import {zeroPValue, ZERO_P_DISPLAY} from './pValueDisplay';
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import BrowserToolbar from './BrowserToolbar';
@@ -12,8 +13,7 @@ const TRACKS = [
 ];
 export function formatQtlValue(value) {
   if (!Number.isFinite(value)) return 'Unavailable';
-  return value !== 0 && (Math.abs(value) < .001 || Math.abs(value) >= 10000)
-    ? value.toExponential(3) : Number(value.toPrecision(5)).toString();
+  return Number.isInteger(value) ? String(value) : scientificNumber(value);
 }
 export function ldColor(value, low, high) {
   if (!Number.isFinite(value)) return '#94a3b8';

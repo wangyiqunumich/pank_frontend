@@ -27,13 +27,11 @@ const GO_CODES = { IBA: 'Inferred from Biological aspect of Ancestor', IBD: 'Inf
   HGI: 'Inferred from High Throughput Genetic Interaction', HEP: 'Inferred from High Throughput Expression Pattern' };
 // Presentation only. Exact values remain in evidence_properties and row title hints.
 export const HIDDEN_PROCESSING_FIELDS = new Set(['expression_support_match', 'expression_support_rule', ...panelPolicy.hidden_internal_fields]);
-const EXACT_NUMBERS = /(^id$|_id$|^start_loc$|^end_loc$|^start_bp$|^end_bp$|^source_row$|^rank_|_rank$|^total_cells$|^nsnp$|^n_snp$|^size$|credible_set_size)/;
+const EXACT_NUMBERS = /(^id$|_id$|^start_loc$|^end_loc$|^start_bp$|^end_bp$|^source_row$|^rank_|^total_cells$|^nsnp$|^n_snp$|^size$|credible_set_size)/;
 export function displayNumber(value, key = '') {
   if (!Number.isFinite(value)) return String(value);
   if (value === 0 || EXACT_NUMBERS.test(key)) return String(value);
-  const rendered = formatCardNumber(value,panelPolicy.layout);
-  // Preserve the established probability boundary guard.
-  return rendered === '1' && value !== 1 ? String(value) : rendered;
+  return formatCardNumber(value,panelPolicy.layout);
 }
 export function displayWords(value) {
   if(panelPolicy.exact_terms.includes(String(value)))return presentationText(String(value));

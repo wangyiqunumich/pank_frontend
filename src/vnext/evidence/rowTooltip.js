@@ -1,3 +1,4 @@
+import {scientificNumber} from '../scientificDisplay';
 import {zeroPValue, ZERO_P_DISPLAY} from '../pValueDisplay';
 // Declarative, source-row-only hover copy. No inference or data mutation.
 export function rowTooltip(row, config, display = (_, value) => value) {
@@ -12,7 +13,7 @@ export function rowTooltip(row, config, display = (_, value) => value) {
     const format = config.formats?.[key];
     if (format && typeof value === 'number' && Number.isFinite(value)) {
       const scaled = value * (format.scale ?? 1);
-      return (format.decimals != null ? scaled.toFixed(format.decimals) : Number(scaled.toPrecision(format.significant_digits || 5)).toString()) + (format.suffix || '');
+      return (Number.isInteger(scaled) ? String(scaled) : scientificNumber(scaled)) + (format.suffix || '');
     }
     return String(display(key,value));
   });

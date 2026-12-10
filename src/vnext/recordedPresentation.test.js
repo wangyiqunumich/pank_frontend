@@ -53,13 +53,13 @@ test('node fields named source/target cannot turn a node into a relationship car
 
 
 test('scientific notation retains nonzero significance and exact count fields', () => {
-  expect(displayNumber(2.700706e-195)).toBe('2.701 × 10⁻¹⁹⁵');
-  expect(displayNumber(-4.225e-199)).toBe('-4.225 × 10⁻¹⁹⁹');
+  expect(displayNumber(2.700706e-195)).toBe('2.701e-195');
+  expect(displayNumber(-4.225e-199)).toBe('-4.225e-199');
   expect(displayNumber(Number.MIN_VALUE)).not.toBe('0');
   expect(displayNumber(0)).toBe('0');
-  expect(displayNumber(0.99999999)).toBe('0.99999999');
+  expect(displayNumber(0.99999999)).toBe('1.000e+0');
   expect(displayNumber(33686, 'total_cells')).toBe('33686');
-  expect(displayNumber(1325.0798826038)).toBe('1325');
+  expect(displayNumber(1325.0798826038)).toBe('1.325e+3');
   expect(fieldText('comparison','one_vs_rest')).toBe('This cell type versus all other cell types');
   expect(fieldText('data_version','4_29_25')).toBe('29 Apr 2025');
   expect(fieldText('end_id','CL_0002079_MUC5B')).toBe('CL 0002079 MUC5B');

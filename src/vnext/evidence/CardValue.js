@@ -1,3 +1,4 @@
+import {scientificNumber} from '../scientificDisplay';
 import React from 'react';
 import {bundled,usePanelSchema} from './panelSchema';
 import './cardLayout.css';
@@ -17,13 +18,7 @@ export function formatCardNumber(value,layout=layoutSchema) {
   if (value === null || value === undefined || value === '') return 'Not recorded';
   if (typeof value === 'boolean' || !Number.isFinite(n)) return String(value);
   if (n === 0) return '0';
-  const digits=layout.quantity_significant_digits;
-  if (Math.abs(n)<0.001 || Math.abs(n)>=1e6) {
-    const [m,e]=n.toExponential(digits-1).split('e');
-    const superscript={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
-    return `${Number(m)} × 10${String(Number(e)).split('').map(c=>superscript[c] || c).join('')}`;
-  }
-  return String(Number(n.toPrecision(digits)));
+  return scientificNumber(n);
 }
 
 // Shared by compact cards, expanded records and table details. Layout is a
