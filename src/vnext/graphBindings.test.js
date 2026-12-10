@@ -350,8 +350,8 @@ test('mixed expression and CCC reuse the exact Cell and reserve one region per o
     sender_cell_id: 'CL_0002410_active', sender_cell_name: 'Active stellate cell',
     receiver_cell_id: 'CL_0000115', receiver_cell_name: 'Endothelial cell',
   }};
-  expect(cccCellLayout({nodes, edges: expression})).toBeNull();
-  const graph = {nodes, edges: [ccc, ...expression]};
+  expect(cccCellLayout({ccc_cell_type_scope:true,nodes, edges: expression})).toBeNull();
+  const graph = {ccc_cell_type_scope:true,nodes, edges: [ccc, ...expression]};
   const {xy, layout} = cccCellLayout(graph, {other: {x: 14, y: -70}});
   expect(layout.cell_regions.map(region => region.id)).toEqual(['CL_0002410_active', 'CL_0000115']);
   const receiver = layout.cell_regions[1];
@@ -368,7 +368,7 @@ test('mixed expression and CCC reuse the exact Cell and reserve one region per o
   expect(bound.nodes.filter(node => !node.data.cellRegion).map(node => node.data.id)).toEqual(ids);
   expect(bound.edges.map(edge => edge.data.id)).toEqual(graph.edges.map(edge => edge['~id']));
   expect(bound.edges[0].data.ccc_context).toEqual(ccc.ccc_context);
-  const ambiguous = cccCellLayout({nodes, edges: [ccc, {...ccc, '~id': 'conflict', ccc_context: {
+  const ambiguous = cccCellLayout({ccc_cell_type_scope:true,nodes, edges: [ccc, {...ccc, '~id': 'conflict', ccc_context: {
     ...ccc.ccc_context, receiver_cell_id: 'CL_0000169', receiver_cell_name: 'Another cell',
   }}, ...expression]});
   expect(ambiguous).toBeNull();
@@ -379,7 +379,7 @@ test('cell dimensions respond to internal content and surface occupancy', () => 
   const nodes = ids.map(id => ({'~id': id}));
   const edge = {'~type':'LIGAND_RECEPTOR','~start':'L1','~end':'R',ccc_context:{
     sender_cell_id:'CL_101',source:'A long name for a sender cell',receiver_cell_id:'CL_102',target:'Receiver'}};
-  const region = edges => cccCellLayout({nodes,edges}).layout.cell_regions[0];
+  const region = edges => cccCellLayout({ccc_cell_type_scope:true,nodes,edges}).layout.cell_regions[0];
   const empty = region([edge]);
   expect(region([edge,{'~type':'GENE_DETECTED_IN','~start':'L1','~end':'CL_101'}]).width).toBeGreaterThan(empty.width);
   expect(region([edge,{...edge,'~start':'L2'}]).height).toBeGreaterThan(empty.height);
@@ -390,10 +390,10 @@ test('cell dimensions respond to internal content and surface occupancy', () => 
 test('current CCC type enables cell mode only with recorded contexts', () => {
   const nodes = ['L', 'R'].map(id => ({'~id': id}));
   const edge = {'~id':'e','~type':'CELL_CELL_COMMUNICATION','~start':'L','~end':'R'};
-  expect(cccCellLayout({nodes,edges:[edge]})).toBeNull();
+  expect(cccCellLayout({ccc_cell_type_scope:true,nodes,edges:[edge]})).toBeNull();
   const contextual = {...edge, ccc_contexts:[{sender_cell_id:'CL_1',source:'Beta',receiver_cell_id:'CL_2',target:'Immune'}]};
-  expect(cccCellLayout({nodes,edges:[contextual]}).layout.mode).toBe('cell_type_mode');
-  expect(cccCellLayout({nodes,edges:[{...contextual,'~type':'PHYSICAL_INTERACTION'}]})).toBeNull();
+  expect(cccCellLayout({ccc_cell_type_scope:true,nodes,edges:[contextual]}).layout.mode).toBe('cell_type_mode');
+  expect(cccCellLayout({ccc_cell_type_scope:true,nodes,edges:[{...contextual,'~type':'PHYSICAL_INTERACTION'}]})).toBeNull();
 });
 
 
@@ -407,8 +407,8 @@ test('unrestricted CCC queries keep normal graph mode despite cell context recor
 test('missing or conflicting CCC contexts disable all cell regions', () => {
  const nodes=['L','R','R2'].map(id=>({'~id':id}));
  const edge={'~id':'e','~type':'CELL_CELL_COMMUNICATION','~start':'L','~end':'R',ccc_context:{sender_cell_id:'CL_1',source:'Beta',receiver_cell_id:'CL_2',target:'Immune'}};
- expect(cccCellLayout({nodes,edges:[edge,{...edge,'~id':'other','~end':'R2',ccc_context:null}]})).toBeNull();
- expect(cccCellLayout({nodes,edges:[edge,{...edge,'~id':'other','~end':'R2',ccc_context:{...edge.ccc_context,receiver_cell_id:'CL_3',target:'Alpha'}}]})).toBeNull();
+ expect(cccCellLayout({ccc_cell_type_scope:true,nodes,edges:[edge,{...edge,'~id':'other','~end':'R2',ccc_context:null}]})).toBeNull();
+ expect(cccCellLayout({ccc_cell_type_scope:true,nodes,edges:[edge,{...edge,'~id':'other','~end':'R2',ccc_context:{...edge.ccc_context,receiver_cell_id:'CL_3',target:'Alpha'}}]})).toBeNull();
 });
 
 
@@ -436,3 +436,14 @@ test('release pathway and ontology labels use the existing yellow schema styles 
     if (['reactome','kegg','ontology','gene_ontology'].includes(expected)) expect(graphInfocard.nodes[data.type].node_color).toBe('#FFDE7D');
   }
 });
+
+ test('CCC graph JSON requires explicit scope, with unrelated context outside cell regions', () => {
+ const nodes=[{'~id':'L'},{'~id':'R'},{'~id':'CL_3'}];
+ const edge={'~id':'e','~type':'CELL_CELL_COMMUNICATION','~start':'L','~end':'R',ccc_contexts:[{sender_cell_id:'CL_1',sender_cell_name:'Active stellate',receiver_cell_id:'CL_2',receiver_cell_name:'Endothelial'}]};
+ const graph={nodes,edges:[edge,{'~id':'bg','~type':'GENE_DETECTED_IN','~start':'L','~end':'CL_3'}]};
+ expect(cccCellLayout(graph)).toBeNull();
+ const result=cccCellLayout({...graph,ccc_cell_type_scope:true});
+ expect(result.layout.cell_regions.map(c=>c.id)).toEqual(['CL_1','CL_2']);
+ expect(result.xy.CL_3.cellPlacement).toBeUndefined();
+ expect(result.xy.CL_3.y).toBeGreaterThan(result.xy.L.y);
+ });

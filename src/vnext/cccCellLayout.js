@@ -4,7 +4,7 @@ const BORDER_COLORS = ['#219197', '#5b83ab'];
 
 // Use one region per ontology ID. An existing Cell remains a clickable KG node.
 export function cccCellLayout(graph, positions = {}) {
-  if (graph?.ccc_cell_type_scope === false) return null;
+  if (graph?.ccc_cell_type_scope !== true) return null;
   const edges = graph?.edges || [];
   const cccEdges = edges.filter(edge => ['LIGAND_RECEPTOR', 'CELL_CELL_COMMUNICATION'].includes(edge['~type']));
   if (!cccEdges.length) return null;
@@ -49,9 +49,9 @@ export function cccCellLayout(graph, positions = {}) {
     const id = edge['~end'];
     const node = nodes.get(id);
     if (!node || !CELL_ID.test(id)) continue;
-    const label = node['~properties']?.name || node.display_label || id;
-    if (!cells.has(id)) return null;
-    cells.get(id).cellNode = id;
+    // Other expression contexts stay outside the CCC regions. They do not
+    // assign a second cell identity to the communicating molecules.
+    if (cells.has(id)) cells.get(id).cellNode = id;
   }
 
   const xy = {};
