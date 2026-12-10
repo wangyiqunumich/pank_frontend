@@ -10,7 +10,7 @@ import { Drawer, IconButton, Typography } from '@mui/material';
 import hirnLogo from '../image/logo-hirn.svg';
 import { TECH_DEMO, uiPath } from '../vnext/hosting';
 
-const pankbaseBase = (process.env.REACT_APP_PANKBASE_LINK || 'https://pankbase.org').replace(/\/:\d+(?=\/|$)/, '').replace(/\/+$/, '');
+const pankbaseBase = (process.env.REACT_APP_PANKBASE_LINK || 'https://pankbase.org').replace(/[\\/]:\d+(?=\/|$)/, '').replace(/\/+$/, '');
 const graphBase = process.env.REACT_APP_PANKGRAPH_LINK?.replace(/\/+$/, '');
 const graphHref = (path = '/') => graphBase ? `${graphBase}${path}` : TECH_DEMO ? path : uiPath(path);
 
