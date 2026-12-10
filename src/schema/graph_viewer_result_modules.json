@@ -7,7 +7,7 @@
     ],
     "selection": "first_available_edge",
     "assembly": "GRCh38",
-    "track_origin": "/techdemo/api/genetics-tracks/",
+    "track_origin": "https://pank-s3-to-share.s3.amazonaws.com/",
     "gwas_prefix": "genome-browser/pankgraph-20261209/genetics-v1/",
     "qtl_sources": [
       {

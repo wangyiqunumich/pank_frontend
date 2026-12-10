@@ -103,7 +103,8 @@ export function cccCellLayout(graph, positions = {}) {
     regions.push({id, label: cellNode ? '' : label, x, y, width, height, captionWidth: width * 0.67,
       border: BORDER_COLORS[regions.length % BORDER_COLORS.length]});
     previousOverhang = maxWidth / 2;
-    right = x + width / 2 + 23;
+    // Reserve the full horizontal relationship label between surface nodes.
+    right = x + width / 2 + 112;
     bottom = Math.max(bottom, y + height / 2);
   }
   if (!regions.length) return null;

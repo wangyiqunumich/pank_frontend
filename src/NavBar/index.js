@@ -10,6 +10,7 @@ import { Drawer, IconButton, Typography } from '@mui/material';
 import hirnLogo from '../image/logo-hirn.svg';
 import { TECH_DEMO, uiPath } from '../vnext/hosting';
 
+const pankbaseBase = (process.env.REACT_APP_PANKBASE_LINK || 'https://pankbase.org').replace(/\/:\d+(?=\/|$)/, '').replace(/\/+$/, '');
 const graphBase = process.env.REACT_APP_PANKGRAPH_LINK?.replace(/\/+$/, '');
 const graphHref = (path = '/') => graphBase ? `${graphBase}${path}` : TECH_DEMO ? path : uiPath(path);
 
@@ -72,44 +73,44 @@ const menuSections = [
   {
     label: 'Data',
     subMenuItems: [
-      { label: 'Donor Summary', href: `${process.env.REACT_APP_PANKBASE_LINK}/donors.html` },
+      { label: 'Donor Summary', href: `${pankbaseBase}/donors.html` },
       { label: 'Data Library', href: process.env.REACT_APP_DATA_LIB_LINK },
-      { label: 'APIs', href: `${process.env.REACT_APP_PANKBASE_LINK}/apis.html` },
+      { label: 'APIs', href: `${pankbaseBase}/apis.html` },
     ],
   },
   {
     label: 'Resources',
     subMenuItems: [
       { label: 'Integrated Cell Browser', href: integratedCellBrowserLink },
-      { label: 'Genome Browser', href: `${process.env.REACT_APP_PANKBASE_LINK}/atacseq.html` },
-      { label: 'Differential Gene Expression Browser', href: `${process.env.REACT_APP_PANKBASE_LINK}/diff-exp.html` },
-      { label: 'Gene Browser', href: `${process.env.REACT_APP_PANKBASE_LINK}/gene.html` },
-      { label: 'Functional Browser', href: `${process.env.REACT_APP_PANKBASE_LINK}/functional.html` },
-      { label: 'PCA Explorer', href: `${process.env.REACT_APP_PANKBASE_LINK}/pca-explorer.html` },
-      { label: 'Analytical Library', href: `${process.env.REACT_APP_PANKBASE_LINK}/analytical-library.html` },
-      { label: 'Data and Metadata Standards', href: `${process.env.REACT_APP_PANKBASE_LINK}/metadata-data-standards.html` },
-      { label: 'Tools | Pipelines', href: `${process.env.REACT_APP_PANKBASE_LINK}/tools-pipelines.html` },
-      { label: 'Publications', href: `${process.env.REACT_APP_PANKBASE_LINK}/publications.html` },
+      { label: 'Genome Browser', href: `${pankbaseBase}/atacseq.html` },
+      { label: 'Differential Gene Expression Browser', href: `${pankbaseBase}/diff-exp.html` },
+      { label: 'Gene Browser', href: `${pankbaseBase}/gene.html` },
+      { label: 'Functional Browser', href: `${pankbaseBase}/functional.html` },
+      { label: 'PCA Explorer', href: `${pankbaseBase}/pca-explorer.html` },
+      { label: 'Analytical Library', href: `${pankbaseBase}/analytical-library.html` },
+      { label: 'Data and Metadata Standards', href: `${pankbaseBase}/metadata-data-standards.html` },
+      { label: 'Tools | Pipelines', href: `${pankbaseBase}/tools-pipelines.html` },
+      { label: 'Publications', href: `${pankbaseBase}/publications.html` },
     ],
   },
   {
     label: 'About',
     subMenuItems: [
-      { label: 'PanKbase Program', href: `${process.env.REACT_APP_PANKBASE_LINK}/projects.html` },
-      { label: 'People', href: `${process.env.REACT_APP_PANKBASE_LINK}/people.html` },
-      { label: 'Policies', href: `${process.env.REACT_APP_PANKBASE_LINK}/policies.html` },
-      { label: 'Related Programs', href: `${process.env.REACT_APP_PANKBASE_LINK}/programs.html` },
-      { label: 'Collaborate', href: `${process.env.REACT_APP_PANKBASE_LINK}/collaborate.html` },
-      { label: 'Funding Opportunities', href: `${process.env.REACT_APP_PANKBASE_LINK}/funding.html` },
+      { label: 'PanKbase Program', href: `${pankbaseBase}/projects.html` },
+      { label: 'People', href: `${pankbaseBase}/people.html` },
+      { label: 'Policies', href: `${pankbaseBase}/policies.html` },
+      { label: 'Related Programs', href: `${pankbaseBase}/programs.html` },
+      { label: 'Collaborate', href: `${pankbaseBase}/collaborate.html` },
+      { label: 'Funding Opportunities', href: `${pankbaseBase}/funding.html` },
     ],
   },
   {
     label: 'Help',
     subMenuItems: [
-      { label: 'Contact | Feedback', href: `${process.env.REACT_APP_PANKBASE_LINK}/contact.html` },
-      { label: 'Tutorials', href: `${process.env.REACT_APP_PANKBASE_LINK}/tutorials.html` },
+      { label: 'Contact | Feedback', href: `${pankbaseBase}/contact.html` },
+      { label: 'Tutorials', href: `${pankbaseBase}/tutorials.html` },
       { label: 'GitHub', href: process.env.REACT_APP_GITHUB_LINK },
-      { label: 'News', href: `${process.env.REACT_APP_PANKBASE_LINK}/news.html` },
+      { label: 'News', href: `${pankbaseBase}/news.html` },
     ],
   },
 ];
@@ -172,7 +173,7 @@ function NavBar() {
           <MenuRoundedIcon fontSize="small" />
         </IconButton>
         <div className="logo">
-          <a href={process.env.REACT_APP_PANKBASE_LINK}>
+          <a href={pankbaseBase}>
             <img
               className="logo-img"
               src="https://hugeampkpncms.org/sites/default/files/users/user32/pankbase/PanKbase_logo-black-tagline.svg"
@@ -254,7 +255,7 @@ function NavBar() {
           <div className="pkb-nav-mobile-drawer__header">
             <a
               className="pkb-nav-mobile-drawer__brand"
-              href={process.env.REACT_APP_PANKBASE_LINK}
+              href={pankbaseBase}
               onClick={closeMobileDrawer}
             >
               <img
