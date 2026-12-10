@@ -99,7 +99,8 @@ export function cccCellLayout(graph, positions = {}) {
         place(gene, x + (side === 'right' ? dx : -dx), y + dy, 'surface');
       });
     }
-    if (cellNode) place(cellNode, x, y, 'inside');
+    // Keep expression context edges off the central CCC interaction axis.
+    if (cellNode) place(cellNode, x, y + height * 0.2, 'inside');
     regions.push({id, label: cellNode ? '' : label, x, y, width, height, captionWidth: width * 0.67,
       border: BORDER_COLORS[regions.length % BORDER_COLORS.length]});
     previousOverhang = maxWidth / 2;
