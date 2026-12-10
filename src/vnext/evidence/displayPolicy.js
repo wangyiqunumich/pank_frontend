@@ -1,3 +1,4 @@
+import {zeroPValue, ZERO_P_DISPLAY} from '../pValueDisplay';
 import {presentationText} from './presentationText';
 import defaultPolicy from '../../schema/graph_viewer_panel_schema.json';
 // All display decisions are declared in viewer.schema.json. Stored records,
@@ -42,6 +43,7 @@ export function displayValue(key,value,policy={},profileKey=null,spec={}) {
 }
 function rawDisplayValue(key,value,policy={},profileKey=null,spec={}) {
   if (Array.isArray(value)) return value.map(v=>displayValue(key,v,policy,profileKey,spec)).filter(v=>v!==undefined);
+  if (zeroPValue(value,key)) return ZERO_P_DISPLAY;
   const panelPolicy=policy.panel_presentation || defaultPolicy;
   if(Object.prototype.hasOwnProperty.call(panelPolicy.value_labels?.[key] || {},value)) return panelPolicy.value_labels[key][value];
   if ((panelPolicy.literal_value_fields || []).includes(key)) return value;

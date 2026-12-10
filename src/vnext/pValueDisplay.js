@@ -2,7 +2,7 @@
 export const ZERO_P_DISPLAY = '<0.01';
 export function isPValueField(field) {
   const key=String(field || '').toLowerCase().replace(/[^a-z0-9]/g,'');
-  return /^(?:(?:adjusted|adj|nominal|raw|unadjusted|bhadjusted)?p(?:value|val)?|padj|pvalueadj|pvalueadjusted|fdr|qvalue)$/.test(key);
+  return /^(?:(?:adjusted|adj|nominal|raw|unadjusted|bhadjusted)?p(?:value|val)?|padj|pvalueadj|pvalueadjusted|fdr|qvalue|cellphonepvals)$/.test(key);
 }
 export function zeroPValue(value, field) {
   return isPValueField(field) && (typeof value==='number' || typeof value==='string') && String(value).trim()!=='' && Number(value)===0;

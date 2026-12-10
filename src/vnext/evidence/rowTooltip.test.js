@@ -5,3 +5,10 @@ test('formats the owned cell pair and preserves its raw values',()=>{const row={
 test('distinguishes untestable, zero and missing',()=>{expect(rowTooltip({source:'A',target:'B',n_donors_celltypes_ok:0},config,(_,v)=>v)).toContain('not testable');expect(rowTooltip({source:'A',target:'B',specificity_rank:0,n_donors_sig:0,n_donors_celltypes_ok:6,frac_sig_of_eligible:0},config,(_,v)=>v)).toContain('0/6 (0.0%)');expect(rowTooltip({},config,(_,v)=>v)).toContain('not recorded');expect(rowTooltip({},null)).toBeUndefined();});
 
 test('percentage presentation preserves zero and missing',()=>{const policy={numeric_transforms:{frac_sig_of_eligible:{scale:100,decimals:1}}};expect(displayValue('frac_sig_of_eligible',5/6,policy)).toBe(83.3);expect(displayValue('frac_sig_of_eligible',0,policy)).toBe(0);expect(displayValue('frac_sig_of_eligible',null,policy)).toBeNull();});
+
+test('zero P display overrides legacy bounds and tooltip decimal formatting',()=>{
+expect(displayValue('cellphone_pvals',0)).toBe('<0.01');
+expect(displayValue('p_adj','0.0')).toBe('<0.01');
+expect(rowTooltip({p_value:0},{template:'P: {p_value}',formats:{p_value:{decimals:4}}})).toBe('P: <0.01');
+expect(displayValue('p_value',1.1e-5)).toBe(1.1e-5);
+});

@@ -1,3 +1,4 @@
+import {zeroPValue, ZERO_P_DISPLAY} from './pValueDisplay';
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import BrowserToolbar from './BrowserToolbar';
 import './QtlInteractivePlot.css';
@@ -97,7 +98,7 @@ export default function QtlInteractivePlot({ facts, title, fullscreen, onFullscr
     </svg>
     {selected&&<div className="qtl-snp-tooltip" role="tooltip" style={{left:Math.max(8,Math.min(x(active)-100,size.width-240)),top:34}}>
       <strong>{selected.snp}{selected.snp===facts.lead_snp?' · Lead SNP':''}</strong>
-      <dl><dt>Nominal P</dt><dd>{formatQtlValue(selected.nominal_p)}</dd><dt>−log₁₀(P)</dt><dd>{formatQtlValue(-Math.log10(selected.nominal_p))}</dd><dt>PIP</dt><dd>{formatQtlValue(selected.pip)}</dd><dt>LBF</dt><dd>{formatQtlValue(selected.lbf)}</dd><dt>LD R²</dt><dd>{formatQtlValue(selected.ld_r2)}</dd></dl>
+      <dl><dt>Nominal P</dt><dd>{zeroPValue(selected.nominal_p, 'nominal_p') ? ZERO_P_DISPLAY : formatQtlValue(selected.nominal_p)}</dd><dt>−log₁₀(P)</dt><dd>{formatQtlValue(-Math.log10(selected.nominal_p))}</dd><dt>PIP</dt><dd>{formatQtlValue(selected.pip)}</dd><dt>LBF</dt><dd>{formatQtlValue(selected.lbf)}</dd><dt>LD R²</dt><dd>{formatQtlValue(selected.ld_r2)}</dd></dl>
     </div>}
     <BrowserToolbar visibleActions={['fullscreen','download']} fullscreen={fullscreen} onFullscreen={onFullscreen} onDownload={download}/>
   </div>;
