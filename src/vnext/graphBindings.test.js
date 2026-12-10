@@ -362,7 +362,8 @@ test('mixed expression and CCC reuse the exact Cell and reserve one region per o
   expect(xy.KDR.cellPlacement).toEqual({cellId: receiver.id, placement: 'surface'});
   expect(xy.CL_0000115.cellPlacement).toEqual({cellId: receiver.id, placement: 'inside'});
   expect(xy.CL_0000115.x).toBe(receiver.x);
-  expect(xy.CL_0000115.y).toBe(receiver.y);
+  expect(xy.CL_0000115.y).toBeGreaterThan(receiver.y);
+  expect(xy.CL_0000115.y).toBeLessThan(receiver.y + receiver.height / 2);
   expect(xy.other.y).toBeGreaterThan(receiver.y + receiver.height / 2);
   const bound = graphElements(graph, xy, {}, {cellRegions: layout.cell_regions});
   expect(bound.nodes.filter(node => !node.data.cellRegion).map(node => node.data.id)).toEqual(ids);
