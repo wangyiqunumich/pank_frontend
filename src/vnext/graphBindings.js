@@ -207,9 +207,38 @@ export function routeStyle(route, source, target, inverted = false) {
   return style;
 }
 
+// A one-hub list gets row-local elbows instead of legacy looping splines.
+export function listEdgeRoutes(result, positions) {
+  const edges=result?.edges||[], degree=new Map();
+  edges.forEach(e=>[e['~start'],e['~end']].forEach(id=>degree.set(id,(degree.get(id)||0)+1)));
+  const hub=[...degree].sort((a,b)=>b[1]-a[1])[0]?.[0];
+  const connected=edges.filter(e=>e['~start']===hub||e['~end']===hub);
+  const leafIds=[...new Set(connected.map(e=>e['~start']===hub?e['~end']:e['~start']))];
+  const origin=finitePoint(positions[hub]), leaves=leafIds.map(id=>finitePoint(positions[id]));
+  if(!origin||leafIds.length<6||leaves.some(p=>!p)||Math.max(...leaves.map(p=>p.x))-Math.min(...leaves.map(p=>p.x))>3)return {};
+  const direction=Math.sign(leaves[0].x-origin.x);
+  if(!direction||Math.abs(leaves[0].x-origin.x)<80)return {};
+  const output={};
+  for(const id of leafIds){
+    const leaf=finitePoint(positions[id]), peers=connected.filter(e=>e['~start']===id||e['~end']===id);
+    peers.forEach((e,i)=>{
+      const dy=(i-(peers.length-1)/2)*9;
+      const elbow=origin.x+(leaf.x-origin.x)*0.25;
+      const port={x:leaf.x-direction*((positions[id].width||70)/2+2),y:leaf.y+dy};
+      const points=[{x:elbow,y:origin.y},{x:elbow,y:port.y}];
+      const outward=e['~start']===hub;
+      output[e['~id']]={route_type:'polyline',waypoints:outward?points:points.slice().reverse(),
+        ...(outward?{target_port:port}:{source_port:port}),
+        list_label_anchor:{x:(elbow+port.x)/2,y:port.y}};
+    });
+  }
+  return output;
+}
+
 export function graphElements(result, positions = {}, routes = {}, options = {}) {
   const { review = false, graphInfocard = {}, edgeIsInverted = {}, edgeLabels = {}, spreadCompact = false, cellRegions = null } = options;
   if (spreadCompact && !review) ({ positions, routes } = spreadCompactLayout(result, positions, routes));
+  if (!review && !cellRegions?.length) routes = {...routes, ...listEdgeRoutes(result, positions)};
   const propertyKey = review ? 'properties' : '~properties';
   const unique = new Map((result?.nodes || []).map((node) => [node['~id'], node]));
   const nodes = [...unique.values()].map((node, index) => {
@@ -240,6 +269,7 @@ export function graphElements(result, positions = {}, routes = {}, options = {})
     const style = routeStyle(routes[edge['~id']], byId[start].position, byId[end].position, inverted);
     edgeStyles.set(edge['~id'], { ...style, 'text-opacity': 1, 'text-events': 'yes', 'text-background-padding': 1.5 });
     return { data: { ...(edge[propertyKey] || {}), element_kind: 'edge', viewer_ref: edge.ref ? { ...edge.ref } : null, id: edge['~id'], source: inverted ? end : start, target: inverted ? start : end,
+      layout_label_anchor: routes[edge['~id']]?.list_label_anchor,
       source_name: byId[start].data.label, target_name: byId[end].data.label, type: displayType, raw_type: edge['~type'], ccc_context: edge.ccc_context,
       label: label.replace(/_/g, ' ').trim(),
       evidence_properties: { ...(edge[propertyKey] || {}) } } };

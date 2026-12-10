@@ -4,7 +4,7 @@ import {firstModuleContexts,captureModules} from './ResultModules';
 const config=modules.genome_browser;
 const edge=(type,p,id='first')=>({'~id':id,'~type':type,'~properties':p});
 const qtl=edge('PART_OF_QTL_SIGNAL',{credible_set_id:'PanKbase:eqtl_islet:ENSG00000140545__MFGE8__credibleSet1',data_source_url:'https://data.pankbase.org/curated-sets/PKBDS8062GYOQ/'});
-test('only genetics edges activate the browser, never ATAC, peak, gene or CCC',()=>{
+test('unmapped edges and unnamed genes do not fabricate a genomic context',()=>{
  for(const type of ['GENE_ACTIVITY_SCORE_IN','OCR_PEAK_IN','CELL_CELL_COMMUNICATION'])expect(genomeContext({edges:[edge(type,{})]})).toBeNull();
  expect(genomeContext({nodes:[{'~labels':['Gene']}],edges:[]})).toBeNull();
  expect(genomeContext({edges:[qtl]}).tracks[0].role).toBe('QTL');
@@ -24,4 +24,10 @@ test('GWAS uses registered complete tracks and coloc keeps exact QTL/GWAS roles'
 test('normal result first eligible edge wins and subsequent streams do not replace it',()=>{
  const candidates=firstModuleContexts({combined_query_result:{nodes:[{'~id':'ENSG00000140545','~labels':['Gene'],'~properties':{name:'MFGE8'}}],edges:[qtl]}});expect(candidates.genome_browser.recordId).toBe('first');
  const first=captureModules(null,'answer',candidates);expect(captureModules(first,'answer',{genome_browser:{...candidates.genome_browser,recordId:'second'}})).toBe(first);
+});
+
+test('named gene without a QTL gets reference-only context, never invented signals',()=>{
+ const nodes=[{'~id':'ENSG00000001626','~labels':['Gene'],'~properties':{name:'CFTR'}}];
+ expect(genomeContext({nodes,edges:[]})).toMatchObject({geneSymbol:'CFTR',relationship:'GENE_REFERENCE',tracks:[]});
+ expect(genomeContext({nodes,edges:[qtl]}).tracks).toHaveLength(1);
 });

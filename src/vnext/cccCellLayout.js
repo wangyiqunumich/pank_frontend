@@ -1,6 +1,6 @@
 const EXPRESSION_EDGES = new Set(['GENE_DETECTED_IN', 'GENE_ENRICHED_IN', 'MARKER_GENE_OF']);
 const CELL_ID = /^CL[_:]\d+(?:[_:]\w+)?$/;
-const BORDER_COLORS = ['#219197', '#5b83ab'];
+const BORDER_COLORS = ['#8bd6a6'];
 
 // Use one region per ontology ID. An existing Cell remains a clickable KG node.
 export function cccCellLayout(graph, positions = {}) {

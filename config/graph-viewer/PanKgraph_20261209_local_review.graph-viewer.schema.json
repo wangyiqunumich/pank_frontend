@@ -9411,7 +9411,10 @@
         }
       },
       "source_note": "QTL, GWAS and colocalization from PanKbase. Source statistics and separate QTL/GWAS credible sets are preserved.",
-      "manifest_url": "https://pank-s3-to-share.s3.amazonaws.com/genome-browser/pankgraph-20261209/genetics-v1/manifest.json"
+      "manifest_url": "https://pank-s3-to-share.s3.amazonaws.com/genome-browser/pankgraph-20261209/genetics-v1/manifest.json",
+      "reference_node_types": [
+        "Gene"
+      ]
     }
   }
 }

@@ -1,3 +1,4 @@
+import {listEdgeRoutes} from './graphBindings';
 import { cccCellLayout } from './cccCellLayout';
 
 import cytoscape from 'cytoscape';
@@ -448,3 +449,18 @@ test('release pathway and ontology labels use the existing yellow schema styles 
  expect(result.xy.CL_3.cellPlacement).toBeUndefined();
  expect(result.xy.CL_3.y).toBeGreaterThan(result.xy.L.y);
  });
+
+test('aligned fan-out gets row-local elbows and separate parallel labels',()=>{
+ const positions={hub:{x:0,y:0,width:40}};
+ const edges=Array.from({length:8},(_,i)=>{positions['n'+i]={x:200,y:i*30-90,width:60};return {'~id':'e'+i,'~start':'hub','~end':'n'+i};});
+ edges.push({'~id':'parallel','~start':'hub','~end':'n0'});
+ const routes=listEdgeRoutes({edges},positions);
+ expect(Object.keys(routes)).toHaveLength(9);
+ expect(routes.e1.route_type).toBe('polyline');
+ expect(routes.e1.waypoints[1].y).toBe(positions.n1.y);
+ expect(routes.e0.list_label_anchor.y).not.toBe(routes.parallel.list_label_anchor.y);
+ expect(routes.e1.list_label_anchor.x).toBeGreaterThan(routes.e1.waypoints[1].x);
+ expect(routes.e1.list_label_anchor.x).toBeLessThan(routes.e1.target_port.x);
+ positions.n1.x=250;
+ expect(listEdgeRoutes({edges},positions)).toEqual({});
+});

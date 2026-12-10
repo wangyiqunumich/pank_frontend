@@ -36,7 +36,8 @@ export function placeCurveLabels(cy) {
     const mid = edge.midpoint(), start = edge.sourceEndpoint(), end = edge.targetEndpoint();
     if (![mid,start,end].every(p=>p && Number.isFinite(p.x) && Number.isFinite(p.y))) continue;
     const controls = edge.controlPoints();
-    const center = controls?.length ? curveGeometricCenter(start,controls,end) : mid;
+    const anchor = edge.data('layout_label_anchor');
+    const center = edge.style('curve-style') === 'segments' && anchor ? anchor : controls?.length ? curveGeometricCenter(start,controls,end) : mid;
     placements.push([edge,center.x-mid.x,center.y-mid.y]);
   }
   // Never shift labels away from the edge to resolve collisions: the edge itself

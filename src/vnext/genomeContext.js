@@ -5,6 +5,10 @@ const asset=(config,key)=>config.track_origin+key.split('/').map(encodeURICompon
 // Release-specific source identities and exact coloc role bindings belong to schema.
 export function genomeContext(graph,config=modules.genome_browser){
  if(!config)return null;
+ const isGene=n=>(n?.['~labels']||[]).some(l=>(config.reference_node_types||[]).some(t=>t.toLowerCase()===String(l).toLowerCase()));
+ const gene=(graph?.nodes||[]).find(n=>(n['~labels']||[]).some(l=>(config.reference_node_types||[]).some(t=>t.toLowerCase()===String(l).toLowerCase())));
+ const gp=properties(gene),geneSymbol=text(gp.HGNC_symbol||gp.gene_symbol||gp.symbol||gp.name);
+ const geneContext={geneSymbol,geneId:gene?.['~id']};
  const gwas=set=>{const row=config.gwas[set];return row?{role:'GWAS',setId:set,label:`T1D GWAS · ${set.replace(/^PanKbase:gwas:/,'')}`,url:asset(config,config.gwas_prefix+row.file),sourceUrl:row.source_url}:null;};
  for(const edge of graph?.edges||[]){
   const type=text(edge['~type']||edge.raw_type||edge.type).toUpperCase();
@@ -23,7 +27,9 @@ export function genomeContext(graph,config=modules.genome_browser){
    tracks=binding.tracks.map(t=>t.role==='GWAS'?gwas(t.set_id):{role:'QTL',setId:t.set_id,label:`Coloc QTL · ${t.set_id.replace(/^PanKbase:[^:]+:/,'')}`,url:asset(config,t.key),sourceUrl:t.source_url});
    if(tracks.length!==2||tracks.some(t=>!t))continue;
   }
-  return {moduleId:'genome_browser',recordId,available:true,match:'exact',relationship:type,tracks,assembly:config.assembly,sourceUrl:p.data_source_url,reason:config.source_note,manifestUrl:config.manifest_url};
+  const endpoint=(graph?.nodes||[]).find(n=>[edge['~start'],edge['~end']].includes(n['~id'])&&isGene(n));
+  const ep=properties(endpoint),context=endpoint?{geneId:endpoint['~id'],geneSymbol:text(ep.HGNC_symbol||ep.gene_symbol||ep.symbol||ep.name)}:geneContext;
+  return {...context,moduleId:'genome_browser',recordId,available:true,match:'exact',relationship:type,tracks,assembly:config.assembly,sourceUrl:p.data_source_url,reason:config.source_note,manifestUrl:config.manifest_url};
  }
- return null;
+ return geneSymbol ? {...geneContext,moduleId:'genome_browser',recordId:gene['~id'],available:true,match:'related',relationship:'GENE_REFERENCE',tracks:[],assembly:config.assembly} : null;
 }

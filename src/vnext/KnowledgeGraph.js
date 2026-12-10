@@ -1178,7 +1178,7 @@ export default function KnowledgeGraph({ inspectSelection, prefetchEvidence = tr
           selector: 'node[cellRegion]',
           style: {
             'shape': 'ellipse', 'width': 'data(regionWidth)', 'height': 'data(regionHeight)',
-            'background-color': 'data(regionBorder)', 'background-opacity': 0.035,
+            'background-color': 'data(regionBorder)', 'background-opacity': 0.10,
             'border-color': 'data(regionBorder)', 'border-width': 0.65,
             'label': 'data(label)', 'color': 'data(regionBorder)', 'font-size': '5.5px',
             'text-wrap': 'wrap', 'text-max-width': 'data(captionWidth)',
