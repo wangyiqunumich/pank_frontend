@@ -64,5 +64,7 @@ Add a validator to `FIELDS` in `handler.py`. DynamoDB needs no schema change. Th
 
 ## Known limits
 
+- A sign-in lasts 7 days: the app client's refresh token is valid for 7 days from sign-in, and the app keeps the tokens in `localStorage`, so the user stays signed in across tabs and browser restarts. `SessionRenewal` (in `src/account/`) uses the refresh token to get a new 60-minute access token. After 7 days the user signs in again. The 7 days are counted from sign-in; using the site doesn't extend them.
+- Signing out deletes the tokens from the browser but doesn't revoke the refresh token at Cognito. A copied refresh token keeps working until its 7 days run out.
 - An access token stays valid until it expires (60 minutes), even after the user signs out. The JWT authorizer checks the signature and expiry, not revocation.
 - `orcid_verified` is never set to `true` yet. Don't use the ORCID for IIDP access until the ORCID sign-in step exists.
