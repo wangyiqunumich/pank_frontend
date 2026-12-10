@@ -117,7 +117,7 @@ test('coloc explorer requires explicit dev-host activation independently of the 
 });
 
  test('direct API is allowlisted only for dev hosts', () => {
- const direct = 'https://jieliulab3.dcmb.med.umich.edu/pankgraph-vnext/api';
+ const direct = 'https://api-dev.pankgraph.org/pankgraph-vnext/api';
  expect(normalizeDevConfig({apiBase:direct}, 'dev.pankgraph.org').apiBase).toBe(direct);
  expect(normalizeDevConfig({apiBase:direct}, 'pankgraph.org').apiBase).toBe('/pankgraph-vnext/api');
  for(const apiBase of ['https://attacker.test',direct+'.evil',direct+'/../admin']) expect(normalizeDevConfig({apiBase}, 'dev.pankgraph.org').apiBase).toBe('/pankgraph-vnext/api');

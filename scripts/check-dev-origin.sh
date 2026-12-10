@@ -3,12 +3,12 @@
 # Failure is reported without changing the frontend deployment outcome.
 set +e
 printf 'PANK_ORIGIN_CHECK_BEGIN\n'
-curl --silent --show-error --connect-timeout 8 --max-time 15 --output /dev/null --write-out 'PANK_ORIGIN_CURL http=%{http_code} tls_verify=%{ssl_verify_result} remote_ip=%{remote_ip}\n' https://jieliulab3.dcmb.med.umich.edu/pankgraph-vnext/health/ready
+curl --silent --show-error --connect-timeout 8 --max-time 15 --output /dev/null --write-out 'PANK_ORIGIN_CURL http=%{http_code} tls_verify=%{ssl_verify_result} remote_ip=%{remote_ip}\n' https://api-dev.pankgraph.org/pankgraph-vnext/health/ready
 printf 'PANK_ORIGIN_CURL_EXIT=%s\n' "$?"
 node <<'NODE'
 const https = require('https');
 const dns = require('dns');
-const host = 'jieliulab3.dcmb.med.umich.edu';
+const host = 'api-dev.pankgraph.org';
 dns.lookup(host, { all: true }, (err, addresses) => console.log('PANK_ORIGIN_DNS', err ? err.code : addresses));
 const req = https.get('https://' + host + '/pankgraph-vnext/health/ready', {timeout:15000}, res => {
  console.log('PANK_ORIGIN_NODE_HTTP', res.statusCode);

@@ -1,6 +1,6 @@
 import { UI_BASE_PATH, TECH_DEMO, uiPath } from './hosting';
 const DEFAULTS = Object.freeze({ vnextEnabled: TECH_DEMO, colocEnabled: false, apiBase: TECH_DEMO ? `${UI_BASE_PATH}/api` : '/pankgraph-vnext/api' });
-export const DIRECT_API_BASE = 'https://jieliulab3.dcmb.med.umich.edu/pankgraph-vnext/api';
+export const DIRECT_API_BASE = 'https://api-dev.pankgraph.org/pankgraph-vnext/api';
 let config = DEFAULTS;
 export const isDevHost = (hostname) => ['dev.pankgraph.org', 'localhost', '127.0.0.1'].includes(hostname) || (Boolean(UI_BASE_PATH) && hostname === 'jieliulab3.dcmb.med.umich.edu');
 export const normalizeDevConfig = (value, hostname) => ({
