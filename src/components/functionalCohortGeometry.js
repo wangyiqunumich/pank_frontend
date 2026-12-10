@@ -1,5 +1,6 @@
+import {scientificNumber} from '../vnext/scientificDisplay';
 const numeric = Number.isFinite;
-const numberLabel = value => Number(value.toPrecision(4)).toString();
+const numberLabel = value => scientificNumber(value);
 
 function ticks(min, max, count) {
   const raw = (max - min) / count;

@@ -1,0 +1,2 @@
+import {scientificNumber} from './scientificDisplay';
+test.each([[1.09741666546831e-5,'1.097 × 10⁻⁵'],[1e-7,'1 × 10⁻⁷'],[12345,'12345'],[123456,'1.235 × 10⁵'],[0.01,'0.01'],[0.0001,'0.0001'],[0.00001,'1 × 10⁻⁵'],[-2.86302033862833,'-2.863'],[0.488110700229774,'0.4881'],[99999,'99999'],[99999.9,'1 × 10⁵'],[0,'0']])('formats %s without computer e notation',(input,expected)=>expect(scientificNumber(input)).toBe(expected));

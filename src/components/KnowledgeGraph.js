@@ -77,19 +77,7 @@ const toSuperscript = (value) => String(value || '')
   .map((char) => SUPERSCRIPT_MAP[char] || char)
   .join('');
 
-const formatScientificNotation = (rawValue, significanceNumber = 3) => {
-  const num = Number(rawValue);
-  if (!Number.isFinite(num)) return null;
-  if (num === 0) return '0';
-
-  const digits = Number.isFinite(Number(significanceNumber))
-    ? Math.max(1, parseInt(significanceNumber, 10))
-    : 3;
-  const [mantissa, exponent = '0'] = num.toExponential(digits - 1).split('e');
-  const normalizedExponent = exponent.startsWith('+') ? exponent.slice(1) : exponent;
-
-  return `${mantissa} × 10${toSuperscript(normalizedExponent)}`;
-};
+const formatScientificNotation = rawValue => Number.isFinite(Number(rawValue)) ? scientificNumber(rawValue) : null;
 
 const LegendItem = ({ label, color, sx }) => (
   <span
@@ -225,7 +213,7 @@ const HirnEvidences = ({ evidence }) => {
             minWidth: "30px",
             marginTop: "-5px",
           }}>
-            {score.toFixed(4)}
+            {scientificNumber(score)}
           </Box>
         </Box>
         <Link href={`https://pubmed.ncbi.nlm.nih.gov/${pmid}/`} target="_blank" rel="noopener noreferrer" sx={{

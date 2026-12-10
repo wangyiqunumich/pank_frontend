@@ -6,7 +6,7 @@ test('hover and keyboard identify the exact source SNP across all three tracks',
  const {container}=render(<QtlInteractivePlot facts={{lead_snp:'rs2',records}} title="QTL test"/>);
  fireEvent.mouseEnter(container.querySelector('circle[data-snp="rs2"]'));
  expect(screen.getByRole('tooltip').textContent).toContain('rs2 · Lead SNP');
- expect(screen.getByRole('tooltip').textContent).toContain('1.000e-5');
+ expect(screen.getByRole('tooltip').textContent).toContain('1 × 10⁻⁵');
  fireEvent.keyDown(screen.getByRole('img'),{key:'ArrowRight'});
  expect(screen.getByRole('tooltip').textContent).toContain('rs3');
  expect(screen.getByRole('tooltip').textContent).toContain('Unavailable');

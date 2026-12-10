@@ -109,7 +109,7 @@ export function LocusTracks({ detail, activeVariant, onHover, onSelect, metadata
         const y = value => top + 72 - value / upper * 65;
         return <g key={`${side}-${metric}`}>
           <text x="20" y={top + 18} fontWeight="600">{side.toUpperCase()}</text><text x="20" y={top + 35}>{metric === 'pip' ? 'PIP' : '−log₁₀(P)'}</text>
-          {[0, upper / 2, upper].map(value => <g key={value}><line x1="120" x2="860" y1={y(value)} y2={y(value)} stroke="#e5ebed" /><text x="108" y={y(value) + 4} textAnchor="end">{Number(value.toPrecision(2))}</text></g>)}
+          {[0, upper / 2, upper].map(value => <g key={value}><line x1="120" x2="860" y1={y(value)} y2={y(value)} stroke="#e5ebed" /><text x="108" y={y(value) + 4} textAnchor="end">{formatNumber(value)}</text></g>)}
           {!points.length && <text x="370" y={top + 35}>No recorded {metric === 'pip' ? 'PIP' : 'positive nominal P'} values</text>}
           {points.map(({ variant, value }) => {
             const lead = (detail.record[`${side}_leads`] || []).includes(variant.id), active = variant.id === activeVariant;

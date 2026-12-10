@@ -1,7 +1,8 @@
+import {scientificNumber} from '../vnext/scientificDisplay';
 // Coloc posteriors, per-study PIPs, and membership are separate evidence types.
 export const numeric = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value)) ? Number(value) : null;
 export const probability = value => { const number = numeric(value); return number !== null && number >= 0 && number <= 1 ? number : null; };
-export const formatNumber = value => { const number = numeric(value); return number === null ? 'Not recorded' : number === 0 ? '0' : Math.abs(number) < 0.001 ? number.toExponential(3) : Number(number.toPrecision(5)).toString(); };
+export const formatNumber = value => { const number = numeric(value); return number === null ? 'Not recorded' : scientificNumber(number); };
 export const h4Color = value => probability(value) === null ? '#e2e8ee' : `hsl(172, ${24 + probability(value) * 30}%, ${94 - probability(value) * 67}%)`;
 export const rowKey = record => JSON.stringify([record.gene_id, record.gwas_signal_id]);
 export const columnKey = record => JSON.stringify([record.dataset, record.tissue, record.qtl_type]);
