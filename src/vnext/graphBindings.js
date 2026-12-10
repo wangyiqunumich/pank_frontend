@@ -224,12 +224,14 @@ export function listEdgeRoutes(result, positions) {
     peers.forEach((e,i)=>{
       const dy=(i-(peers.length-1)/2)*9;
       const elbow=origin.x+direction*((positions[hub].width||35)/2+7);
-      const port={x:leaf.x-direction*((positions[id].width||70)/2+2),y:leaf.y+dy};
-      const points=[{x:elbow,y:origin.y},{x:elbow,y:port.y}];
+      const halfHeight=(positions[id].height||16)/2-2;
+      const port={x:leaf.x-direction*((positions[id].width||70)/2+2),y:leaf.y+Math.max(-halfHeight,Math.min(halfHeight,dy))};
+      const rowY=leaf.y+dy, joinX=port.x-direction*10;
+      const points=[{x:elbow,y:origin.y},{x:elbow,y:rowY},{x:joinX,y:rowY}];
       const outward=e['~start']===hub;
       output[e['~id']]={route_type:'polyline',waypoints:outward?points:points.slice().reverse(),
         ...(outward?{target_port:port}:{source_port:port}),
-        list_label_anchor:{x:(elbow+port.x)/2,y:port.y}};
+        list_label_anchor:{x:(elbow+joinX)/2,y:rowY}};
     });
   }
   return output;
