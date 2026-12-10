@@ -1,4 +1,5 @@
 import React from 'react';
+import {SourceAndPipeline} from './PipelineLinks';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
@@ -17,12 +18,8 @@ export default function EvidenceTableCard({card, table, schema, display, filters
     const href = sourcePageUrl({href: row.data_source_url}, schema);
     if (href && !links.has(href)) links.set(href, display.value('data_source',row.data_source) || 'Source page');
   }
-  for (const link of table.pipeline_links || []) {
-    const href = sourcePageUrl(link, schema);
-    if (href && !links.has(href)) links.set(href, link.label);
-  }
-  const provenance = records.map(({data_source, data_version, license, license_url}) =>
-    display.provenance({data_source, data_version:versionsInRows ? undefined : data_version, license, license_url}));
+  const provenance = records.map(({data_source, data_source_url, data_version, license, license_url}) =>
+    display.provenance({data_source, data_source_url, data_version:versionsInRows ? undefined : data_version, license, license_url}));
   const paginated = pageIndex > 0 || hasNext;
   const count = state.ready ? state.rows : recordCount;
   const downloadLabel = count === undefined ? 'Download all records'
@@ -58,7 +55,9 @@ export default function EvidenceTableCard({card, table, schema, display, filters
       </div>}
       {state.ready && <p className="xe-evidence-message" role="status">CSV ready</p>}
       {state.error && <p className="xe-evidence-message" role="alert">{state.error}</p>}
-      {records.length > 0 && <RecordFooter className="xe-evidence-sources" provenance={provenance} schema={schema} sourceLinks={links} chips />}
+      <SourceAndPipeline records={[...records,...Object.values(sets || {})]} policy={schema.panel_presentation}>
+        {records.length > 0 && <RecordFooter className="xe-evidence-sources" provenance={provenance} schema={schema} sourceLinks={links} chips />}
+      </SourceAndPipeline>
     </div>
   </section>;
 }

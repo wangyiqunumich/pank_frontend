@@ -1,0 +1,28 @@
+<template><section class="module-view browser-chrome">
+ <form class="browser-filters genome-filters" @submit.prevent="openRegion"><label class="browser-input genome-region"><span>GRCh38</span><input v-model="regionInput" aria-label="GRCh38 region"/><button :disabled="loading" type="submit">View</button></label><label class="browser-select">Statistic <BrowserSelect v-model="metric" :options="[{value:'pip',label:'PIP'},{value:'p',label:'−log₁₀ P'}]" @change="renderTracks"/></label></form>
+ <p v-if="metric==='p'" class="genetics-note">−log₁₀ P is capped at 300 for display, including source P = 0. Hover retains the original values.</p>
+ <div class="module-stage genome-content"><p v-if="loading" role="status">Loading genetics tracks…</p><p v-if="error" role="alert">{{error}}</p><div ref="viewport" class="genome-viewport"><div class="genome-stage"><div ref="browser" class="genetics-browser"></div></div></div><BrowserToolbar :disabled="loading || !store" zoom-axis="x" :actions="['zoomIn','zoomOut','download','reset']" @zoomIn="zoom(0.5)" @zoomOut="zoom(2)" @reset="reset" @download="download"/></div>
+ <footer class="browser-footer"><span>GRCh38 · {{context.relationship==='SIGNAL_COLOC_WITH'?'Coloc: paired QTL / GWAS':'Credible-set variants'}}</span><span>{{context.tracks.length}} signal tracks · 2 reference tracks</span></footer>
+ <div class="genetics-sources"><span>PanKbase fine-mapping &amp; colocalization</span><a v-for="track in context.tracks" :key="track.setId" :href="track.sourceUrl" target="_blank" rel="noreferrer">{{track.role}} source ↗</a><a :href="context.sourceUrl" v-if="context.relationship==='SIGNAL_COLOC_WITH'" target="_blank" rel="noreferrer">Coloc source ↗</a></div>
+<div class="genetics-sources"><span>Public GRCh38 references</span><a href="https://www.ncbi.nlm.nih.gov/refseq/" target="_blank" rel="noreferrer">RefSeq ↗</a><a href="https://genome.ucsc.edu/cgi-bin/hgTrackUi?db=hg38&amp;g=cCREregistry" target="_blank" rel="noreferrer">ENCODE cCREs ↗</a></div></section></template>
+<script>
+import BrowserToolbar from './BrowserToolbar.vue';
+import browserControls from './browserControls.mjs';
+import {loadWashUAssets} from './vendor/genome/washU.js';
+import {mountGenome,zoomGenome} from './vendor/genome/browserBridge.mjs';
+import {exportGenome} from './vendor/genome/exportGenome.mjs';
+import {parseGeneticsTrack,geneticsRegion,geneticsQbed} from './geneticsTracks.mjs';
+export default {components:{BrowserToolbar},mixins:[browserControls],props:['context'],data:()=>({loading:true,error:'',metric:'pip',regionInput:'',store:null,rows:[]}),
+ async mounted(){try{
+  this.rows=await Promise.all(this.context.tracks.map(async t=>{const response=await fetch(t.url);if(!response.ok)throw Error('Track unavailable');return parseGeneticsTrack(await response.text());}));
+  this.initialRegion=geneticsRegion(this.rows);this.regionInput=this.initialRegion;await loadWashUAssets();if(this.destroyed)return;this.renderTracks();
+ }catch(e){this.error='Genetics tracks could not load. Please retry.';}finally{this.loading=false;}},
+ beforeDestroy(){this.destroyed=true;this.unsubscribe?.();window.ReactDOM?.unmountComponentAtNode(this.$refs.browser);},
+ methods:{zoom(factor){if(this.store)zoomGenome(this.store,factor);},reset(){this.regionInput=this.initialRegion;this.renderTracks();},openRegion(){if(!/^chr([1-9]|1[0-9]|2[0-2]|X|Y):\d+-\d+$/.test(this.regionInput)){this.error='Enter a GRCh38 region as chr:start-end.';return;}const [a,b]=this.regionInput.split(':')[1].split('-').map(Number);if(b<=a){this.error='Region end must be greater than start.';return;}this.renderTracks();},download(){try{exportGenome(this.$refs.browser,this.regionInput);}catch(e){this.error='Please wait for the tracks to load before exporting.';}},
+ renderTracks(){if(!this.rows.length)return;this.error='';this.unsubscribe?.();window.ReactDOM?.unmountComponentAtNode(this.$refs.browser);
+ const tracks=this.context.tracks.map((t,i)=>({type:'qbed',name:t.label,label:t.role+' · '+(this.metric==='pip'?'PIP':'−log₁₀ P'),isText:true,fileObj:new Blob([geneticsQbed(this.rows[i],this.metric)],{type:'text/plain'}),textConfig:{isFileHuge:false},options:{height:Math.max(160,Math.min(300,Math.floor((this.$refs.viewport.clientHeight-210)/this.context.tracks.length))),color:t.role==='GWAS'?'#7565a6':'#168d91',yScale:this.metric==='pip'?'fixed':'auto',yMin:0,yMax:1,logScale:'none',show:'all',markerSize:4,geneticsMarkerPadding:true},metadata:{Source:t.sourceUrl,'Credible set':t.setId}}));
+ this.store=mountGenome(window,{genomeName:'hg38',displayRegion:this.regionInput,trackLegendWidth:120,isShowingNavigator:true,tracks:[{type:'ruler',name:'GRCh38'},...tracks,{type:'geneannotation',name:'refGene',label:'RefSeq genes',genome:'hg38',options:{maxRows:2}},{type:'bigbed',name:'ENCODE cCREs',url:new URL(document.baseURI).origin+'/techdemo/api/reference-tracks/encode-ccre.bb',options:{height:45,color:'#bc6754',maxRows:2}}]},this.$refs.browser);
+ this.unsubscribe=this.store.subscribe(()=>{this.regionInput=this.store.getState().browser.present.viewRegion.currentRegionAsString();});
+ }} };
+</script>
+<style scoped>.genetics-browser{width:100%;}.genetics-note{margin:0;padding:5px 12px;font-size:12px;color:#536779;}.genetics-sources{display:flex;flex-wrap:wrap;gap:8px 16px;padding:8px 12px;font-size:12px;color:#536779;}.genetics-sources a{color:#087d80;text-decoration:underline;}</style>

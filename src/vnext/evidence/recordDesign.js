@@ -1,5 +1,13 @@
+import {publicIdHref} from './PublicId';
+import {documentationFieldKeys as pipelineFieldKeys} from './PipelineLinks';
+import {identityFieldKeys} from './identity';
 import defaultPolicy from '../../schema/graph_viewer_panel_schema.json';
 import {compactSummary} from './compactSections';
+function redundant(card,policy) {
+ const fields=card.fields || [];
+ const urls=new Set(fields.flatMap(f=>(Array.isArray(f.rawValue??f.value)?f.rawValue??f.value:[f.rawValue??f.value]).map(v=>publicIdHref(v,f.key,policy))).filter(Boolean));
+ return (policy.public_id_links?.redundant_fields || []).filter(key=>{const v=fields.find(f=>f.key===key)?.value;return !v || urls.has(v) || urls.has(String(v).replace(/:/g,'%3A'));});
+}
 export const nonempty=v=>v!==null && v!==undefined && v!=='' && (!Array.isArray(v)||v.length>0);
 // Production section order and visual formats, applied to the selected record's
 // current fields. No legacy dataset values or neighbor lookups are introduced.
@@ -9,7 +17,7 @@ export function recordDesign(card,source=card,policy=defaultPolicy) {
  const rules=policy.record_designs?.[design];
  if(!rules) return card;
  const fields=new Map([...(card.fields||[]),...card.sections.flatMap(s=>s.fields)].map(f=>[f.key,f]));
- const consumed=new Set(['name',...(design==='Variant'?['id']:[]),...policy.provenance_fields]); const sections=[];
+ const consumed=new Set([...redundant(card,policy),'name',...(design==='Variant'?['id']:[]),...policy.provenance_fields]); const sections=[];
  for(const [title,content,format] of rules) {
   if(['Title','Footer'].includes(title))continue;
   if(format?.startsWith('freq_list'))continue;
@@ -54,11 +62,12 @@ export function recordDesign(card,source=card,policy=defaultPolicy) {
 }
 export function objectSections(card,policy=defaultPolicy){
  const summary=compactSummary(card,policy);
- const sections=card.sections.map(s=>({...s,fields:s.fields.filter(f=>!policy.provenance_fields.includes(f.key)&&!summary?.spec.replaces.includes(f.key))})).filter(s=>s.fields.length);
+ const sections=card.sections.map(s=>({...s,fields:s.fields.filter(f=>!redundant(card,policy).includes(f.key)&&!pipelineFieldKeys(policy).includes(f.key)&&!policy.provenance_fields.includes(f.key)&&!summary?.spec.replaces.includes(f.key))})).filter(s=>s.fields.length);
  if(!summary)return sections;
  return [...summary.rows.map(row=>({title:row[summary.spec.label],fields:summary.columns.filter(c=>Object.hasOwn(row[summary.spec.values]||{},c.key)).map(c=>({key:`${row[summary.spec.label]}:${c.key}`,label:c.label,value:row[summary.spec.values][c.key],kind:'quantity',layout:'inline'}))})),...sections];
 }
 export function hasExtraRecord(card,compact,tabs,policy=defaultPolicy){
+ if(card.ref?.kind==='node' && policy.complete_record.expand_all_nodes && Object.values(card.provenance || {}).some(nonempty))return true;
  if(tabs.length||compact.omitted>0)return true;
  const shown=new Set(compact.sections.flatMap(s=>s.fields.map(f=>f.key)));
  if((card.fields||[]).some(f=>!shown.has(f.key)&&!(policy.complete_record.omit_fields||[]).includes(f.key)&&!policy.hidden_internal_fields.includes(f.key)&&!policy.provenance_fields.includes(f.key)&&nonempty(f.value)))return true;
@@ -68,7 +77,7 @@ export function hasExtraRecord(card,compact,tabs,policy=defaultPolicy){
 // One section layout for every modality. Source values are never recalculated.
 export function expandedSections(card,policy=defaultPolicy) {
  const summary=compactSummary(card,policy);
- const consumed=new Set([...policy.provenance_fields,...(policy.complete_record.omit_fields||[]),...(summary?.spec.replaces||[])]);
+ const consumed=new Set([...redundant(card,policy),...pipelineFieldKeys(policy),...identityFieldKeys(card,policy),...policy.provenance_fields,...(policy.complete_record.omit_fields||[]),...(summary?.spec.replaces||[])]);
  const variant=card.production_design==='Variant';
  const fieldsByKey=new Map((card.fields || []).map(field=>[field.key,field]));
  const excluded=f=>(policy.complete_record.omit_value_patterns||[]).some(pattern=>typeof f.value==='string' && new RegExp(pattern,'i').test(f.value));
@@ -106,7 +115,7 @@ export function expandedSections(card,policy=defaultPolicy) {
  (card.sections || []).forEach(addSection);
  const profileKey=card.ref && `${card.ref.kind}:${card.ref.type_id}`;
  for(const group of policy.record_view?.profile_sections?.[profileKey] || []){
-  addSection({title:group.title,fields:group.fields.map(key=>fieldsByKey.get(key)).filter(Boolean)});
+  addSection({...group,fields:group.fields.map(key=>{const field=fieldsByKey.get(key);const label=group.field_labels?.[key];return field && (label ? {...field,label,short_label:label} : field);}).filter(Boolean)});
  }
  addSection({title:'Additional details',fields:card.fields || []});
  if(commonSnp)append({title:'Variant Alleles',fields:[commonSnp]});

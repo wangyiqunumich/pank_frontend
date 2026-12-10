@@ -1,0 +1,13 @@
+{
+  "repository": "https://github.com/lucide-icons/lucide",
+  "commit": "e284334dbe0a2d4ec1d6656f829b9c86355b9d8a",
+  "files": {
+    "icons/database.svg": "a5d696dc23193e57d62f0ad12852b5ba790c76ab3764483529a74ca1cf27abe0",
+    "icons/external-link.svg": "3891241b8c3bfc3a8a930078f26ffc5a7e9763da6d0162ace2050b28d4c1d1fe",
+    "icons/maximize-2.svg": "9b8413ad44a3d4f5a80049713743daddcdc3c5465a71c218cac156a99f582b5b",
+    "icons/minimize-2.svg": "1150437d5a870321c59b7ebca2e1bc3f6227f0fa03dd10484ab384dfe5110739",
+    "icons/x.svg": "4a9cdab38fbb96162e7dace28e33f4ca0e49d8963a6162abc3d4691b7d675117",
+    "icons/download.svg": "3daeee13ded5a3afa2198b1bb4e2262d163922f97d96ac6ff9953e8ed4fe039d",
+    "LICENSE": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57"
+  }
+}

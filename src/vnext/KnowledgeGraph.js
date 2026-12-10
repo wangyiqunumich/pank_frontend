@@ -1,5 +1,7 @@
 "use client";
 
+import {presentationText} from './evidence/presentationText';
+
 import '../components/styles.css';
 import {constrainCellPosition} from './cccCellLayout';
 import { compactCardModel } from './cardPresentationLayout';
@@ -677,7 +679,7 @@ export const InfocardMenu = ({ hoveredData: incomingData, review, notice }) => {
                               {
                                 Array.isArray(content) ? (
                                   content.map(([label, key, config, sourceKey]) => ( // Data Row
-                                    <Box key={key} data-field={sourceKey || key} title={sourceKey ? `Recorded field: ${sourceKey} · Exact value: ${formatEvidenceValue(rawProperties[sourceKey])}` : undefined} sx={{ display: "grid", gridTemplateColumns: "minmax(0, 0.85fr) minmax(0, 1.15fr)", gap: "10px", alignItems: "start", overflowWrap: "anywhere" }}>
+                                    <Box key={key} data-field={sourceKey || key} title={sourceKey ? `Recorded field: ${presentationText(sourceKey)} · Recorded value: ${presentationText(formatEvidenceValue(rawProperties[sourceKey]),undefined,sourceKey)}` : undefined} sx={{ display: "grid", gridTemplateColumns: "minmax(0, 0.85fr) minmax(0, 1.15fr)", gap: "10px", alignItems: "start", overflowWrap: "anywhere" }}>
                                       <Typography sx={{
                                         fontFamily: "Open Sans",
                                         fontWeight: "600",
@@ -768,7 +770,7 @@ export const InfocardMenu = ({ hoveredData: incomingData, review, notice }) => {
         </>
       )
       : (<>
-        <GraphInfoPanelHeader title={recordedText(hoveredData?.HGNC_symbol ?? titleValue)}>
+        <GraphInfoPanelHeader title={presentationText(recordedText(hoveredData?.HGNC_symbol ?? titleValue))}>
           {recordedText(hoveredData?.HGNC_symbol ?? titleValue)}
         </GraphInfoPanelHeader>
         <GraphInfoPanelBody>

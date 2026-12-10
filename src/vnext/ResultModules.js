@@ -40,7 +40,7 @@ function renderModule(id,context,scope){
   const key=`${scope}:${id}`;
   if(id==='single_cell_browser')return <SingleCellBrowser key={key} context={context}/>;
   if(id==='qtl_browser')return <QtlBrowser key={key} contexts={context.match==='independent'?[]:[context]}/>;
-  if(id==='functional_browser')return <PanKgraphFunctionalPlot key={key}/>;
+  if(id==='functional_browser')return <PanKgraphFunctionalPlot key={key} initialFilters={context.filters} initialTrace={context.trace}/>;
   return <PanKbaseModule key={key} moduleId={id} context={context}/>;
 }
 

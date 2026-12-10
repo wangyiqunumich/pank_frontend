@@ -47,6 +47,7 @@
 .graph-info-panel .xe-compact-details dd {
   color: #0f172a;
   text-align: end;
+  font-weight: 400;
 }
 
 .graph-info-panel .xe-compact-details .kg-card-field[data-layout='prose'] dt {
@@ -59,7 +60,11 @@
 }
 
 .graph-info-panel .xe-compact-details .xe-relationship-context dd {
-  text-align: start;
+  text-align: end;
+}
+
+.graph-info-panel .xe-compact-details .xe-relationship-context .kg-card-field + .kg-card-field {
+  border-block-start: 1px solid #f1f5f9;
 }
 
 .graph-info-panel .xe-compact-details .graph-info-panel-message {
@@ -112,7 +117,7 @@
 .xe-record-footer .xe-footer-source strong {
   color: #0f5f5b;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .xe-record-footer .xe-footer-source .graph-panel-symbol {
@@ -217,7 +222,7 @@
   text-align: left;
   text-transform: none;
   font-size: var(--panel-head-size);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .graph-info-panel--expanded .xe-record-view[data-dense] .xe-card-section + .xe-card-section {
@@ -310,7 +315,7 @@
 .graph-info-panel--expanded .xe-record-view:not([data-dense]) .xe-field-list > .kg-card-field[data-layout='inline'] dd {
   color: var(--panel-ink);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 400;
   text-align: end;
 }
 
@@ -321,7 +326,7 @@
 .graph-info-panel--expanded .xe-relationship-context > dl {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 var(--panel-column-gap);
+  gap: 12px var(--panel-column-gap);
 }
 
 .graph-info-panel--expanded .xe-relationship-context .kg-card-field {
@@ -329,18 +334,6 @@
   margin: 0;
   border: 0;
   padding: 0;
-}
-
-.graph-info-panel--expanded .xe-relationship-context .kg-card-field + .kg-card-field {
-  position: relative;
-}
-
-.graph-info-panel--expanded .xe-relationship-context .kg-card-field + .kg-card-field::before {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: calc(var(--panel-column-gap) / -2);
-  border-inline-start: 1px solid var(--panel-border);
-  content: '';
 }
 
 .graph-info-panel--expanded .xe-relationship-context dt {
@@ -353,7 +346,7 @@
   margin-top: 3px;
   color: var(--panel-ink);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 400;
 }
 
 .graph-info-panel--expanded .xe-ccc-overview p {
@@ -447,7 +440,7 @@
 .graph-info-panel--expanded .xe-population small:first-child {
   margin-inline-start: 0;
   color: #0f5f5b;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 @media (max-width: 760px) {
@@ -563,7 +556,7 @@
   color: #3a545c;
   background: #f1f6f7;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .graph-info-panel--expanded :is(.xe-evidence-card, .xe-ccc-matrix) :is(th, td) {
@@ -680,4 +673,90 @@
     content: '';
   }
   .graph-info-panel--expanded .xe-ccc-matrix thead th:last-child { width: 72px; }
+}
+
+/* Schema-owned grouping: whitespace within a group, rules between groups. */
+.graph-info-panel :is(.xe-compact-details, .xe-record-view) .xe-card-section[data-row-dividers='none'] :is(.xe-field-row + .xe-field-row, .kg-card-field + .kg-card-field) {
+  border-block-start: 0;
+}
+.graph-info-panel .xe-card-section[data-row-dividers='none'] .kg-card-field:not([data-layout='prose']) {
+  padding-block: 8px;
+}
+
+/* Each subsection flows independently. Related A/B roles stay inside it. */
+.graph-info-panel .xe-compact-details .xe-card-section[data-group-dividers][data-field-group]:not([data-field-group='0']) {
+  border-block-start: 1px solid #e6eef0;
+  padding-block-start: 12px;
+}
+.graph-info-panel--expanded .xe-field-groups[data-layout='balanced_columns'] {
+  grid-column: 1 / -1;
+  position: relative;
+  min-width: 0;
+  --section-columns: 2;
+}
+.graph-info-panel--expanded .xe-field-groups[data-layout='balanced_columns'] > .xe-card-section {
+  position: absolute;
+  box-sizing: border-box;
+  width: calc((100% - var(--panel-column-gap)) / 2);
+  margin: 0;
+  padding-block-start: var(--panel-section-inset);
+  border-block-start: 1px solid var(--panel-border);
+}
+.graph-info-panel--expanded .xe-field-groups[data-layout='balanced_columns'][data-columns='1'] > .xe-card-section {
+  width: 100%;
+}
+.graph-info-panel--expanded .xe-record-view[data-dense] .xe-field-groups[data-layout='balanced_columns'] {
+  --section-columns: 1;
+}
+.graph-info-panel .xe-section-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 16px 24px;
+}
+.graph-info-panel .xe-section-group { min-width: 0; }
+.graph-info-panel .xe-section-group h4 {
+  margin: 8px 0 4px;
+  color: var(--panel-muted, #64748b);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.graph-info-panel--expanded .xe-relationship-context .kg-card-field:nth-child(n+3) {
+  grid-column: 1 / -1;
+}
+@media (max-width: 760px) {
+  .graph-info-panel--expanded .xe-field-groups[data-layout='balanced_columns'] { --section-columns: 1; }
+}
+.graph-info-panel--expanded .xe-field-groups[data-layout='balanced_columns'][data-columns='2'][data-column-divider]::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  border-inline-start: 1px solid var(--panel-border);
+  pointer-events: none;
+}
+
+/* Shared sub-tab tables: approved option B, 2026-12-09. */
+.graph-info-panel--expanded :is(.xe-evidence-record-group, .xe-ccc-matrix) .xe-table-scroll {
+  border: 1px solid #bdd0d4;
+  border-radius: 6px;
+  overflow: auto;
+  box-sizing: border-box;
+}
+.graph-info-panel--expanded :is(.xe-evidence-card, .xe-ccc-matrix) table {
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 0;
+}
+.graph-info-panel--expanded :is(.xe-evidence-card, .xe-ccc-matrix) :is(th, td) {
+  padding: 8px 12px;
+}
+.graph-info-panel--expanded :is(.xe-evidence-card, .xe-ccc-matrix) tr > :is(th, td) + :is(th, td) {
+  border-inline-start: 1px solid #e0eaec;
+}
+.graph-info-panel--expanded .xe-ccc-matrix .xe-table-scroll {
+  max-width: 960px;
+}
+.graph-info-panel--expanded .xe-ccc-matrix thead th:last-child {
+  width: 28%;
 }

@@ -1,4 +1,5 @@
 import React from 'react';
+import historicalSchema from '../../../config/graph-viewer/PanKgraph_1104.graph-viewer.schema.json';
 import {act,render,screen,fireEvent,waitFor,within} from '@testing-library/react';
 import EvidenceDetails, { InspectedInformationPanel } from './EvidenceDetails';
 import { GraphInfoPanelSurface } from '../GraphInfoPanel';
@@ -65,7 +66,7 @@ test('sample memberships distinguish the source versions in their rows', async (
    {donor_id:'Example donor',data_version:'Source file A',data_source:'Example study'},
    {donor_id:'Example donor',data_version:'Source file B',data_source:'Example study'},
  ]});
- const {container}=render(<EvidenceDetails card={record} schema={{...schema,tables:{metadata_sample_source:sourceMembership}}} releaseId={card.release_id} request={request}/>);
+ const {container}=render(<EvidenceDetails card={record} schema={{...schema,panel_presentation:historicalSchema.panel_presentation,tables:{metadata_sample_source:sourceMembership}}} releaseId={card.release_id} request={request}/>);
  fireEvent.click(screen.getByRole('tab',{name:'Source memberships'}));
  expect(await screen.findByRole('columnheader',{name:'Source version'})).toBeTruthy();
  expect(screen.getByRole('cell',{name:'Source file A'})).toBeTruthy();
@@ -110,7 +111,9 @@ test('arrow keys move tab focus without loading evidence until it is activated',
 
 test('a sparse inspection leaves an explicit empty state and no empty provenance footer', () => {
  const {container}=render(<InspectedInformationPanel card={{ref:{...ref,type_id:'Unmapped'},release_id:card.release_id}} schema={schema} releaseId={card.release_id}/>);
- expect(screen.getByTestId('graph-info-title').textContent).toBe(ref.id);
+ const identity=screen.getByTestId('graph-info-title');
+ expect(identity.textContent).toBe(ref.id);
+ expect(identity.querySelector('a')).toBeNull();
  expect(screen.getByText('No details recorded.')).toBeTruthy();
  expect(container.querySelector('footer')).toBeNull();
 });
@@ -148,7 +151,7 @@ test('donor source rows retain their values and share provenance within a source
    {...provenance,row:{measure_a:23}},
  ]}],has_more:false});
  const donor={...card,ref:{kind:'node',id:'HPAP-fixture',type_id:'donor'},tables:[table],component_views:[]};
- render(<EvidenceDetails card={donor} schema={{...schema,tables:{metadata_donor:table}}} releaseId={card.release_id} request={request}/>);
+ render(<EvidenceDetails card={donor} schema={{...schema,panel_presentation:historicalSchema.panel_presentation,tables:{metadata_donor:table}}} releaseId={card.release_id} request={request}/>);
  fireEvent.click(screen.getByRole('tab',{name:'Source annotations'}));
  const annotation=await screen.findByRole('table',{name:'Source annotations'});
  expect(within(annotation).getByText('21')).toBeTruthy();
@@ -157,7 +160,7 @@ test('donor source rows retain their values and share provenance within a source
  expect(within(annotation).getAllByText('License: unknown')).toHaveLength(1);
 });
 
-test('the record footer sits below the scroll area in compact and expanded cards', async () => {
+test('compact keeps its source footer and expanded shows full provenance once', async () => {
  const request=jest.fn().mockResolvedValue({state:'no_records',records:[],has_more:false});
  const record={...card,title:'CFTR evidence',provenance:{data_source:'Recorded fixture'}};
  const surface=mode=><GraphInfoPanelSurface visible mode={mode} position={{x:24,y:24}}>
@@ -166,12 +169,15 @@ test('the record footer sits below the scroll area in compact and expanded cards
  const {container,rerender}=render(surface('hover'));
  const checkFooter=()=>{
    const body=container.querySelector('.graph-info-panel-body');
-   const footer=screen.getByText('Recorded fixture').closest('footer');
+   const footer=screen.getAllByText('Recorded fixture').map(element=>element.closest('footer')).find(Boolean);
    expect(footer).toBe(body.nextElementSibling);
  };
  checkFooter();
  rerender(surface('expanded'));
- checkFooter();
+ const fullSource=container.querySelector('.xe-full-provenance');
+ expect(fullSource.textContent).toContain('Recorded fixture');
+ expect(container.querySelector('.graph-info-panel-body').contains(fullSource)).toBe(true);
+ expect(container.querySelectorAll('.xe-record-footer')).toHaveLength(0);
  const navigation=screen.getByRole('navigation',{name:'Record views'});
  const firstBody=container.querySelector('.graph-info-panel-body');
  expect(navigation.nextElementSibling).toBe(firstBody);
@@ -181,7 +187,8 @@ test('the record footer sits below the scroll area in compact and expanded cards
  expect(navigation.nextElementSibling).not.toBe(firstBody);
  expect(screen.getByRole('tab',{name:'Related links'}).getAttribute('aria-selected')).toBe('true');
  fireEvent.click(screen.getByRole('tab',{name:'Complete record'}));
- checkFooter();
+ expect(container.querySelector('.xe-full-provenance').textContent).toContain('Recorded fixture');
+ expect(container.querySelectorAll('.xe-record-footer')).toHaveLength(0);
 });
 
 test('a multi-table tab omits empty sections and keeps paging, download and one source together', async () => {
@@ -196,7 +203,7 @@ test('a multi-table tab omits empty sections and keeps paging, download and one 
    if (query.table_id==='empty') return {state:'no_records',records:[],has_more:false};
    if (query.table_id==='accessions') return {state:'available',records:[{source_name:'Registry',alt_id:'ABC'}],has_more:false};
    return {state:'available',records:[
-     {chr:query.cursor ? '12' : '11',data_source:'Fixture',data_source_url:source,data_version:'Release A',license:'CC-BY-4.0'},
+     {chr:query.cursor ? '12' : '11',data_source:'Fixture',data_source_url:source,data_version:'Release A',license:'CC-BY-4.0',upstream_pipeline_urls:[pipeline]},
      {chr:'13',data_source:'Fixture',data_source_url:source,data_version:'Release B',license:'CC-BY-4.0'},
    ],has_more:!query.cursor,next_cursor:'second'};
  });
@@ -213,8 +220,11 @@ test('a multi-table tab omits empty sections and keeps paging, download and one 
  expect(within(footer).getByText('Fixture')).toBeTruthy();
  expect(within(footer).getByText('Release A, Release B')).toBeTruthy();
  expect(within(footer).getByText('CC BY 4.0').title).toBe('CC-BY-4.0');
- expect(within(footer).getByRole('link',{name:'Analysis pipeline'}).href).toBe(pipeline);
- expect(within(footer).getAllByRole('link')).toHaveLength(2);
+ const pipelineLink=within(placementCard).getByRole('link',{name:`Upstream pipeline: Link — ${pipeline}`});
+ expect(pipelineLink.href).toBe(pipeline);
+ expect(footer.contains(pipelineLink)).toBe(false);
+ expect(footer.compareDocumentPosition(pipelineLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ expect(within(footer).getAllByRole('link')).toHaveLength(1);
  const toolbar=pager.getByRole('button',{name:'Download all records'}).closest('.xe-evidence-toolbar');
  expect(placementCard.firstElementChild).toBe(toolbar);
  expect(within(toolbar).getByRole('heading',{name:'Placements'})).toBeTruthy();
@@ -263,7 +273,7 @@ test('a visible table column still hides each non-public value', async () => {
 
 test('CCC summary uses only supporting contexts and the matrix includes every owned page', async () => {
  const ref={kind:'edge',type_id:'LIGAND_RECEPTOR__Gene__Gene',id:'timp3-kdr'};
- const base={source:'Active Stellate',target:'Endothelial',map_id:'M5',condition:'ND',treatment:'no_treatment',
+ const base={source:'Active Stellate',target:'Endothelial',map_id:'M5',condition:'ND',treatment:'no treatment',
   data_version:'JP_CCC_2026-11-03_0123456789ab',
   ligand_complex:'TIMP3',receptor_complex:'KDR',specificity_rank:1.4e-7,lr_means:1.5863626,selection_status:'supporting',
   n_donors_sig:6,n_donors_celltypes_ok:6};
@@ -310,9 +320,11 @@ test('CCC summary uses only supporting contexts and the matrix includes every ow
  expect(screen.queryByText(/M5/)).toBeNull();
  expect(screen.queryByRole('columnheader',{name:'map_id'})).toBeNull();
  fireEvent.click(screen.getByRole('tab',{name:'Complete record'}));
- expect(screen.getByText('Overall description')).toBeTruthy();
+ expect(screen.getByText('Cell pairs')).toBeTruthy();
+ expect(screen.queryByText(/computationally inferred CCC/)).toBeNull();
  expect(screen.queryByRole('table')).toBeNull();
  expect(screen.getByText('ND · Untreated')).toBeTruthy();
  expect(screen.queryByText(/M5/)).toBeNull();
- expect(screen.getByText('Source version not specified')).toBeTruthy();
+ // Complete record preserves the stored provenance, even for this legacy fixture.
+ expect(screen.getByText('JP CCC 2026-11-03 0123456789ab')).toBeTruthy();
 });

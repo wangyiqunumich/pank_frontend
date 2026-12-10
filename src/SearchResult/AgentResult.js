@@ -1,5 +1,4 @@
 import { DEV_MODULES } from '../vnext/hosting';
-import ModuleGuide from '../vnext/moduleGuide/ModuleGuide';
 import '../components/floatingAction.css';
 import React, {
   useCallback,
@@ -1551,7 +1550,7 @@ export function AgentResultLayout({
             ) : null}
 
             <div className="pank-result-actions">
-                {DEV_MODULES && <ModuleGuide />}
+
                 <button
                     type="button"
                     onClick={openFeedbackModal}

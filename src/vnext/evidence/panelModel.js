@@ -1,3 +1,6 @@
+import {documentationFieldKeys as pipelineFieldKeys,documentationGroups as pipelineGroups} from './PipelineLinks';
+import {identityFields} from './identity';
+import {presentationText} from './presentationText';
 import {compactSections} from './compactSections';
 import {evidenceDisplay, presentCard} from './displayPolicy';
 import {conditionGroups, contextFilters} from './evidenceComponents';
@@ -23,25 +26,23 @@ export function endpointName(card, endpoint) {
       if (typeof value === 'string' && value) return value;
     }
   }
-  return endpoint.display_id || endpoint.ref.id;
+  return endpoint.ref.id;
 }
 
-function relationship(card, panel) {
-  const type = card.ref.kind === 'edge' ? card.ref.type_id.split('__')[0] : null;
-  const roles = panel.record_view.relationship_roles?.[type];
-  const context = panel.expression_display.compact_context?.[card.ref.type_id];
-  const value = key => card.fields.find(field => field.key === key)?.value;
+function relationship(card, panel, source) {
+  const value = key => (source.fields || []).find(field => field.key === key)?.value;
   return {
-    endpoints: (card.endpoints || []).map((endpoint, index) => {
-      const id = endpoint.display_id || endpoint.ref.id;
-      const name = endpointName(card, endpoint);
+    endpoints: (source.endpoints || []).map((endpoint, index) => {
+      const id = endpoint.ref.id;
+      const name = presentationText(endpointName({...card,endpoints:source.endpoints}, endpoint),panel);
       return {id, name,
-        label: roles?.[index] || panel.endpoint_labels?.[endpoint.ref.type_id] || endpoint.role || panel.context.endpoint_fallback_labels[index],
-        accession: panel.context.show_public_accessions && name !== id ? id : null,
+        label: index === 0 ? 'From' : 'To',
+        accession: panel.context.show_public_accessions && name !== presentationText(id,panel) ? presentationText(id,panel) : null,
       };
     }),
-    method: value('method') || context?.method,
-    data: roles ? null : context?.data || value('description'),
+    identity: identityFields(source, panel),
+    method: presentationText(value('method'),panel,'method'),
+    description: presentationText(value('description'),panel,'description'),
   };
 }
 
@@ -53,7 +54,8 @@ function tableDescriptor(source, schema, panel, overrides = {}) {
     fieldSpecs[key] = {...fieldSpecs[key], label, short_label: label, show_unit: false};
   }
   const requestFields = overrides.wholeRow ? allFields : [...new Set([
-    ...(source.request_fields || []), ...columns, ...provenanceFields,
+    ...(source.request_fields || []), ...columns, ...provenanceFields, ...pipelineFieldKeys(panel),
+    ...(overrides.options?.sort || []).map(rule => rule.field),
     ...(overrides.comparison === 'disease' ? ['reference_condition'] : []),
     ...(source.id === 'credible_members' ? ['credible_set_id','signal_role'] : []),
   ])].filter(key => allFields.includes(key));
@@ -64,7 +66,7 @@ function tableDescriptor(source, schema, panel, overrides = {}) {
 function conditionTables(component, card, schema, panel) {
   const view = component.view;
   const cell = card.endpoints?.find(endpoint => ['Cell','anatomical_structure'].includes(endpoint.ref.type_id));
-  const name = cell ? endpointName(card, cell) : 'Selected cell type';
+  const name = cell ? presentationText(endpointName(card, cell),panel) : 'Selected cell type';
   const entries = [];
   for (const group of conditionGroups(component, card, panel)) {
     for (const preset of currentPresets(group.presets, panel)) {
@@ -83,7 +85,7 @@ function conditionTables(component, card, schema, panel) {
           default_filters:Object.fromEntries(Object.entries(preset.default_filters || view.default_filters || {status:'all'})
             .filter(([key]) => component.legacy || source.filters.includes(key))),
           fixed_filters:{...preset.fixed_filters, ...context},
-          pipeline_links:preset.pipeline_links,
+          sort:preset.sort,
         },
       })});
     }
@@ -104,11 +106,17 @@ export function evidencePanelModel(source, schema) {
   const panel = panelSchema(schema);
   const display = evidenceDisplay(schema, panel, source.ref);
   const card = recordDesign(presentCard(source, display.policy), source, panel);
+  const pipelineRecord=Object.fromEntries((source.fields || []).map(f=>[f.key,f.value]));
+  const hasPipelineDocuments=pipelineGroups([pipelineRecord],panel).length>0;
   const tabs = panelTabs(card, schema);
   const compact = compactSections(card, objectSections(card,panel), panel);
   const details = panel.record_view.detail_blocks;
   const detailBlock = details?.widgets?.[card.widget] || details?.designs?.[card.production_design];
-  const context = relationship(card, panel);
+  const provenancePolicy=panel.complete_record.provenance;
+  const provenance=card.raw_provenance || card.provenance;
+  const hasFullProvenance=provenancePolicy?.enabled && (Array.isArray(provenance)?provenance:[provenance]).some(record=>record && provenancePolicy.fields.some(field=>record[field.key]!=null && record[field.key]!==''));
+  const showRecordSourceBadges=!(hasFullProvenance && provenancePolicy.repeat_badges===false);
+  const context = relationship(card, panel, source);
   const contextBlocks = context.endpoints.length ? [{kind:'relationship'}] : [];
   const cccTab = tabs.find(tab => tab.visualization === 'ccc_dot_matrix');
   const overview = cccTab ? [{kind:'ccc_summary'}] : [];
@@ -117,11 +125,13 @@ export function evidencePanelModel(source, schema) {
   const record = {
     id:'record', title:panel.complete_record.title, layout:'record',
     blocks:[...overview, ...contextBlocks, {kind:'fields', sections:sections.filter(section => !afterFrequency.includes(section))},
-      ...(detailBlock ? [{kind:detailBlock, sections:afterFrequency}] : [])],
+      ...(detailBlock ? [{kind:detailBlock, sections:afterFrequency}] : []),
+      ...(panel.complete_record.provenance?.enabled ? [{kind:'provenance'}] : []),
+      ...(hasPipelineDocuments && !hasFullProvenance ? [{kind:'source_and_pipeline'}] : [])],
   };
   const evidence = tabs.map(tab => ({id:tab.id, title:tab.title, layout:'table', blocks:[...overview, ...contextBlocks,
     ...(tab.visualization ? [{kind:tab.visualization}] : []), {kind:'tables', ...evidenceTables(tab,card,schema,panel)},
   ]}));
-  return {card, panel, display, compact, context, cccTable:cccTab?.table, views:[record,...evidence],
+  return {card, panel, display, compact, context, pipelineRecord, hasPipelineDocuments, showRecordSourceBadges, cccTable:cccTab?.table, views:[record,...evidence],
     defaultView:record.id, canExpand:hasExtraRecord(card,compact,tabs,panel)};
 }

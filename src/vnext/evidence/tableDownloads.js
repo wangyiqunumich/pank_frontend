@@ -1,3 +1,4 @@
+import {documentationFieldKeys} from './PipelineLinks';
 import {bundled,panelSchema} from './panelSchema';
 import {resourceLink} from './resourceLinks';
 
@@ -66,6 +67,38 @@ export async function collectTable(request,query,signal,onProgress=()=>{}) {
   } while (true);
 }
 
+// Ordering is declared by a table preset and applied before pagination/export.
+export function sortedTableRecords(records, sort = []) {
+  if (!sort.length) return records;
+  return [...records].sort((a,b) => {
+    for (const {field,direction,type} of sort) {
+      const value = row => {
+        const raw = row[field];
+        if (raw == null || raw === '') return null;
+        if (type === 'number') return typeof raw !== 'boolean' && Number.isFinite(Number(raw)) ? Number(raw) : null;
+        return String(raw);
+      };
+      const left=value(a),right=value(b);
+      if (left === null || right === null) {
+        if (left !== right) return left === null ? 1 : -1;
+        continue;
+      }
+      const order=left < right ? -1 : left > right ? 1 : 0;
+      if (order) return direction === 'desc' ? -order : order;
+    }
+    return 0;
+  });
+}
+
+export async function orderedTablePage(request,query,sort,index,signal) {
+  // Collect the exact filtered scope first; sorting a server page alone is wrong.
+  const {records,sets}=await collectTable(request,query,signal);
+  const ordered=sortedTableRecords(records,sort),offset=index*20;
+  const hasMore=offset+20 < ordered.length;
+  return {state:ordered.length ? 'available' : 'no_records',records:ordered.slice(offset,offset+20),
+    credible_sets:sets,has_more:hasMore,next_cursor:hasMore ? `ordered:${index+1}` : null};
+}
+
 function csvCell(value) {
   let text=value===null || value===undefined ? '' : typeof value==='object' ? JSON.stringify(value) : String(value);
   if (typeof value==='string' && /^[\t\r\n ]*[=+@-]/.test(text) && !/^\s*[-+]?\d+(?:\.\d+)?(?:e[-+]?\d+)?\s*$/i.test(text)) text="'"+text;
@@ -74,10 +107,11 @@ function csvCell(value) {
 
 export function tableCsv(records,table,card,schema={},sets={}) {
   const hidden=new Set(schema.display_policy?.hidden_fields || []);
-  const columns=[...new Set([...(table.columns || []),...(table.id==='credible_members'?['signal_role']:[]),...(table.download?.provenance_fields || ['data_source','data_source_url','data_version','license'])])].filter(k=>!hidden.has(k));
+  const pipelineFields=documentationFieldKeys(schema.panel_presentation).filter(key=>(table.all_fields || table.allFields || table.columns || []).includes(key));
+  const columns=[...new Set([...(table.columns || []),...pipelineFields,...(table.id==='credible_members'?['signal_role']:[]),...(table.download?.provenance_fields || ['data_source','data_source_url','data_version','license','license_url'])])].filter(k=>!hidden.has(k));
   if (table.component==='node_alt_id' || table.id==='accessions') columns.push('resource_url');
   if (Object.keys(sets).length) columns.unshift('credible_set');
-  const rows=records.map(row=>columns.map(key=>key==='resource_url' ? resourceLink(row,card,schema.resource_links)?.href : key==='credible_set' ? sets[row.credible_set_id]?.source_set || sets[row.credible_set_id]?.description : Object.prototype.hasOwnProperty.call(row,key) ? row[key] : (card.raw_provenance || card.provenance)?.[key]));
+  const rows=sortedTableRecords(records,table.sort).map(row=>columns.map(key=>key==='resource_url' ? resourceLink(row,card,schema.resource_links)?.href : key==='credible_set' ? sets[row.credible_set_id]?.source_set || sets[row.credible_set_id]?.description : Object.prototype.hasOwnProperty.call(row,key) ? row[key] : (card.raw_provenance || card.provenance)?.[key]));
   return '\uFEFF'+[columns,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
 }
 

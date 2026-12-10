@@ -385,3 +385,17 @@ test('follow-up while literature loads retains and updates the earlier run', asy
   unmount();
   expect(api.watchRun.mock.results.every(result=>result.value.mock.calls.length>0)).toBe(true);
 });
+
+test('schema loop suggestions use the existing follow-up click and session contract', async () => {
+  const question = 'Which other markers distinguish these populations?';
+  api.getRun.mockImplementation(async (id) => ({ ...snapshot(id), status: 'completed', graph_complete: true,
+    followup_ready: true, graph_answer: `Answer ${id}`, evidence: { follow_up_questions: id === 'r1' ? [question] : [] } }));
+  api.createPlanOnce.mockResolvedValue({ run_id: 'r2', session_id: 's1' });
+  mount();
+  const suggestion = await screen.findByText(question);
+  fireEvent.click(suggestion);
+  await waitFor(() => expect(api.createPlanOnce).toHaveBeenCalled());
+  expect(api.createPlanOnce.mock.calls[0].slice(0, 2)).toEqual([question, 's1']);
+  await screen.findByText('Answer r2');
+  expect(screen.getByText('Answer r1')).toBeTruthy();
+});

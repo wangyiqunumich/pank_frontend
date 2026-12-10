@@ -7,6 +7,13 @@ import CloseIcon from '@mui/icons-material/Close';
 
 import {bundled,panelSchema,PanelSchemaContext,usePanelSchema} from './evidence/panelSchema';
 import './GraphInfoPanel.css';
+import {ReactComponent as DatabaseSymbol} from '../image/panel-icons/database.svg';
+import {ReactComponent as ExternalLinkSymbol} from '../image/panel-icons/external-link.svg';
+import {ReactComponent as ExpandSymbol} from '../image/panel-icons/maximize-2.svg';
+import {ReactComponent as MinimizeSymbol} from '../image/panel-icons/minimize-2.svg';
+import {ReactComponent as CloseSymbol} from '../image/panel-icons/x.svg';
+import {ReactComponent as DownloadSymbol} from '../image/panel-icons/download.svg';
+const panelSymbols={database:DatabaseSymbol,open_in_new:ExternalLinkSymbol,open_in_full:ExpandSymbol,close_fullscreen:MinimizeSymbol,close:CloseSymbol,download:DownloadSymbol};
 
 const PanelContext = createContext(null);
 const icons={open_in_full:OpenInFullIcon,close_fullscreen:CloseFullscreenIcon,close:CloseIcon};
@@ -14,7 +21,8 @@ function ControlIcon({name}){const Icon=icons[name] || OpenInFullIcon;return <Ic
 export const useGraphInfoPanel = () => useContext(PanelContext);
 
 export function GraphPanelSymbol({ name }) {
-  return <span className="graph-panel-symbol" aria-hidden="true">{name}</span>;
+  const Symbol=panelSymbols[name];
+  return Symbol ? <Symbol className="graph-panel-symbol" aria-hidden="true" focusable="false"/> : null;
 }
 
 export function graphPanelViewport() {

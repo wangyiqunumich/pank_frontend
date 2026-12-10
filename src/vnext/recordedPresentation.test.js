@@ -1,3 +1,4 @@
+import {presentationText} from './evidence/presentationText';
 import React from 'react';
 import { render, fireEvent, screen } from '@testing-library/react';
 import { InfocardMenu } from './KnowledgeGraph';
@@ -11,7 +12,7 @@ test('every inventoried field is visible with a readable caption and preserves i
   const {container} = render(<InfocardMenu hoveredData={{element_kind:'node',id:'renderer',evidence_properties:raw}} />);
   Object.entries(raw).forEach(([key,value]) => {
     if (HIDDEN_PROCESSING_FIELDS.has(key)) { expect(container.querySelector(`[data-field="${key}"]`)).toBeNull(); return; }
-    if (key !== 'description') expect(container.querySelector(`[data-field="${key}"]`).getAttribute('title')).toContain(value);
+    if (key !== 'description') expect(container.querySelector(`[data-field="${key}"]`).getAttribute('title')).toContain(presentationText(value,undefined,key));
     expect(catalog.fields[key].label).not.toContain('_');
     if (key !== 'description') expect(container.querySelector(`[data-field="${key}"]`)).toBeTruthy();
   });
@@ -52,8 +53,8 @@ test('node fields named source/target cannot turn a node into a relationship car
 
 
 test('scientific notation retains nonzero significance and exact count fields', () => {
-  expect(displayNumber(2.700706e-195)).toBe('2.7 × 10⁻¹⁹⁵');
-  expect(displayNumber(-4.225e-199)).toBe('-4.23 × 10⁻¹⁹⁹');
+  expect(displayNumber(2.700706e-195)).toBe('2.701 × 10⁻¹⁹⁵');
+  expect(displayNumber(-4.225e-199)).toBe('-4.225 × 10⁻¹⁹⁹');
   expect(displayNumber(Number.MIN_VALUE)).not.toBe('0');
   expect(displayNumber(0)).toBe('0');
   expect(displayNumber(0.99999999)).toBe('0.99999999');
@@ -72,7 +73,7 @@ test('secondary evidence is collapsed, expands using the existing control and re
   fireEvent.click(screen.getByRole('button',{name:'Show additional details'}));
   expect(screen.getByRole('button',{name:'Hide additional details'}).getAttribute('aria-expanded')).toBe('true');
   expect(container.querySelector('[data-field="gene_mapping_source"]').textContent).toContain('Gene identifier mapping file (CSV)');
-  expect(container.querySelector('[data-field="gene_mapping_source"]').title).toContain(data.evidence_properties.gene_mapping_source);
+  expect(container.querySelector('[data-field="gene_mapping_source"]').title).toContain(presentationText(data.evidence_properties.gene_mapping_source));
   rerender(<InfocardMenu hoveredData={{...data,id:'edge2'}}/>);
   expect(screen.getByRole('button',{name:'Show additional details'}).getAttribute('aria-expanded')).toBe('false');
 });

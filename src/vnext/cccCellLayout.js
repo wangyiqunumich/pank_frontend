@@ -4,23 +4,32 @@ const BORDER_COLORS = ['#219197', '#5b83ab'];
 
 // Use one region per ontology ID. An existing Cell remains a clickable KG node.
 export function cccCellLayout(graph, positions = {}) {
+  if (graph?.ccc_cell_type_scope === false) return null;
   const edges = graph?.edges || [];
-  const cccEdges = edges.filter(edge => edge['~type'] === 'LIGAND_RECEPTOR');
+  const cccEdges = edges.filter(edge => ['LIGAND_RECEPTOR', 'CELL_CELL_COMMUNICATION'].includes(edge['~type']));
   if (!cccEdges.length) return null;
 
+  // A biological compartment cannot be inferred from partial or ambiguous rows.
+  const pairs = new Set();
+  for (const edge of cccEdges) {
+    const contexts = edge.ccc_contexts || [edge.ccc_context];
+    if (!contexts.length || contexts.some(c => !c?.sender_cell_id || !c?.receiver_cell_id)) return null;
+    for (const c of contexts) pairs.add(JSON.stringify([c.sender_cell_id, c.receiver_cell_id]));
+  }
+  if (pairs.size !== 1) return null;
   const nodes = new Map(graph.nodes.map(node => [node['~id'], node]));
   const cells = new Map();
   const assignments = new Map();
   const partners = new Map();
   for (const edge of cccEdges) {
-    const context = edge.ccc_context;
-    if (!context) continue;
+   for (const context of (edge.ccc_contexts || [edge.ccc_context])) {
+    if (!context) return null;
     const endpoints = [
       [edge['~start'], context.sender_cell_id, context.sender_cell_name || context.source],
       [edge['~end'], context.receiver_cell_id, context.receiver_cell_name || context.target],
     ];
     for (const [index, [nodeId, id, label]] of endpoints.entries()) {
-      if (!id || !label || !nodes.has(nodeId)) continue;
+      if (!id || !label || !nodes.has(nodeId)) return null;
       if (!cells.has(id)) cells.set(id, {label, genes: []});
       if (!assignments.has(nodeId)) assignments.set(nodeId, new Set());
       assignments.get(nodeId).add(id);
@@ -29,8 +38,11 @@ export function cccCellLayout(graph, positions = {}) {
     }
   }
 
+  }
+
   for (const [nodeId, matches] of assignments) {
-    if (matches.size === 1) cells.get([...matches][0]).genes.push(nodeId);
+    if (matches.size !== 1) return null;
+    cells.get([...matches][0]).genes.push(nodeId);
   }
   for (const edge of edges) {
     if (!EXPRESSION_EDGES.has(edge['~type'])) continue;
@@ -38,7 +50,7 @@ export function cccCellLayout(graph, positions = {}) {
     const node = nodes.get(id);
     if (!node || !CELL_ID.test(id)) continue;
     const label = node['~properties']?.name || node.display_label || id;
-    if (!cells.has(id)) cells.set(id, {label, genes: []});
+    if (!cells.has(id)) return null;
     cells.get(id).cellNode = id;
   }
 
@@ -54,7 +66,7 @@ export function cccCellLayout(graph, positions = {}) {
   let bottom = 0;
   let previousOverhang = 0;
   for (const [id, {label, genes, cellNode}] of cells) {
-    if (!genes.length && !cellNode) continue;
+    // Retain known cell contexts even when a molecule belongs to several cells.
     // "surface" describes the displayed interaction interface, not an assertion
     // of membrane localization. TODO: import protein localization with provenance.
     const sides = {left: [], right: []};
@@ -73,7 +85,7 @@ export function cccCellLayout(graph, positions = {}) {
     // actual nodes, with clearance for expression edges and each surface row.
     const width = cellNode
       ? insideWidth + (genes.length ? maxWidth + 42 : 20)
-      : 48 + Math.min(maxWidth, 64) * 0.3 + Math.min(genes.length - 1, 6) * 4;
+      : 48 + Math.min(maxWidth, 64) * 0.3 + Math.max(0, Math.min(genes.length - 1, 6)) * 4;
     const height = Math.max(cellNode ? 48 : 38, width * 0.59, (rows - 1) * 32 + 34);
     const x = right + previousOverhang + maxWidth / 2 + width / 2;
     const y = 0;

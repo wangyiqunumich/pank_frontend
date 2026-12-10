@@ -14,3 +14,11 @@ test('structured condition summary replaces verbose duplicate text without dropp
  expect(compactSections(card)).toEqual({sections:[],omitted:0});
  expect(card.condition_statistics[0].statistics.cpm).toBe(0);
 });
+
+test('schema-required full definitions survive the compact budget without dropping concise evidence',()=>{
+ const definition='Full official definition. '.repeat(100);
+ const fields=[{key:'method',value:definition,compact_always_visible:true},{key:'count',value:0}];
+ const card={sections:[{title:'Evidence',fields}]};
+ expect(compactSections(card)).toEqual({sections:card.sections,omitted:0});
+ expect(fields[0].value).toBe(definition);
+});

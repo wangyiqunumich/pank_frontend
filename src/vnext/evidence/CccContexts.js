@@ -1,4 +1,6 @@
+import {formatCardNumber} from './CardValue';
 import React, {useContext, useEffect, useMemo, useState} from 'react';
+import {presentationText} from './presentationText';
 import {EvidenceRequestContext} from './api';
 import {collectTable} from './tableDownloads';
 
@@ -9,7 +11,7 @@ const matrixFields = [
 const names = (row, display) => ['source','target'].map(key => display.value(key,row[key]) || 'Not recorded');
 const stratum = (row, display) => ['condition','treatment'].map(key => display.value(key,row[key])).filter(Boolean).join(' · ');
 const number = value => value == null || value === '' ? NaN : Number(value);
-const format = value => Number.isFinite(value) ? Number(value.toPrecision(4)).toString() : 'Unavailable';
+const format = value => Number.isFinite(value) ? formatCardNumber(value) : 'Unavailable';
 const missingContextFields = {error:'The evidence schema does not list context fields.'};
 
 export function useCccContexts(card, table, schema, {request, supportingOnly = false} = {}) {
@@ -46,7 +48,6 @@ export function CccSummary({state, display, interaction, compact = false}) {
   }
   if (!supported.size) return <p>No supporting sender → receiver context returned.</p>;
   return <div>
-    {!compact && <p><strong>{interaction}</strong> is a computationally inferred CCC interaction supported in these sender → receiver contexts.</p>}
     <ul>{[...supported].map(([group, pairs]) => <li key={group}>
       {group && <><strong>{group}</strong>{compact ? ' ' : ': '}</>}{[...pairs].join(', ')}
     </li>)}</ul>

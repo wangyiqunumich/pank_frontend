@@ -12,7 +12,7 @@ import { BROWSER_FILL_SX, BROWSER_IFRAME_STYLE } from './browserLayout';
 const PROTOCOL = 'pankgraph.pankbase.v1';
 let entryPromise;
 function entry() {
-  if (!entryPromise) entryPromise = fetch(sitePath('/pankbase-browser/embed.json'), { credentials: 'same-origin' })
+  if (!entryPromise) entryPromise = fetch(sitePath('/pankbase-browser/embed.json'), { credentials: 'same-origin', cache: 'no-store' })
     .then(async response => {
       if (!response.ok) throw new Error('The module could not start.');
       const page = await response.json();

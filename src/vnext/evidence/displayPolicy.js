@@ -1,8 +1,9 @@
+import {presentationText} from './presentationText';
 import defaultPolicy from '../../schema/graph_viewer_panel_schema.json';
 // All display decisions are declared in viewer.schema.json. Stored records,
 // typed references, exact lookup keys, URLs and cursors remain unchanged.
 const matches = (pattern,value) => new RegExp(pattern).test(String(value));
-export const displayText = (value,policy={}) => typeof value === 'string' && policy.replace_underscores ? value.replace(/_/g,' ') : value;
+export const displayText = (value,policy={}) => typeof value === 'string' && policy.replace_underscores ? presentationText(value,policy) : value;
 export function publicId(value,policy={},key='id') {
   const panelPolicy=policy.panel_presentation || defaultPolicy;
   if(panelPolicy.preserved_source_ids.includes(key))return value;
@@ -37,15 +38,20 @@ export function displayVersion(value,policy={},profileKey=null) {
   return displayText(text,policy);
 }
 export function displayValue(key,value,policy={},profileKey=null,spec={}) {
+  return presentationText(rawDisplayValue(key,value,policy,profileKey,spec),policy,key);
+}
+function rawDisplayValue(key,value,policy={},profileKey=null,spec={}) {
+  if (Array.isArray(value)) return value.map(v=>displayValue(key,v,policy,profileKey,spec)).filter(v=>v!==undefined);
   const panelPolicy=policy.panel_presentation || defaultPolicy;
   if(Object.prototype.hasOwnProperty.call(panelPolicy.value_labels?.[key] || {},value)) return panelPolicy.value_labels[key][value];
   if ((panelPolicy.literal_value_fields || []).includes(key)) return value;
   if (/(^|_)version$/.test(key)) return displayVersion(value,policy,profileKey);
-  if (Array.isArray(value)) return value.map(v=>displayValue(key,v,policy,profileKey,spec)).filter(v=>v!==undefined);
   for (const alias of policy.value_aliases || []) {
     if (alias.field === key && (!alias.profiles || alias.profiles.includes(profileKey)) && Object.prototype.hasOwnProperty.call(alias.values,value)) return alias.values[value];
   }
   if (typeof value !== 'string' && typeof value !== 'number') return value;
+  const numeric = policy.numeric_transforms?.[key];
+  if (numeric && typeof value === 'number' && Number.isFinite(value)) return (numeric.decimals == null ? value * (numeric.scale ?? 1) : Number((value * (numeric.scale ?? 1)).toFixed(numeric.decimals)));
   if (identifierField(key,spec)) return publicId(value,policy,key);
   if (typeof value === 'string' && /^https?:\/\//.test(value)) return value;
   if ((policy.public_id_patterns || []).some(pattern=>matches(pattern,value))) return value;
@@ -65,9 +71,11 @@ export function displayFieldValue(key, value, policy = {}, profileKey = null, sp
 }
 
 export function displayProvenance(provenance, policy, profileKey) {
-  return Object.fromEntries(Object.entries(provenance || {}).map(([key, value]) => [key,
+  // This release stores its normalized five-field provenance in the data layer.
+  if(policy?.provenance_mode==='stored')return {...provenance};
+  return {...(provenance?.data_version != null ? {data_version_raw:provenance.data_version} : {}), ...Object.fromEntries(Object.entries(provenance || {}).map(([key, value]) => [key,
     /(^|_)version$/.test(key) ? displayVersion(value, policy, profileKey) : displayFieldValue(key, value, policy, profileKey),
-  ]).filter(([, value]) => value !== undefined));
+  ]).filter(([, value]) => value !== undefined))};
 }
 
 export function evidenceDisplay(schema, panelPolicy, ref) {
@@ -92,13 +100,13 @@ export function presentCard(card,policy={}) {
     const label=override.label || policy.field_labels?.[key];
     return {...f,...override,label:label || displayText(f.label,policy),short_label:label,
       unit:policy.unit_labels?.[f.unit] || f.unit,
-      show_unit:!['source units (unspecified)','source log Bayes factor scale','unitless'].includes(f.unit) && !(policy.omit_unit_annotations || []).includes(f.unit),
+      show_unit:f.show_unit !== false && !['source units (unspecified)','source log Bayes factor scale','unitless'].includes(f.unit) && !(policy.omit_unit_annotations || []).includes(f.unit),
       description:override.description || policy.field_descriptions?.[key] || f.description ||
         (/unspecified/.test(f.unit || '') ? 'Source units were not provided; this does not establish a dimensionless measurement.' : undefined)};
   };
   const fields = list => (list || []).map(f => {
     const config = spec({...card.field_specs?.[f.key], ...f}, f.key);
-    return {...config, displayReady: true, value: displayFieldValue(f.key,f.value,policy,profileKey,config)};
+    return {...config, rawValue: f.value, displayReady: true, value: displayFieldValue(f.key,f.value,policy,profileKey,config)};
   }).filter(f => f.value !== undefined);
   const relationshipType=card.ref.kind==='edge' ? card.ref.type_id.split('__')[0] : null;
   const recordTitle = card.title && card.title !== card.ref.id ? String(card.title) : publicId(card.ref.id,policy) || card.subtitle || card.ref.type_id;

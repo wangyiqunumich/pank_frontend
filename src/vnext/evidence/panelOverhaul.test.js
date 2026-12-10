@@ -13,7 +13,7 @@ test('complete record deduplicates fields and keeps false and zero in open secti
 });
 test('native RUV view uses owned source rows and never borrows missing ownership',()=>{
  const c={table_ids:['ruv'],view:{groups:[{id:'ruv',presets:[{id:'native',table_id:'ruv_condition_summary'}]}]}};
- expect(conditionGroups(c,{})[0].presets[0]).toMatchObject({table_id:'ruv',fixed_filters:{record_kind:'ruv_abundance',normalization:'RUVSeq_native_export'}});
+ expect(conditionGroups(c,{})[0].presets[0]).toMatchObject({table_id:'ruv',fixed_filters:{record_kind:'ruv_abundance',normalization:'RUVSeq native export'}});
  expect(conditionGroups({...c,table_ids:['ruv_condition_summary']},{})).toEqual([]);
 });
 test('coordinate allele variant remains a meaningful public identity',()=>{
@@ -31,12 +31,12 @@ test('disease contrast uses both source groups without flipping the sign',async(
  await waitFor(()=>expect(request.mock.calls[0][1]).toMatchObject({ref,filters:{method:'DESeq2_RUVg_disease_contrast',record_kind:'disease_deg'}}));
 });
 
-test('configured treatment labels are readable and literal identifiers retain their source spelling',()=>{
+test('clean candidate labels stay literal and identifiers receive display-only spacing',()=>{
  const {displayValue}=require('./displayPolicy');
- expect(displayValue('treatment','no_treatment',{replace_underscores:true})).toBe('Untreated');
- expect(displayValue('treatment','drug_a',{replace_underscores:true})).toBe('drug_a');
- expect(displayValue('sample_id','HPAP_01_A',{replace_underscores:true})).toBe('HPAP_01_A');
- expect(displayValue('receptor_complex','NRP2_PLXNA2',{replace_underscores:true})).toBe('NRP2_PLXNA2');
+ expect(displayValue('treatment','no treatment',{replace_underscores:true})).toBe('Untreated');
+ expect(displayValue('treatment','drug a',{replace_underscores:true})).toBe('drug a');
+ expect(displayValue('sample_id','HPAP_01_A',{replace_underscores:true})).toBe('HPAP 01 A');
+ expect(displayValue('receptor_complex','NRP2 PLXNA2',{replace_underscores:true})).toBe('NRP2 PLXNA2');
 });
 test('structured annotations are decoded as data, never executable literals',()=>{
  const {annotationValue}=require('./sourceAnnotations');

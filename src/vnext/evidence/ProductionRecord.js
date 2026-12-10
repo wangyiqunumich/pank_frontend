@@ -1,14 +1,22 @@
+import {formatCardNumber} from './CardValue';
+import {PublicId,publicIdHref} from './PublicId';
+import {usePanelSchema} from './panelSchema';
+import {presentationText} from './presentationText';
 import React from 'react';
+import ProvenanceBadges from './ProvenanceBadges';
 import {GraphPanelSymbol} from '../GraphInfoPanel';
 import {panelSchema} from './panelSchema';
 import {safeSourceUrl,sourcePageUrl} from './tableDownloads';
 // Keep production's chromosome/GC pills and population frequency bars.
 // Zero is a valid frequency; absent values never become a fabricated zero.
 export function ProductionValue({field,children}){
+ const policy=usePanelSchema();
+ const raw=field.rawValue ?? field.value;
+ if((Array.isArray(raw)?raw:[raw]).some(v=>publicIdHref(v,field.key,policy)))return <PublicId value={raw} field={field.key}>{field.value}</PublicId>;
  const format=field.design_format||'';
  const color=format.match(/\(([^)]+)\)/)?.[1];
  const chromosome=format.startsWith('label_chr');
- if(chromosome||format.startsWith('label_percentage'))return <span className="xe-production-pill" data-chromosome={chromosome || undefined} style={{'--production-pill-color':color}}>{chromosome?`Chr${field.value}`:`${Number(field.value).toFixed(1)}%`}</span>;
+ if(chromosome||format.startsWith('label_percentage'))return <span className="xe-production-pill" data-chromosome={chromosome || undefined} style={{'--production-pill-color':color}}>{chromosome?`Chr${field.value}`:`${formatCardNumber(field.value,policy.layout)}%`}</span>;
  if(format==='int' && Number.isFinite(Number(field.value)))return <span title={String(field.value)}>{Number(field.value).toLocaleString('en-US')}</span>;
  if(format==='link' && safeSourceUrl(field.value))return <a href={field.value} target="_blank" rel="noreferrer">Open Link ↗</a>;
  return children;
@@ -16,6 +24,7 @@ export function ProductionValue({field,children}){
 const licenseLabels = {'CC-BY-4.0':'CC BY 4.0','LicenseRef-NCBI-Data-Usage':'NCBI Data Usage'};
 
 export function RecordFooter({provenance={},schema={},className='',sourceLinks,chips=false}){
+ if(chips && panelSchema(schema).footer.presentation==='linked_badges')return <ProvenanceBadges {...{provenance,schema,className,sourceLinks}}/>;
  const fields=panelSchema(schema).footer.fields;
   const sourceFields=chips ? fields.filter(field=>['data_source','data_version'].includes(field.key)) : [];
   const detailFields=fields.filter(field=>!sourceFields.includes(field));
@@ -39,7 +48,7 @@ export function RecordFooter({provenance={},schema={},className='',sourceLinks,c
  const link=(href,label,key)=>{
    if(shownLinks.has(href))return null;
    shownLinks.add(href);
-   return <a key={key} href={href} target="_blank" rel="noopener noreferrer">{label}</a>;
+   return <a key={key} href={href} target="_blank" rel="noopener noreferrer">{presentationText(label,panelSchema(schema))}</a>;
  };
  const sections=[...groups].map(([key,group])=>{
    const fieldValues=key=>[...new Set(group.map(record=>record[key]).filter(value=>value!=null && value!==''))];
@@ -56,13 +65,13 @@ export function RecordFooter({provenance={},schema={},className='',sourceLinks,c
      const label=licenseChip ? values.map(item=>licenseLabels[item] || item).join(', ') : value;
      const anchor=licenseUrl && !pageLinks.has(licenseUrl) && link(licenseUrl,label,licenseUrl);
      if(licenseChip)return [<span key={field.key} className="xe-footer-license" title={value}>{anchor || label}</span>];
-     return [<span key={field.key}>{field.label}: {anchor || value}</span>];
+     return [<span key={field.key}>{field.label}: {anchor || presentationText(value,panelSchema(schema),field.key)}</span>];
    });
    const source=sourceFields.some(field=>field.key==='data_source') && fieldValues('data_source').join(', ');
    const versions=sourceFields.some(field=>field.key==='data_version') && fieldValues('data_version').map(version=>
      source==='dbSNP' && /^\d+$/.test(version) ? `v${version}` : version).join(', ');
    if(source || versions)items.unshift(<span key="source-chip" className="xe-footer-source">
-     <GraphPanelSymbol name="database"/>{source && <strong>{source}</strong>}{versions && <span>{versions}</span>}
+     <GraphPanelSymbol name="database"/>{source && <strong>{presentationText(source,panelSchema(schema),'data_source')}</strong>}{versions && <span>{presentationText(versions,panelSchema(schema),'data_version')}</span>}
    </span>);
    return {key,items};
  }).filter(section=>section.items.length>0);
@@ -80,7 +89,8 @@ export function RecordFooter({provenance={},schema={},className='',sourceLinks,c
  </footer>;
 }
 export function ProductionFrequencies({card}){
+ const policy=usePanelSchema();
  const populations=new Map();
  for(const row of card.frequencies||[]){const rows=populations.get(row.population)||[];rows.push(row);populations.set(row.population,rows);}
- return <div className="xe-production-frequencies">{[...populations].map(([population,rows])=><div className="xe-population" key={population}><div><span>{population}</span><span>{rows.map((r,i)=><small key={i} title={String(r.frequency)}>{r.allele} {typeof r.frequency==='number'?`${(r.frequency*100).toFixed(2)}%`:'Not recorded'}</small>)}</span></div>{typeof rows[0]?.frequency==='number' && <div className="xe-frequency-bar"><i style={{width:`${Math.max(0,Math.min(100,rows[0].frequency*100))}%`}}/></div>}</div>)}</div>;
+ return <div className="xe-production-frequencies">{[...populations].map(([population,rows])=><div className="xe-population" key={population}><div><span>{presentationText(population)}</span><span>{rows.map((r,i)=><small key={i} title={String(r.frequency)}>{r.allele} {typeof r.frequency==='number'?`${formatCardNumber(r.frequency*100,policy.layout)}%`:'Not recorded'}</small>)}</span></div>{typeof rows[0]?.frequency==='number' && <div className="xe-frequency-bar"><i style={{width:`${Math.max(0,Math.min(100,rows[0].frequency*100))}%`}}/></div>}</div>)}</div>;
 }

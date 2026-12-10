@@ -1,4 +1,4 @@
-import schema from './schema/result_page_schema.json';
+import schema from './schema/activeResultPage';
 import React from 'react';
 import {render,screen,fireEvent} from '@testing-library/react';
 import {captureModules,firstModuleContexts,useResultModules} from './ResultModules';

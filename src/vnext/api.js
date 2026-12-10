@@ -134,20 +134,26 @@ export function revisePlan(id, question, includeContext = true, requestId = newI
 }
 
 export function createResultOnce(payload) {
+  let fallback = null;
   if (!TECH_DEMO && getDevConfig().vnextEnabled && payload.parameters?.edge_id && /^(qtl_|gwas_)/.test(payload.template_id || '')) {
     const { edge_id, variant_id } = payload.parameters;
     if (!/^[0-9a-f]{16,64}$/.test(edge_id) || (variant_id && !/^(?:rs[0-9]{1,20}|(?:chr)?(?:[1-9]|1[0-9]|2[0-2]|X|Y):[0-9]{1,10}_[ACGT]{1,40}_[ACGT]{1,40})$/.test(variant_id))) return Promise.reject(new Error('Invalid signal identity.'));
-    return Promise.resolve({ result_id: `${CONVENTIONAL_RESULT_PREFIX}${edge_id}${variant_id ? `~${variant_id}` : ''}` });
+    fallback = { result_id: `${CONVENTIONAL_RESULT_PREFIX}${edge_id}${variant_id ? `~${variant_id}` : ''}` };
   }
-  const key = `pank-vnext:result:${DATA_RELEASE}:${JSON.stringify(payload)}`;
+  const key = `pank-vnext:result:${payload.template_id === 'functional_traces' ? 'functional-conversation-v2' : 'formatter-conversation-v2'}:${DATA_RELEASE}:${JSON.stringify(payload)}`;
   if (inFlight.has(key)) return inFlight.get(key);
   const previous = readSaved(key);
   if (identity(previous?.result_id)) return Promise.resolve(previous);
-  const task = post('/results', payload).then((created) => { validateIdentity(created, 'result_id'); save(key, created); return created; }).finally(() => inFlight.delete(key));
+  const task = post('/results', payload).then((created) => { validateIdentity(created, 'result_id'); save(key, created); return created; }).catch(error => {
+    if (fallback && (error.status >= 500 || error.status === 408 || !error.status) && !error.protocol) return fallback;
+    throw error;
+  }).finally(() => inFlight.delete(key));
   inFlight.set(key, task);
   return task;
 }
 export const getResult = (id, options = {}) => readWithRecovery(async () => validateIdentity(await (/^ec2-(?:1104|202612)-/.test(id) ? conventionalRequest(`/result?${new URLSearchParams({result_id:id})}`, {signal:options.signal}) : request(`/results/${encodeURIComponent(id)}${options.graph_revision !== undefined ? `?graph_revision=${options.graph_revision}` : ''}`, { signal: options.signal })), 'result_id', id, true), options);
+const CONVENTIONAL_API_BASE = process.env.REACT_APP_PANKGRAPH_CONVENTIONAL_API_BASE || 'https://api-dev.pankgraph.org/api/conventional';
+export const conventionalDownloadUrl = url => url.replace('https://api-dev.pankgraph.org/api/conventional', CONVENTIONAL_API_BASE);
 export async function conventionalRequest(path, {signal} = {}) {
   const controller = new AbortController();
   const cancel = () => controller.abort();
@@ -155,7 +161,7 @@ export async function conventionalRequest(path, {signal} = {}) {
   signal?.addEventListener('abort', cancel, {once:true});
   const timer = setTimeout(cancel, 30000);
   try {
-    const response = await fetch(`https://api-dev.pankgraph.org/api/conventional${path}`, {signal:controller.signal, credentials:'omit', cache:'no-store'});
+    const response = await fetch(`${CONVENTIONAL_API_BASE}${path}`, {signal:controller.signal, credentials:CONVENTIONAL_API_BASE.startsWith('/') ? 'same-origin' : 'omit', cache:'no-store'});
     const body = await response.json();
     if (!response.ok) throw Object.assign(new Error(typeof body.detail === 'string' ? body.detail : 'Signal retrieval failed.'), {status:response.status});
     if (!object(body)) throw protocolError();

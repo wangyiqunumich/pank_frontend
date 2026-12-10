@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Box } from '@mui/material';
 import PersistentGraphViewport from '../components/PersistentGraphViewport';
-import BrowserImagePlot from './BrowserImagePlot';
+import QtlInteractivePlot from './QtlInteractivePlot';
+import QtlSourceDetails from './QtlSourceDetails';
 import BrowserToolbar from './BrowserToolbar';
 import BrowserSelect from './BrowserSelect';
 import { BROWSER_FILL_SX } from './browserLayout';
@@ -44,7 +45,6 @@ export default function QtlBrowser({isVisible=false,contexts=[]}) {
   },[isVisible,tab]);
   if(!isVisible)return null;
   const current=catalog?.items.find(item=>item.key===selected);
-  const url=selected?moduleApiPath(`/qtl/plot.jpg?key=${encodeURIComponent(selected)}`):'';
   return <PersistentGraphViewport fullscreen={fullscreen} onExit={()=>setFullscreen(false)} label="QTL Browser"><Box className="browser-chrome" sx={BROWSER_FILL_SX}>
     <div className="browser-navigation"><nav className="browser-tabs" aria-label="QTL views">{['Manhattan','Source'].map(value=><button key={value} aria-pressed={tab===value} onClick={()=>setTab(value)}><img src={browserTabIcon(value)} alt="" aria-hidden="true"/>{value==='Manhattan'?'Manhattan plot':value}</button>)}</nav></div>
     <form className="browser-filters" onSubmit={event=>{event.preventDefault();setOffset(0);setGene(draft.trim());}}>
@@ -54,8 +54,8 @@ export default function QtlBrowser({isVisible=false,contexts=[]}) {
       {catalog?.total>LIMIT&&<div className="qtl-pagination"><button type="button" disabled={!offset} onClick={()=>setOffset(v=>Math.max(0,v-LIMIT))}>Previous</button><span>{offset+1}–{offset+catalog.items.length} of {catalog.total} sets</span><button type="button" disabled={!catalog.truncated} onClick={()=>setOffset(v=>v+LIMIT)}>Next</button></div>}
     </form>
     <div className="browser-functional-stage">
-      {tab==='Manhattan'&&(error?<p role="alert" className="browser-source">{error} <button onClick={()=>setRetry(v=>v+1)}>Retry</button></p>:!catalog?<p role="status" className="browser-source">Loading QTL catalogue…</p>:!selected?<p role="status" className="browser-source">No matching credible sets. Try another source or gene, or clear Gene to browse all sets.</p>:factsError?<p role="alert" className="browser-source">{factsError} <button onClick={()=>setRetry(v=>v+1)}>Retry</button></p>:<BrowserImagePlot key={selected} url={url} title={`QTL fine-mapping · ${current?.symbol} · ${SOURCES[source]}`} fullscreen={fullscreen} onFullscreen={()=>setFullscreen(v=>!v)} downloadName="PanKgraph-QTL.jpg" errorLabel="The QTL plot could not load."/>)}
-      {tab==='Source'&&<section className="browser-source"><h2>Source &amp; plot details</h2><p>Credible-set SNPs plotted by −log₁₀(P), PIP and LBF, colored by LD R² to the lead SNP.</p><p>The lead SNP is the first maximum-PIP row. The dashed red line identifies that row. Equal SNP spacing represents source order, not genomic distance.</p><p>Source: {SOURCES[source]}<br/>Credible set: {current?.credible_set||'None selected'}<br/>Lead SNP: {facts?.lead_snp||'Unavailable'}</p>{selected&&<a href={moduleApiPath(`/qtl/table.tsv?key=${encodeURIComponent(selected)}`)} download>Download original credible-set table ↗</a>}<p>Snapshot: 2026-11-04 · PanKgraph production v6.</p></section>}
+      {tab==='Manhattan'&&(error?<p role="alert" className="browser-source">{error} <button onClick={()=>setRetry(v=>v+1)}>Retry</button></p>:!catalog?<p role="status" className="browser-source">Loading QTL catalogue…</p>:!selected?<p role="status" className="browser-source">No matching credible sets. Try another source or gene, or clear Gene to browse all sets.</p>:factsError?<p role="alert" className="browser-source">{factsError} <button onClick={()=>setRetry(v=>v+1)}>Retry</button></p>:!facts?<p role="status" className="browser-source">Loading SNP values…</p>:<QtlInteractivePlot key={selected} facts={facts} title={`QTL fine-mapping · ${current?.symbol} · ${SOURCES[source]}`} fullscreen={fullscreen} onFullscreen={()=>setFullscreen(v=>!v)}/>)}
+      {tab==='Source'&&<QtlSourceDetails current={current} facts={facts} context={contexts.find(c=>c.key===selected)} sourceLabel={SOURCES[source]}/>}
       {tab==='Source'&&<BrowserToolbar navigationOnly fullscreen={fullscreen} onFullscreen={()=>setFullscreen(v=>!v)}/>}
     </div>
     <footer className="browser-footer"><span>{current?.symbol||gene||'All genes'}{facts?` · ${facts.records.length} SNPs`:''}</span><span>{facts?`Lead: ${facts.lead_snp}`:SOURCES[source]}</span></footer>

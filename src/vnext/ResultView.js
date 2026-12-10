@@ -143,7 +143,7 @@ function GraphPanel({ result, error, onEvidenceInspect }) {
   </Box>;
 }
 
-export function ResultSection({ run, result, error, planning, busy, onRevise, onConfirm, onFollowUp, anchorPrefix, presentationState, questionNumber = 1, guideEnabled = true }) {
+export function ResultSection({ run, result, error, planning, busy, onRevise, onConfirm, onFollowUp, anchorPrefix, presentationState, questionNumber = 1, guideEnabled = false }) {
   const sectionRef = useRef(null);
   const runId = run?.run_id || result?.result_id;
   const trackingScope = run?.run_id ? 'run' : 'result';
@@ -186,14 +186,19 @@ export function ResultSection({ run, result, error, planning, busy, onRevise, on
     disableRevise: busy, disableProceed: busy || !run?.preview || run?.preview?.confirmation_eligible === false || Boolean(run?.plan?.clarification) || run?.status !== 'awaiting_confirmation',
     onSendFeedback: onRevise, onProceed: onConfirm, graphData, visualMaterial,
   };
-  const sections = run?.plan?.plan_mode === 'literature_only' && !run?.graph_answer ? [] : [{ content: <AnswerMarkdown answer={run?.graph_answer || result?.answer?.text || result?.answer || (run?.error?.message || 'Writing the grounded answer…')} references={resources.references} /> }];
+  const sections = run?.plan?.plan_mode === 'literature_only' && !run?.graph_answer ? [] : [{ content: <AnswerMarkdown answer={run?.graph_answer || result?.answer?.text || result?.answer || (run?.error?.message || 'We are working on the answer…')} references={resources.references} /> }];
   if (page.insertions.length) sections.push({ content: <SummaryInsertions insertions={page.insertions} /> });
   const literatureStatus = literatureNotice(run, literature);
   if (!literature?.sources && !literature?.perspectives?.length && literatureStatus) sections.push({ content: <AnswerMarkdown answer={literatureStatus} references={resources.references} /> });
   if (literature?.sources || literature?.perspectives?.length) sections.push({ content: <LiteratureSections literature={literature} references={resources.references} /> });
   const display = result?.display;
   const completeness = result?.completeness || run?.evidence?.completeness;
-  const evidenceNotice = run?.rerun_advisory || (typeof display?.notice === 'string' ? display.notice : (['partial', 'failed', 'unavailable'].includes(completeness) ? `Graph evidence is ${completeness}.` : ''));
+  const answerPending = ['queued', 'running'].includes(run?.status);
+  const scopeNotice = typeof display?.notice === 'string' && display.notice !== 'Graph evidence is partial.' ? display.notice : '';
+  const betaCoverageNotice = 'PanKgraph is in beta. Graph retrieval is currently bounded by model context limits, so this result may not include all matching records. Support for longer contexts is planned.';
+  const evidenceNotice = answerPending ? 'We are working on the answer…' : run?.rerun_advisory || (completeness === 'partial'
+    ? [betaCoverageNotice, scopeNotice].filter(Boolean).join(' ')
+    : scopeNotice || (['failed', 'unavailable'].includes(completeness) ? `Graph evidence is ${completeness}.` : ''));
   if (evidenceNotice) sections.push({ content: <Typography sx={{ fontSize: 14, color: '#64748B' }}>{evidenceNotice}</Typography> });
   const data = {
     styleVariant: 'pank1', questionId: `Q${questionNumber}`, title: run?.plan?.interpreted_question || run?.question || result?.question || '',
@@ -445,9 +450,16 @@ function AgentConversation({ contentAnchorPrefix = 'result-1', onContentMeta }) 
 
 export function ConventionalResultView({ contentAnchorPrefix = 'result-1', onContentMeta } = {}) {
   const location = useLocation();
+  const navigate = useNavigate();
   const savedId = new URLSearchParams(location.search).get('result_id') || '';
   const payload = useMemo(() => { try { return templateRequest(new URLSearchParams(location.search)); } catch (_) { return null; } }, [location.search]);
   const [result, error, connection] = useProjectedResult(payload, savedId);
+  useEffect(() => {
+    if (result?.run_id?.startsWith('simple-template-')) {
+      navigate(sitePath(`/result-new2?${new URLSearchParams({provider:'vnext',run_id:result.run_id})}`), {replace:true});
+    }
+  }, [result?.run_id, navigate]);
+
   const metaRef = useRef('');
   const run = useMemo(() => ({ question: result?.question || result?.answer?.title || '', status: result?.status === 'ready' ? 'completed' : 'running', graph_answer: typeof result?.answer === 'string' ? result.answer : result?.answer?.text }), [result]);
   useEffect(() => {

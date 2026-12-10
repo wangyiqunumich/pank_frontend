@@ -1,3 +1,5 @@
+import {formatCardNumber} from './evidence/CardValue';
+import {presentationText} from './evidence/presentationText';
 import panelPolicy from '../schema/graph_viewer_panel_schema.json';
 import catalog from './schema/recorded_fields.json';
 
@@ -24,22 +26,16 @@ const GO_CODES = { IBA: 'Inferred from Biological aspect of Ancestor', IBD: 'Inf
   HGI: 'Inferred from High Throughput Genetic Interaction', HEP: 'Inferred from High Throughput Expression Pattern' };
 // Presentation only. Exact values remain in evidence_properties and row title hints.
 export const HIDDEN_PROCESSING_FIELDS = new Set(['expression_support_match', 'expression_support_rule', ...panelPolicy.hidden_internal_fields]);
-const EXACT_NUMBERS = /(^id$|_id$|^start_loc$|^end_loc$|^source_row$|^rank_|_rank$|^total_cells$|^nsnp$|^n_snp$|^size$|credible_set_size)/;
+const EXACT_NUMBERS = /(^id$|_id$|^start_loc$|^end_loc$|^start_bp$|^end_bp$|^source_row$|^rank_|_rank$|^total_cells$|^nsnp$|^n_snp$|^size$|credible_set_size)/;
 export function displayNumber(value, key = '') {
   if (!Number.isFinite(value)) return String(value);
   if (value === 0 || EXACT_NUMBERS.test(key)) return String(value);
-  const absolute = Math.abs(value);
-  if (absolute < 0.001 || absolute >= 10000) {
-    const [mantissa, exponent] = value.toExponential(2).split('e');
-    const superscript = {'-':'⁻','+':'','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
-    return `${Number(mantissa)} × 10${String(Number(exponent)).split('').map(c => superscript[c]).join('')}`;
-  }
-  const rounded = Number(value.toPrecision(4));
-  // Do not turn a probability just below/above one into an exact one.
-  return rounded === 1 && value !== 1 ? String(value) : String(rounded);
+  const rendered = formatCardNumber(value,panelPolicy.layout);
+  // Preserve the established probability boundary guard.
+  return rendered === '1' && value !== 1 ? String(value) : rendered;
 }
 export function displayWords(value) {
-  if(panelPolicy.exact_terms.includes(String(value)))return String(value);
+  if(panelPolicy.exact_terms.includes(String(value)))return presentationText(String(value));
   return String(value).replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\+/g, '+ ').replace(/\s+/g, ' ').trim();
 }
 const PRIMARY = ['id','name','data_modality','anatomical_structure','t1d_stage','derived_diabetes_status',
@@ -49,6 +45,9 @@ const PRIMARY = ['id','name','data_modality','anatomical_structure','t1d_stage',
   'go_evidence_code','evidence','effect_direction','expression_call'];
 const SOURCE_PRIMARY = new Set(['data_source','data_source_url','data_version']);
 export function fieldText(key, value) {
+  return presentationText(panelPolicy.text_presentation?.normalized_data_fields?.includes(key) ? value : rawFieldText(key,value),panelPolicy,key);
+}
+function rawFieldText(key, value) {
   if(panelPolicy.preserved_source_ids.includes(key))return recordedText(value);
   if (key === 'go_evidence_code') {
     const expand = code => GO_CODES[code] ? `${code} — ${GO_CODES[code]}` : recordedText(code);

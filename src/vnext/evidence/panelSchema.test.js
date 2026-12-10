@@ -22,8 +22,8 @@ test('shared source and license are shown once without losing distinct versions 
  const info={data_source:'Example publisher',data_source_url:url,license:'unknown',license_url:url};
  const {container}=render(<RecordFooter provenance={[{...info,data_version:'Release A'},{...info,data_version:'Release B'}]}/>);
  const footer=container.querySelector('footer');
- expect(footer.textContent.match(/Data Source: Example publisher/g)).toHaveLength(1);
- expect(footer.textContent.match(/License: unknown/g)).toHaveLength(1);
+ expect(footer.textContent.match(/Source: Example publisher/g)).toHaveLength(1);
+ expect(footer.textContent.match(/License \/ terms: unknown/g)).toHaveLength(1);
  expect(footer.textContent).toContain('Release A, Release B');
  expect(footer.querySelectorAll('a')).toHaveLength(1);
  expect(footer.querySelector('a').href).toBe(url);
@@ -45,7 +45,7 @@ test('older API schemas retain their own display settings and receive the new re
  expect(policy).toBe(panelSchema(s));
  expect(policy.header.title_align).toBe('left');
  expect(policy.record_view).toEqual(bundled.record_view);
- expect(policy.value_labels.treatment.no_treatment).toBe('Untreated');
+ expect(policy.value_labels.treatment).toEqual(bundled.value_labels.treatment);
  expect(s.panel_presentation.record_view).toBeUndefined();
 });
 

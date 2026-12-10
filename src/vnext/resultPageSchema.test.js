@@ -19,7 +19,7 @@ test('state then controlled keywords choose among available views', () => {
 test('hints cannot fabricate functional context or a genome-browser context', () => {
   const page = resolveResultPage({ result: graph(), state: { main_visual: 'genome_browser' }, agentKeywords: ['functional_data', 'genome_browser'] });
   expect(page.mainVisuals.map(v => v.id)).toEqual(['graph_viewer']);
-  expect(page.decisions.find(d => d.component === 'genome_browser').reason).toBe('hidden_or_disabled');
+  expect(page.decisions.find(d => d.component === 'genome_browser').reason).toBe('required_data_missing');
 });
 
 test('reads exact keyword arrays without scanning answer prose', () => {
@@ -147,4 +147,20 @@ test('scmap selection is owned by the result schema and requires an actual RNA p
  expect(page.scBrowser.preview).toBeUndefined();
  const absent = resolveResultPage({ result: { combined_query_result: { ...graph, edges: [] }, result_page_keywords: ['scmap'] }, state: { main_visual: 'scmap' } });
  expect(absent.mainVisuals.map(item => item.id)).not.toContain('single_cell_browser');
+});
+
+
+test('functional template opens the existing browser with exact filters without KG', () => {
+ const result = {source:{template_id:'functional_traces',parameters:{trace_type:'gcg_content',age_min:'3',age_max:'68',bmi_min:'13.7',bmi_max:'47.6'}},combined_query_result:{nodes:[],edges:[]}};
+ const page=resolveResultPage({result});
+ expect(page.mainVisuals.map(v=>v.id)).toEqual(['functional_browser']);
+ expect(page.pankbaseContexts.functional_browser).toMatchObject({trace:'gcg_content',filters:{age_min:3,age_max:68,bmi_min:13.7,bmi_max:47.6}});
+});
+
+
+test('functional template removes only its duplicated empirical plot',()=>{
+ const result={source:{template_id:'functional_traces',parameters:{trace_type:'ins_ieq'}},resources_tabs:{empirical_evidence:{image_url:'/api/resources/functionalplot',title:'Same functional plot'}}};
+ const page=resolveResultPage({result});
+ expect(page.mainVisuals.map(v=>v.id)).toContain('functional_browser');
+ expect(page.supportingTabs.map(t=>t.id)).not.toContain('empirical_evidence');
 });

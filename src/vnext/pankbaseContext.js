@@ -1,4 +1,6 @@
 import schema from './schema/activeResultPage';
+import { genomeContext } from './genomeContext';
+import { TECH_DEMO } from './hosting';
 
 const text = value => typeof value === 'string' ? value.trim().slice(0, 500) : '';
 const list = value => Array.isArray(value) ? value : [];
@@ -17,7 +19,7 @@ const isGene = node => labels(node).some(label => ['gene', 'hgnc_symbol'].includ
 // Graph coordinates are accepted only with an explicit assembly and convention.
 function graphLocus(p) {
   const chromosome = text(p.chromosome || p.chr).replace(/^chr/i, '');
-  const start = Number(p.start_loc ?? p.start), end = Number(p.end_loc ?? p.end);
+  const start = Number(p.start_bp ?? p.start_loc ?? p.start), end = Number(p.end_bp ?? p.end_loc ?? p.end);
   const convention = text(p.coordinate_system);
   if (!['GRCh38', 'hg38'].includes(text(p.genome_build || p.assembly)) ||
       !/^(?:[1-9]|1[0-9]|2[0-2]|X|Y|M|MT)$/.test(chromosome) ||
@@ -64,6 +66,11 @@ export function pankbaseContexts(graph, selectedId) {
       genomeBuild: text(g.genome_build || g.assembly || p.genome_build || p.assembly),
       relationship: edgeType(match.record), available: true, match: 'related',
     };
+  }
+  if (!TECH_DEMO) {
+    delete contexts.genome_browser;
+    const genome = genomeContext(graph);
+    if (genome) contexts.genome_browser = genome;
   }
   return contexts;
 }

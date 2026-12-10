@@ -4,12 +4,16 @@ import PersistentGraphViewport from '../components/PersistentGraphViewport';
 import BrowserImagePlot from './BrowserImagePlot';
 import BrowserToolbar from './BrowserToolbar';
 import BrowserSelect from './BrowserSelect';
-import { moduleApiPath } from './hosting';
+import { moduleApiPath, TECH_DEMO } from './hosting';
+import { apiPath } from './api';
+import { getDevConfig } from './runtimeConfig';
 import { BROWSER_FILL_SX } from './browserLayout';
 import { browserTabIcon } from './browserTabIcons';
 import './browserChrome.css';
 import { FUNCTIONAL_FILTER_LABELS, functionalQuery, validFunctionalFilters } from './functionalConfig.mjs';
 import { registerGuideModule } from './moduleGuide/bridge';
+
+const functionalApiPath = path => !TECH_DEMO && getDevConfig().vnextEnabled ? apiPath(path) : moduleApiPath(path);
 
 const TRACES = {
   ins_ieq: 'Insulin · per IEQ', ins_content: 'Insulin · % content',
@@ -17,9 +21,9 @@ const TRACES = {
 };
 
 // Native PanKgraph result-page rendering/data, with the shared browser chrome.
-export default function PanKgraphFunctionalPlot({ isVisible = false }) {
-  const [trace, setTrace] = useState('ins_ieq');
-  const [filters,setFilters]=useState({});
+export default function PanKgraphFunctionalPlot({ isVisible = false, initialFilters = {}, initialTrace = 'ins_ieq' }) {
+  const [trace, setTrace] = useState(initialTrace);
+  const [filters,setFilters]=useState(() => ({...initialFilters}));
   const [cohort,setCohort]=useState(null),[cohortError,setCohortError]=useState(''),[retry,setRetry]=useState(0);
   const query=functionalQuery(trace,filters);
   const activeCohort=cohort?.query===query?cohort.payload:null;
@@ -27,7 +31,7 @@ export default function PanKgraphFunctionalPlot({ isVisible = false }) {
   useEffect(() => {
     if (!isVisible) return undefined;
     const controller = new AbortController();setCohort(null);setCohortError('');
-    fetch(moduleApiPath(`/functional/api/charts/cohort-traces?${query}`), { signal: controller.signal, credentials: 'same-origin' })
+    fetch(functionalApiPath(`/functional/api/charts/cohort-traces?${query.replace('&result_page=Yes', '')}`), { signal: controller.signal, credentials: 'same-origin' })
       .then(response => { if (!response.ok) throw new Error('The plotted cohort could not be verified.'); return response.json(); })
       .then(payload => {
         if(payload.trace_type!==trace||!Array.isArray(payload.series)||!payload.series.every(row=>typeof row.donor_id==='string'))throw new Error('The plotted cohort could not be verified.');
@@ -45,7 +49,7 @@ export default function PanKgraphFunctionalPlot({ isVisible = false }) {
     });
   },[isVisible,trace,tab,filters]);
   if (!isVisible) return null;
-  const url = moduleApiPath(`/functional/api/charts/cohort-traces.png?${query}`);
+  const url = functionalApiPath(`/functional/api/charts/cohort-traces.png?${query}`);
   const ids=activeCohort?.series.map(row=>row.donor_id)||[];
   const status=cohortError?<p role="alert">{cohortError} <button onClick={()=>setRetry(v=>v+1)}>Retry</button></p>:!activeCohort?<p role="status">Loading plotted cohort…</p>:!ids.length?<p role="status">No donors have this response under the applied filters.</p>:null;
   return <PersistentGraphViewport fullscreen={fullscreen} onExit={()=>setFullscreen(false)} label="PanKgraph functional plot"><Box className="browser-chrome" sx={BROWSER_FILL_SX}>
@@ -57,6 +61,6 @@ export default function PanKgraphFunctionalPlot({ isVisible = false }) {
       {tab==='Source'&&<BrowserToolbar navigationOnly fullscreen={fullscreen} onFullscreen={()=>setFullscreen(value=>!value)}/>}
     </div>
     <footer className="browser-footer"><span>{Object.keys(filters).length?'Agent-configured cohort':'All available donors'}{activeCohort?` · ${ids.length} donors with this response`:''}</span></footer>
-    <footer className="browser-source-footer" aria-label="Module source"><span>PanKgraph functional data</span><a href="https://dev.pankgraph.org/functional-data" target="_blank" rel="noopener noreferrer">PanKgraph functional browser tool ↗</a></footer>
+    <footer className="browser-source-footer" aria-label="Module source"><span>PanKgraph functional data</span><a href="https://dev.pankgraph.org/functional-data" target="_blank" rel="noopener noreferrer">PanKgraph functional data tool ↗</a></footer>
   </Box></PersistentGraphViewport>;
 }

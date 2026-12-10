@@ -49,7 +49,7 @@ import {
 import EmptyErrorState from './EmptyErrorState';
 import notRelevant from '../image/not_relevant.png';
 import { queryQueryResult } from '../redux/queryResultSlice';
-import { apiPath } from '../vnext/api';
+import { apiPath, conventionalDownloadUrl } from '../vnext/api';
 import { selectedResultParams, templateRequest } from '../vnext/contracts';
 import { getDevConfig } from '../vnext/runtimeConfig';
 import { toolSearchState, toolViewSchema } from '../vnext/toolSearch';
@@ -476,7 +476,7 @@ function IntermediatePage({ onContinue }) {
   const handleDownload = (category, item) => {
     const credibleSet = item.credible_set_id;
     if (vnextEnabled && item.download_url?.startsWith('https://api-dev.pankgraph.org/api/conventional/download?')) {
-      window.open(item.download_url, '_blank', 'noopener');
+      window.open(conventionalDownloadUrl(item.download_url), '_blank', 'noopener');
       return;
     }
     trackIntermediateEvent('intermediate_credible_set_download_click', {

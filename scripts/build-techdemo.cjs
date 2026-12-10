@@ -4,6 +4,13 @@ const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 const config = require('../config/techdemo.json');
 const resultPageProfile = require('../src/vnext/schema/resultPageProfile');
+const surface = require('../src/vnext/schema/release_surface.json');
+if (!surface.demo_enabled) {
+  for (const name of ['techdemo', 'tech_demo', 'hirn-index.html']) {
+    fs.rmSync(path.resolve(__dirname, '../build', name), {recursive:true, force:true});
+  }
+  process.exit(0);
+}
 
 if (process.env.AWS_BRANCH !== config.source_branch && process.env.PANK_BUILD_TECHDEMO !== '1') {
   process.exit(0);

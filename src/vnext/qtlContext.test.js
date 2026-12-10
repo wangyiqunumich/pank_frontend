@@ -49,3 +49,20 @@ test('full ID aliases preserve exact identity and reject conflicting source/set 
  expect(check({...edge['~properties'],credible_set_id:'different'}).available).toBe(false);
  expect(check({...edge['~properties'],source_id:'PKBDS6689QROA'}).available).toBe(false);
 });
+
+
+test('candidate namespaced set resolves only with its exact dataset while preserving the source set ID', () => {
+ const make=(id,url)=>({...result,combined_query_result:{...result.combined_query_result,edges:[{...edge,'~properties':{credible_set_id:id,data_source_url:url}}]}});
+ const valid=make(`PanKbase:sqtl_pancreas:${set}`,edge['~properties'].data_source_url);
+ expect(qtlContexts(valid)[0]).toMatchObject({available:true,credibleSet:set,key:`1_sQTL-gtex-susie/${set}`});
+ expect(qtlContexts(make(`PanKbase:eqtl_islet:${set}`,edge['~properties'].data_source_url))[0].available).toBe(false);
+ expect(valid.combined_query_result.edges[0]['~properties'].credible_set_id).toBe(`PanKbase:sqtl_pancreas:${set}`);
+});
+
+test('passes selected-edge source and documentation fields without changing or synthesizing provenance',()=>{
+ const props={...edge['~properties'],data_version:'1.0',license:'Recorded terms',license_url:'https://example.org/terms',downstream_pipeline_urls:['https://github.com/PanKbase/pipeline']};
+ const c=qtlContexts({...result,combined_query_result:{...result.combined_query_result,edges:[{...edge,'~properties':props}]}})[0];
+ expect(c.provenance).toEqual({data_source:props.data_source,data_source_url:props.data_source_url,data_version:'1.0',license:'Recorded terms',license_url:props.license_url});
+ expect(c.documentation).toEqual({downstream_pipeline_urls:props.downstream_pipeline_urls});
+ expect(qtlContexts(result)[0].provenance.license).toBeUndefined();
+});

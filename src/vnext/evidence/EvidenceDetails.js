@@ -1,19 +1,26 @@
+import {formatNumericProse} from './numericProse';
+import {rowTooltip} from './rowTooltip';
+import {PublicId,publicIdHref} from './PublicId';
 // Reused from the source-pinned 1024 demo; network access is supplied by the host.
 import React,{createContext,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState} from 'react';
+import {presentationText,compactDescription} from './presentationText';
 import {annotationValue} from './sourceAnnotations';
 import {fieldLabel} from './presentation';
 import './evidenceDetails.css';
 import './expandedEvidence.css';
 import {usePanelSchema,PanelSchemaContext} from './panelSchema';
 import {evidencePanelModel} from './panelModel';
+import BalancedSections from './BalancedSections';
+import {SourceAndPipeline} from './PipelineLinks';
+import ProvenanceDetails from './ProvenanceDetails';
 import {ProductionValue,RecordFooter,ProductionFrequencies} from './ProductionRecord';
-import {GraphInfoPanelBody,GraphInfoPanelHeader,useGraphInfoPanel} from '../GraphInfoPanel';
+import {GraphPanelSymbol,GraphInfoPanelBody,GraphInfoPanelHeader,useGraphInfoPanel} from '../GraphInfoPanel';
 import {valueText,EvidenceRequestContext} from './api';
 import {publicId,displayText} from './displayPolicy';
 import {CardValue,cardValueLayout,formatCardNumber} from './CardValue';
 import {resourceLink} from './resourceLinks';
 import TableDownloads from './TableDownloadControls';
-import {sourcePageUrl} from './tableDownloads';
+import {sourcePageUrl,orderedTablePage} from './tableDownloads';
 import EvidenceTableCard from './EvidenceTableCard';
 import {CccDotMatrix,CccSummary,useCccContexts} from './CccContexts';
 export {currentPresets} from './panelModel';
@@ -45,6 +52,7 @@ function SourceAnnotations({values, field}) {
 function Datum({value, format, field = '', spec, layout = 'auto', quantity = false, displayReady = false}) {
   const panelPolicy=usePanelSchema();
   const display = useContext(DisplayContext);
+  const raw=value;
   value=annotationValue(displayReady ? value : display.value(field,value,spec));
   if (Array.isArray(value) && value.some(isSourceAnnotation)) return <SourceAnnotations values={value} field={field}/>;
   if (Array.isArray(value) && value.some(item=>item && typeof item==='object')) return <div className="xe-source-annotations">
@@ -54,14 +62,15 @@ function Datum({value, format, field = '', spec, layout = 'auto', quantity = fal
   if (value && typeof value === 'object' && !Array.isArray(value)) return <dl className="xe-nested-fields"><RecordFields fields={Object.entries(value)
     .filter(([key])=>!(panelPolicy.source_annotation_hidden_fields || []).includes(key))
     .map(([key,raw])=>({key,label:fieldLabel(key),value:display.value(key,raw),displayReady:true})).filter(item=>item.value!==undefined)} /></dl>;
+  if((Array.isArray(raw)?raw:[raw]).some(v=>publicIdHref(v,field,panelPolicy)))return <PublicId value={raw} field={field}>{value}</PublicId>;
   const empty = value === undefined || value === null || value === '';
   if (typeof value === 'string' && /^https:\/\//.test(value)) return <a href={value} target="_blank" rel="noreferrer">Source ↗</a>;
-  return <span className={empty ? 'xe-empty' : undefined}><CardValue value={value} layout={layout} format={item => quantity ? (item !== null && item !== '' && typeof item !== 'boolean' && Number.isInteger(Number(item)) ? Number(item).toLocaleString('en-US') : formatCardNumber(item,panelPolicy.layout)) : valueText(item,format)} /></span>;
+  return <span className={empty ? 'xe-empty' : undefined}><CardValue value={value} layout={layout} format={item => quantity ? (item !== null && item !== '' && typeof item !== 'boolean' && Number.isInteger(Number(item)) ? Number(item).toLocaleString('en-US') : formatCardNumber(item,panelPolicy.layout)) : valueText(formatNumericProse(item,field,panelPolicy),format)} /></span>;
 }
 
 function RecordFields({ fields, specs = {} }) {
   return fields.map(f => <div key={f.key} className="kg-card-field" data-layout={cardValueLayout(f.value,f.layout || specs[f.key]?.layout)}>
-    <dt title={f.description || specs[f.key]?.description}>{fieldLabel(f,specs)}</dt><dd><ProductionValue field={f}><Datum value={f.value} format={f.format} field={f.key} spec={specs[f.key]} displayReady={f.displayReady} quantity={(f.kind || specs[f.key]?.kind)==='quantity' && !Number.isInteger(f.value)} layout={f.layout || specs[f.key]?.layout} /></ProductionValue></dd>
+    <dt title={presentationText(f.description || specs[f.key]?.description)}>{fieldLabel(f,specs)}</dt><dd><ProductionValue field={f}><Datum value={f.value} format={f.format} field={f.key} spec={specs[f.key]} displayReady={f.displayReady} quantity={(f.kind || specs[f.key]?.kind)==='quantity' && !Number.isInteger(f.value)} layout={f.layout || specs[f.key]?.layout} /></ProductionValue></dd>
   </div>);
 }
 
@@ -102,7 +111,11 @@ function EvidenceTable({card, schema, table, tableKey, onState}) {
 
   useEffect(() => {
     const controller = new AbortController();
-    request('/table', {ref:card.ref, table_id:table.id, filters:scopedFilters, limit:20, cursor:cursors[index], fields:table.requestFields}, controller.signal)
+    const query={ref:card.ref,table_id:table.id,filters:scopedFilters,fields:table.requestFields};
+    const pending=table.sort?.length
+      ? orderedTablePage(request,query,table.sort,index,controller.signal)
+      : request('/table',{...query,limit:20,cursor:cursors[index]},controller.signal);
+    pending
       .then(page => {
         if (controller.signal.aborted) return;
         if (!filters.credible_set_id && page.credible_sets) setKnownSets(page.credible_sets);
@@ -169,7 +182,7 @@ function EvidenceTable({card, schema, table, tableKey, onState}) {
       if (key === 'source_name') return <>{provider?.title || value}{provider?.category === 'annotation' && <small className="xe-resource-category">Annotation</small>}</>;
       if (key === 'alt_id') {
         const link = resourceLink(row,card,schema.resource_links);
-        return link ? <a href={link.href} target="_blank" rel="noopener noreferrer" title={link.href}>{link.record} ↗</a>
+        return link ? <a className="xe-public-id" style={{textDecoration:"underline",textUnderlineOffset:"3px"}} href={link.href} target="_blank" rel="noopener noreferrer" title={link.href}>{presentationText(row.alt_id,panelPolicy)}<GraphPanelSymbol name="open_in_new"/></a>
           : <>{value}<small className="xe-resource-category">Direct link unavailable</small></>;
       }
     }
@@ -177,7 +190,7 @@ function EvidenceTable({card, schema, table, tableKey, onState}) {
       const reference = shownValue(row,'reference_condition');
       return value && reference ? `${value} vs ${reference}` : 'Comparison not recorded';
     }
-    return <Datum value={value} field={key} displayReady quantity={table.field_specs[key]?.kind === 'quantity'} />;
+    return <Datum value={row[key]} field={key} quantity={table.field_specs[key]?.kind === 'quantity'} />;
   };
   const controls = <>
     {table.presets?.length > 0 && <div className="xe-source-presets">{table.presets.map(preset => <button type="button" key={preset.title}
@@ -224,11 +237,11 @@ function EvidenceTable({card, schema, table, tableKey, onState}) {
       </h4>}
       <EvidenceTableViewport label={table.title}>
         <table aria-label={table.title} className={group.columns.length === 1 && group.columns[0] === 'source_records' ? 'xe-annotation-table' : undefined}>
-          <thead><tr>{group.columns.map(key => <th key={key} scope="col" title={table.field_specs[key]?.description}
+          <thead><tr>{group.columns.map(key => <th key={key} scope="col" title={presentationText(table.field_specs[key]?.description)}
             data-quantity={table.field_specs[key]?.kind === 'quantity' || undefined}>
             {key === 'data_version' ? 'Source version' : table.comparison === 'disease' && key === 'condition' ? 'Comparison' : (relatedLinks ? {source_name:'Database',alt_id:'Open record'}[key] : null) || fieldLabel(key,table.field_specs)}
           </th>)}</tr></thead>
-          <tbody>{group.rows.map((row,i) => <tr key={row.record_id || row.relationship_id || i}>
+          <tbody>{group.rows.map((row,i) => <tr key={row.record_id || row.relationship_id || i} title={rowTooltip(row,panelPolicy.tables?.[table.id]?.row_tooltip,display.value)} tabIndex={panelPolicy.tables?.[table.id]?.row_tooltip ? 0 : undefined}>
             {group.columns.map(key => <td key={key} data-quantity={table.field_specs[key]?.kind === 'quantity' || undefined}>{renderCell(row,key)}</td>)}
           </tr>)}</tbody>
         </table>
@@ -253,17 +266,29 @@ function EvidenceTables({card, schema, tables, emptyMessage = 'No matching recor
   </>;
 }
 
-function PanelSection({title, prose, className = '', children}) {
-  return <section className={`xe-card-section ${className}`.trim()} data-prose={prose || undefined}>
+function PanelSection({title, prose, rowDividers, groupIndex, className = '', children}) {
+  const policy=usePanelSchema();
+  const dividers=rowDividers ?? policy.record_view?.field_row_dividers;
+  return <section className={`xe-card-section ${className}`.trim()} data-prose={prose || undefined} data-row-dividers={dividers===false ? "none" : undefined} data-field-group={groupIndex} data-group-dividers={policy.record_view?.group_dividers || undefined}>
     {title && <h3>{title}</h3>}{children}
   </section>;
 }
 
-function FieldSections({sections, specs, paired = false, hideTitle = false}) {
-  return sections.map((section,index) => <PanelSection key={`${section.title}:${index}`} title={hideTitle ? undefined : section.title} prose={section.prose}>
-    {paired ? <PairedFieldRows fields={section.fields} specs={specs}/> :
-      <dl className="xe-field-list"><RecordFields fields={section.fields} specs={specs}/></dl>}
-  </PanelSection>);
+function FieldSections({sections, specs, paired = false, hideTitle = false, flow = false}) {
+  const policy=usePanelSchema();
+  const renderFields=fields=>paired ? <PairedFieldRows fields={fields} specs={specs}/> : <dl className="xe-field-list"><RecordFields fields={fields} specs={specs}/></dl>;
+  const content=sections.map((section,index) => {
+    const fields=new Map(section.fields.map(field=>[field.key,field]));
+    const groups=(section.groups || []).map(group=>({...group,fields:group.fields.map(key=>fields.get(key)).filter(Boolean)})).filter(group=>group.fields.length);
+    const grouped=new Set(groups.flatMap(group=>group.fields.map(field=>field.key)));
+    const remaining=section.fields.filter(field=>!grouped.has(field.key));
+    return <PanelSection key={`${section.title}:${index}`} title={hideTitle ? undefined : section.title} prose={section.prose} rowDividers={section.row_dividers} groupIndex={index}>
+      {groups.length>0 && <div className="xe-section-groups">{groups.map(group=><div className="xe-section-group" key={group.title}><h4>{group.title}</h4>{renderFields(group.fields)}</div>)}</div>}
+      {remaining.length>0 && renderFields(remaining)}
+    </PanelSection>;
+  });
+  return content.length>0 && flow && policy.record_view?.section_layout==='balanced_columns'
+    ? <BalancedSections divider={policy.record_view?.column_divider} minColumnWidth={policy.record_view?.min_column_width_px}>{content}</BalancedSections> : content;
 }
 
 function PairedFieldRows({fields, specs = {}}) {
@@ -290,13 +315,14 @@ function RelationshipSection({context, panel, compact = false, cccRows = []}) {
       const cellNames = [...new Set(cccRows.map(row => index === 0
         ? row.sender_cell_name || row.source : row.receiver_cell_name || row.target).filter(Boolean))];
       return <div className="kg-card-field" key={`${index}:${id}`}>
-        <dt>{label}</dt><dd>{name}{accession && <small>{accession}</small>}
-          {cellNames.length > 0 && <small>{index === 0 ? 'Sender' : 'Receiver'} · {cellNames.join(', ')}</small>}
+        <dt>{label}</dt><dd><PublicId value={id}>{name}</PublicId>{accession && <small><PublicId value={id}>{accession}</PublicId></small>}
+          {cellNames.length > 0 && <small>{index === 0 ? 'Sender' : 'Receiver'} · {presentationText(cellNames.join(', '),panel)}</small>}
         </dd>
       </div>;
     })}
+    {(context.identity || []).map(field => <div className="kg-card-field" key={field.key}><dt>{field.label}</dt><dd><PublicId value={field.rawValue ?? field.value} field={field.key}>{field.rawValue?.map(v=>presentationText(v,panel,field.key)) ?? field.value}</PublicId></dd></div>)}
     {compact && context.method && <div className="kg-card-field"><dt>{panel.context.method_label}</dt><dd>{context.method}</dd></div>}
-    {compact && context.data && <div className="kg-card-field"><dt>Data</dt><dd>{context.data}</dd></div>}
+    {compact && context.description && <div className="kg-card-field" data-layout="prose"><dt>Description</dt><dd title={context.description}>{compactDescription(context.description,panel)}</dd></div>}
   </dl></PanelSection>;
 }
 
@@ -326,14 +352,16 @@ function supportedCellRows(card, state) {
 function PanelBlock({block, model, schema, cccState, dense}) {
   const {card, panel, context, display} = model;
   switch (block.kind) {
+    case 'source_and_pipeline': return <SourceAndPipeline records={[model.pipelineRecord]} policy={panel}>{model.showRecordSourceBadges && <RecordFooter provenance={card.provenance} schema={schema} className="xe-evidence-sources" chips/>}</SourceAndPipeline>;
+    case 'provenance': return <ProvenanceDetails provenance={card.raw_provenance || card.provenance} policy={panel.complete_record.provenance} documentation={[model.pipelineRecord]} documentPolicy={panel}/>;
     case 'relationship': return <RelationshipSection context={context} panel={panel} cccRows={supportedCellRows(card,cccState)}/>;
-    case 'fields': return <FieldSections sections={block.sections} specs={card.field_specs} paired={dense}/>;
+    case 'fields': return <FieldSections sections={block.sections} specs={card.field_specs} paired={dense} flow/>;
     case 'tables': return <EvidenceTables card={card} schema={schema} tables={block.entries} emptyMessage={block.emptyMessage}/>;
     case 'variant_details': return <>
       <VariantDetails card={card} schema={schema} panel={panel}/>
-      <FieldSections sections={block.sections} specs={card.field_specs} paired={dense}/>
+      <FieldSections sections={block.sections} specs={card.field_specs} paired={dense} flow/>
     </>;
-    case 'ccc_summary': return <PanelSection title="Overall description" className="xe-ccc-overview">
+    case 'ccc_summary': return <PanelSection title={panel.complete_record.ccc_context_title} className="xe-ccc-overview">
       <CccSummary state={cccState} display={display} interaction={card.object_title || context.endpoints.map(endpoint => endpoint.name).join(' → ') || 'This ligand–receptor pair'}/>
     </PanelSection>;
     case 'ccc_dot_matrix': return <CccDotMatrix state={cccState} display={display} endpoints={context.endpoints.map(endpoint => endpoint.name)}/>;
@@ -388,7 +416,7 @@ function ExpandedDetails({model, schema}) {
         </div>
       </div>
     </GraphInfoPanelBody>
-    {view.layout === 'record' && <RecordFooter provenance={card.provenance} schema={schema} className="graph-info-panel-footer" chips/>}
+    {view.layout === 'record' && model.showRecordSourceBadges && !model.hasPipelineDocuments && <RecordFooter provenance={card.provenance} schema={schema} className="graph-info-panel-footer" chips/>}
     {views.map((entry,index) => entry !== view && <div key={entry.id} hidden role="tabpanel"
       id={`${id}-view-${index}`} aria-labelledby={`${id}-tab-${index}`}/>)}
   </>;
@@ -431,7 +459,7 @@ export function InspectedInformationPanel({card, schema, request, releaseId, com
   }, [ready,onReady]);
   if (releaseId !== schema.release_id || card.release_id !== releaseId) return null;
   return <EvidencePanelProvider model={model} request={request}>
-    <GraphInfoPanelHeader canExpand={canExpand} title={shown.title} record recordType={recordType}>{shown.title}</GraphInfoPanelHeader>
+    <GraphInfoPanelHeader canExpand={canExpand} title={shown.title} record recordType={recordType}>{panel.header?.link_title === true ? <PublicId value={shown.title}>{shown.title}</PublicId> : shown.title}</GraphInfoPanelHeader>
     {expanded ? <ExpandedDetails key={JSON.stringify([releaseId,card.ref])} model={model} schema={schema}/> : <>
       <GraphInfoPanelBody loading={loading}>
         <div className="xe-expanded-details xe-compact-details">

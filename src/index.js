@@ -1,13 +1,13 @@
 import './index.css';
+import ReleaseSurface from './vnext/ReleaseSurface';
 import { UI_BASE_PATH, TECH_DEMO } from './vnext/hosting';
 import './styles/designTokens.css';
 import './styles/messageStates.css';
-import HoverDev from './vnext/HoverDev';
 import AgentPage from './vnext/AgentPage';
 import AgentRoute from './vnext/AgentRoute';
 import AgentResultView from './vnext/ResultView';
 import ConventionalRoute from './vnext/ConventionalRoute';
-import { loadDevConfig, getDevConfig, isDevHost } from './vnext/runtimeConfig';
+import { loadDevConfig, getDevConfig } from './vnext/runtimeConfig';
 import { initializeGtag } from './utils/gtag';
 import { safeLocalStorage, safeSessionStorage } from './utils/safeStorage';
 
@@ -27,10 +27,7 @@ import {
 import { Container } from '@mui/material';
 
 import AgentLandingPage from './components/AgentLandingPage';
-import DebugPage from './components/Debug';
-import IgvPage from './components/GeDebug';
 import IntermediatePage from './components/IntermediatePage';
-import LandingPage from './components/LandingPage';
 import MatchPage from './components/MatchPage';
 import PkbFooter from './Footer/footer';
 import NavBar from './NavBar';
@@ -38,7 +35,6 @@ import DocPage from './pages/DocPage';
 import Ontology from './pages/Ontology';
 import Pipeline from './pages/Pipeline';
 import QTLDataSource from './pages/QTL_data_source';
-import ReviewPage from './pages/ReviewPage';
 import SkillsPage from './pages/SkillsPage';
 import Tutorial from './pages/Tutorial';
 import UsecasesPage from './pages/UsecasePage';
@@ -49,13 +45,11 @@ import ResultPageNew from './SearchResult/index_new';
 import ResultPageNew2 from './SearchResult/resultpage_new';
 import FunctionalDataPage from './skills/FunctionalDataPage';
 import GWASExplorerPage from './skills/GWASExplorerPage';
-import HIRNLiteraturePage from './skills/HIRNLiteraturePage';
 import QTLExplorerPage from './skills/QTLExplorerPage';
 import ColocExplorerPage from './skills/ColocExplorerPage';
 import ColocDetailPage from './skills/ColocDetailPage';
 
-const isDevelopmentStage =
-  (process.env.REACT_APP_API_GATEWAY_STAGE_NAME || '').toLowerCase() === 'development';
+
 
 const runtimeOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://pankgraph.org';
 
@@ -93,11 +87,11 @@ loadDevConfig().then(() => root.render(
           <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
             <NavBar />
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-              {TECH_DEMO ? <Routes>
+              <ReleaseSurface>{TECH_DEMO ? <Routes>
                 <Route path="/result-new2" element={<AgentResultLayout ResultView={AgentResultView} allowSearch={false} showFloatingSearchBar={false} />} />
                 <Route path="*" element={<Navigate to="/result-new2" replace />} />
               </Routes> : <Routes>
-                {isDevHost(window.location.hostname) && <Route path="/hoverdev" element={<HoverDev />} />}
+
                 <Route path="/agent-vnext" element={<AgentPage />} />
                 <Route path="/pipeline" element={<Pipeline />} />
                 <Route path="/qtldatasource" element={<QTLDataSource />} />
@@ -118,25 +112,22 @@ loadDevConfig().then(() => root.render(
                 <Route path="/usecases" element={<UsecasesPage />} />
                 <Route path="/docs/*" element={<DocPage />} />
                 <Route path="/match" element={<MatchPage />} />
-                <Route path="/review/*" element={<ReviewPage />} />
+
                 <Route path="/skills" element={<SkillsPage />} />
                 <Route path="/coloc-explorer" element={getDevConfig().colocEnabled ? <ColocExplorerPage /> : <Navigate to="/skills" replace />} />
                 <Route path="/coloc-explorer/:recordId" element={getDevConfig().colocEnabled ? <ColocDetailPage /> : <Navigate to="/skills" replace />} />
                 <Route path="/qtl-explorer" element={<QTLExplorerPage />} />
                 <Route path="/gwas-explorer" element={<GWASExplorerPage />} />
                 <Route path="/functional-data" element={<FunctionalDataPage />} />
-                <Route path="/hirn-literature" element={<HIRNLiteraturePage />} />
+
                 <Route path="/agent-landing" element={<Navigate to="/" replace />} />
-                <Route path="/old-landing" element={<LandingPage />} />
+
                 <Route path="/callback" element={<AgentLandingPage />} />
                 <Route path="/" element={<AgentLandingPage />} />
-                <Route
-                  path="/debug"
-                  element={isDevelopmentStage ? <DebugPage /> : <Navigate to="/" replace />}
-                />
-                <Route path="/igv" element={<IgvPage />} />
+
+
                 <Route path="*" element={<AgentLandingPage />} />
-              </Routes>}
+              </Routes>}</ReleaseSurface>
             </div>
             <PkbFooter />
           </div>

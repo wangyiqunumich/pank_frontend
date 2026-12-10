@@ -1,3 +1,4 @@
+import historicalSchema from '../../../config/graph-viewer/PanKgraph_1104.graph-viewer.schema.json';
 import {recordDesign,objectSections,hasExtraRecord,expandedSections} from './recordDesign';
 import {compactSections} from './compactSections';
 const field=(key,value)=>({key,label:key,value});
@@ -17,19 +18,19 @@ test('production Gene order and pills retain source values without inventing GC'
 
 test('declared section groups merge matching fields and keep unused fields once',()=>{
  const positions=[field('chr','X'),field('genome_assembly','GRCh38')];
- const gene={ref:{kind:'node',type_id:'Gene',id:'ENSG1'},sections:[{title:'Position',fields:positions}],fields:positions};
+ const gene={ref:{kind:'node',type_id:'Gene',id:'ENSG1'},sections:[{title:'Position',fields:positions}],fields:[field('id','ENSG1'),...positions]};
  const coords=expandedSections(recordDesign(gene));
  expect(coords.map(section=>section.title)).toEqual(['Gene Identity','Chromosomal Location']);
  expect(coords[1].fields.map(f=>f.key)).toEqual(['chr','genome_assembly']);
  const donorFields=[field('id','HPAP-123'),field('gender','female'),field('bmi',0),field('other','preserved')];
  const donor={ref:{kind:'node',type_id:'donor'},sections:[{title:'Donor',fields:donorFields.slice(0,1)}],fields:donorFields};
- const sections=expandedSections(donor);
+ const sections=expandedSections(donor,historicalSchema.panel_presentation);
  expect(sections.map(section=>[section.title, section.fields.map(f=>f.value)])).toEqual([
    ['Donor',['HPAP-123']], ['Demographics',['female']], ['Clinical measurements',[0]], ['Additional details',['preserved']],
  ]);
 });
 test('compact expression uses condition-labelled rows and preserves zero',()=>{
- const card={widget:'expression',sections:[],condition_statistics:[{condition:'ND',statistics:{cpm:0,pct_expr:0}}]};
+ const card={widget:'expression',sections:[],condition_statistics:[{condition:'ND',statistics:{cpm:0,cells_expressing_pct:0}}]};
  const sections=objectSections(card);
  expect(sections[0].title).toBe('ND');expect(sections[0].fields.map(f=>f.value)).toEqual([0,0]);
 });

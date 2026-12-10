@@ -28,7 +28,7 @@ import {InspectedInformationPanel} from './evidence/EvidenceDetails';
    </GraphInfoPanelSurface>;
    render(element);
    const markup=renderToStaticMarkup(element);
-   const authoredCss=['src/vnext/evidence/evidenceDetails.css','src/vnext/evidence/cardLayout.css'].map(file=>fs.readFileSync(path.resolve(file),'utf8')).join('\n');
+   const authoredCss=['src/vnext/GraphInfoPanel.css','src/vnext/evidence/evidenceDetails.css','src/vnext/evidence/cardLayout.css','src/vnext/evidence/expandedEvidence.css','src/vnext/evidence/provenanceBadges.css'].map(file=>fs.readFileSync(path.resolve(file),'utf8')).join('\n');
    const css=authoredCss+'\n'+[...document.styleSheets].flatMap(sheet=>{try{return [...sheet.cssRules].map(rule=>rule.cssText);}catch(_){return [];}}).join('\n');
    const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Information panel render</title><style>body{margin:0;background:#f6f8fa;font-family:Arial,sans-serif}'+css+'</style></head><body>'+markup+'</body></html>';
    fs.writeFileSync(path.join(out,`${index}-${mode}.html`),html);

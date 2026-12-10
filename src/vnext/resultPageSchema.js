@@ -1,7 +1,8 @@
 import { qtlContexts, qtlEdges, isQtlEmpirical, QTL_CONFIG } from './qtlContext';
 import { firstAvailableExpression } from './singleCellContext';
-import { normalizeExternalLinks } from './externalLinks';
+import { normalizeExternalLinks, normalizeInternalLinks } from './externalLinks';
 import schema from './schema/activeResultPage';
+import { validFunctionalFilters } from './functionalConfig.mjs';
 import { pankbaseContexts } from './pankbaseContext';
 
 // Pure presentation selection. No requests, model calls, Markdown parsing or DOM work.
@@ -94,6 +95,7 @@ export function resolveResultPage({ result, run, state, agentKeywords, resourceT
   const steps = values(evidence.steps);
   const groups = list(result?.resources?.resource_groups || result?.resource_groups);
   const tabs = cleanResources(resourceTabs || result?.resources_tabs);
+  tabs.pankbase_links = normalizeInternalLinks(tabs, evidence, projection);
   tabs.external_link_groups = normalizeExternalLinks(tabs, evidence, projection);
   const states = object(state) ? state : object(result?.result_page_state) ? result.result_page_state : {};
   const explicitKeywords = [...list(agentKeywords), ...list(states.keywords),
@@ -119,12 +121,26 @@ export function resolveResultPage({ result, run, state, agentKeywords, resourceT
     && (!result || object(projection) || Boolean(evidence.graph_version) || Boolean(result?.component_status?.graph) || Boolean(run?.plan)));
   const qtl = qtlContexts(result);
   const qtlSelected = schema.main_visuals.items.qtl_browser.enabled && qtl.some(c => c.available);
-  const empirical = independentEmpirical(tabs, groups, null).filter(entry => !(qtlSelected && QTL_CONFIG.supporting_material === 'main_visual_only' && isQtlEmpirical(entry, qtl)));
+  let empirical = independentEmpirical(tabs, groups, null).filter(entry => !(qtlSelected && QTL_CONFIG.supporting_material === 'main_visual_only' && isQtlEmpirical(entry, qtl)));
   const referencesPending = !functionalContext && pending(resourceStatus);
   const empiricalFailure = !functionalContext && failure(resourceStatus);
   if (!empirical.length && empiricalFailure) empirical.push({ status: 'unavailable',
     title: 'Supplementary resources unavailable', description: 'Some source files or plots could not be retrieved. This is a resource-availability limit, not evidence of biological absence.' });
   const moduleContexts = pankbaseContexts(projection);
+  if (result?.source?.template_id === 'functional_traces') {
+    const parameters = evidence.functional_filters || result.source.parameters;
+    if (object(parameters)) {
+      const {trace_type = 'ins_ieq', ...rawFilters} = parameters;
+      const filters = Object.fromEntries(Object.entries(rawFilters).filter(([,v]) => v != null && v !== '').map(([k,v]) => [k, /^(age|bmi)_(min|max)$/.test(k) ? Number(v) : v]));
+      if (['ins_ieq','ins_content','gcg_ieq','gcg_content'].includes(trace_type) && validFunctionalFilters(filters)) {
+        moduleContexts.functional_browser = {available:true, match:'selected', filters, trace:trace_type};
+      }
+    }
+  }
+
+  if (moduleContexts.functional_browser && functionalTyped) {
+    empirical = empirical.filter(entry => !(isResultAssetUrl(functionalImage) && assetIdentity(entry.image_url) === assetIdentity(functionalImage)));
+  }
   const facts = {
     ...Object.fromEntries(Object.keys(moduleContexts).map(id => [id + '_context', true])),
     downloadable_data_assets: rawLinks.length > 0,

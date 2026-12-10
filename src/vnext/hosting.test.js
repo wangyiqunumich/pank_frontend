@@ -1,3 +1,4 @@
+jest.mock('./schema/release_surface.json', () => ({demo_enabled: true}));
 describe('isolated techdemo hosting', () => {
   const original = process.env.PUBLIC_URL;
   afterEach(() => { process.env.PUBLIC_URL = original; jest.resetModules(); });
@@ -40,4 +41,18 @@ test('demo selection requires both the dedicated document and its path', () => {
     window.history.replaceState({}, '', originalUrl);
     jest.resetModules();
   }
+});
+
+ test('release policy disables fixtures even with a demo document and path', () => {
+  const policy = require('./schema/release_surface.json');
+  policy.demo_enabled = false;
+  const marker = document.createElement('meta'); marker.name='pankgraph-page'; marker.content='techdemo';
+  const originalUrl = window.location.href;
+  try {
+    document.head.append(marker); window.history.replaceState({}, '', '/techdemo/result-new2');
+    jest.isolateModules(() => {
+      expect(require('./hosting').TECH_DEMO).toBe(false);
+      expect(require('./hosting').moduleApiPath('/qtl/catalog')).toBe('/techdemo/api/qtl/catalog');
+    });
+  } finally { policy.demo_enabled=true; marker.remove(); window.history.replaceState({}, '', originalUrl); }
 });

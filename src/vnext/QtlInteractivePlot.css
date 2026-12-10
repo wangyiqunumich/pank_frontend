@@ -1,0 +1,8 @@
+.qtl-interactive-plot { position:relative; width:100%; height:100%; min-height:420px; min-width:300px; }
+.qtl-interactive-plot > svg { display:block; max-width:none; }
+.qtl-interactive-plot > svg:focus-visible { outline:2px solid #0d9488; outline-offset:-2px; }
+.qtl-snp-tooltip { position:absolute; z-index:5; box-sizing:border-box; width:224px; max-width:calc(100% - 16px); padding:10px 12px; pointer-events:none; background:#fffffff5; border:1px solid #d8e6e8; border-radius:8px; box-shadow:0 3px 12px #0f172a14; color:#334155; font:12px/1.5 Inter,system-ui,sans-serif; }
+.qtl-snp-tooltip strong { display:block; overflow-wrap:anywhere; }
+.qtl-snp-tooltip dl { display:grid; grid-template-columns:1fr auto; gap:3px 12px; margin:6px 0 0; }
+.qtl-snp-tooltip dt { color:#64748b; }
+.qtl-snp-tooltip dd { margin:0; font-variant-numeric:tabular-nums; }

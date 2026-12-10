@@ -6,7 +6,7 @@ export function loadQtlPlot(context) {
   if (cache.has(context.key)) return cache.get(context.key);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), QTL_CONFIG.request.timeout_ms);
-  const task = fetch(QTL_CONFIG.request.endpoint, {
+  const task = fetch(process.env.REACT_APP_PANKGRAPH_QTL_PLOT_ENDPOINT || QTL_CONFIG.request.endpoint, {
     method: 'POST', credentials: 'omit', signal: controller.signal,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ imageType: QTL_CONFIG.request.image_type, link: context.key }),

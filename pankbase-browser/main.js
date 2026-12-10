@@ -4,7 +4,7 @@ import { applyGuideAction, waitForGuideTarget } from './guideActions.mjs';
 
 const protocol = 'pankgraph.pankbase.v1';
 const modules = {
-  genome_browser: () => import('./vendor/genome/AtacSeq.vue'),
+  genome_browser: () => import('./GeneticsBrowser.vue'),
   differential_expression: () => import('./DifferentialExpression.vue'),
   functional_browser: () => import('./FunctionalBrowser.vue'),
   pca_explorer: () => import('./PcaExplorer.vue'),
@@ -16,7 +16,7 @@ const app = new Vue({
     if (!this.component) return h('p', { class: 'browser-entry-state', attrs: { role: 'status' } }, 'Preparing view…');
     const context = this.context;
     return h('main', { attrs: { id: 'app' } }, [h(this.component, { ref: 'guideTarget', key: JSON.stringify([this.moduleId, context.recordId, context.geneSymbol, context.cellType, context.datasetId, context.locus]), props: {
-      context, gene: context.geneSymbol, locus: context.locus, cellType: context.cellType,
+      context, gene: context.geneSymbol, locus: context.locus, cellType: context.cellType, initialTracks: context.initialTracks,
       config: { gene: context.geneSymbol, prodHost: 'https://bioindex.pankbase.org', devHost: 'https://bioindex.pankbase.org',
         documentationUrl: 'https://pankbase.org/cell-states-docs.html', exampleGenes: ['CFTR','PDX1','INS'], primaryColor: '#0f827d', secondaryColor: '#0f827d' },
     } })]);

@@ -3,6 +3,7 @@ import { recentChatPath, chatProvider } from '../utils/chatSessionStorage';
 import React, {
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 
@@ -106,6 +107,7 @@ function SidebarButton({ active, icon, label, onClick, open }) {
 }
 
 export default function AgentSidebar({ activeNav = 'new-chat', forceFullHeight: _forceFullHeight = false }) {
+  const sidebarRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
   const auth = useAuth();
@@ -137,6 +139,18 @@ export default function AgentSidebar({ activeNav = 'new-chat', forceFullHeight: 
     if (typeof window === 'undefined') return;
     safeLocalStorage.setItem('pank-sidebar-open', String(open));
     window.dispatchEvent(new CustomEvent('pank-sidebar-toggle', { detail: { open } }));
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const collapseOnContentClick = (event) => {
+      const sidebar = sidebarRef.current;
+      if (sidebar?.parentElement?.contains(event.target) && !sidebar.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('click', collapseOnContentClick, true);
+    return () => document.removeEventListener('click', collapseOnContentClick, true);
   }, [open]);
 
   const isUserMenuOpen = Boolean(userMenuAnchorEl);
@@ -189,6 +203,7 @@ export default function AgentSidebar({ activeNav = 'new-chat', forceFullHeight: 
 
   return (
     <Box
+      ref={sidebarRef}
       component="aside"
       aria-label="Main navigation"
       data-expanded={open}

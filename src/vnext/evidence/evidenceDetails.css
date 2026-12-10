@@ -168,7 +168,7 @@
 .xe-evidence-error { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px; }
 .xe-evidence-error .xe-evidence-message { padding: 0; }
 .xe-evidence-placeholder { margin-top: 8px; background: #f5f8fa; border-radius: 8px; }
-.xe-source-annotations {min-width:320px;max-width:100%;}
+.xe-source-annotations {min-width:0;max-width:100%;}
 .xe-expanded-details td:has(.xe-source-annotations) {max-width:none;}
 
 .xe-ccc-overview {grid-column:1 / -1;}

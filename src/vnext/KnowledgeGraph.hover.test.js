@@ -30,10 +30,12 @@ test('edge popup prioritizes readable measurements, retains exact values in hint
   Object.entries(props).forEach(([key, value]) => {
     const row = container.querySelector(`[data-field="${key}"]`);
     if (['expression_support_match','expression_support_rule'].includes(key)) { expect(row).toBeNull(); return; }
-    expect(row.getAttribute('title')).toContain(typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value));
+    // Readable placeholder cleanup is presentation-only; raw props are asserted above.
+    const expected = ['comparison','expression_source_file','deg_source_file'].includes(key) ? String(value).replace(/_/g,' ') : typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value);
+    expect(row.getAttribute('title')).toContain(expected);
   });
   expect(container.querySelector('[data-field="log2_fold_change"]').textContent).toContain('7.623');
-  expect(container.querySelector('[data-field="pvalue"]').textContent).toContain('4.23 × 10⁻¹⁹⁹');
+  expect(container.querySelector('[data-field="pvalue"]').textContent).toContain('4.225 × 10⁻¹⁹⁹');
   expect(container.querySelector('[data-field="data_source"] a').getAttribute('href')).toBe(props.data_source);
   expect(screen.getByRole('button', {name:'Show additional details'}).getAttribute('aria-expanded')).toBe('false');
 });

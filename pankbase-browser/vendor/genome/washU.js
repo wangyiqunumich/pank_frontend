@@ -155,7 +155,7 @@ export function loadWashUAssets() {
 
     window.PANKBASE_DATA_BASE = dataBase();
     window.pankAtacLogScales = atacLogScales;
-    const hosted = value => value.endsWith('/epgg.js') ? new URL('epgg-atac-log.js', document.baseURI).href : assetUrl("runtime-source/runtime/" + value.split("/").pop());
+    const hosted = value => value.endsWith('/epgg.js') ? new URL('epgg-atac-log.js?v=genetics-padding-1', document.baseURI).href : assetUrl("runtime-source/runtime/" + value.split("/").pop());
     const stylesLoaded = Promise.all(STYLESHEETS.map(definition => ensureStylesheetLoaded({...definition, href: hosted(definition.href)})));
     const scriptsLoaded = SCRIPTS.reduce((chain, definition) => {
         return chain.then(() => ensureScriptLoaded({...definition, src: hosted(definition.src)}));

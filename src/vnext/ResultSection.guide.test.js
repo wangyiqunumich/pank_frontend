@@ -26,7 +26,7 @@ const result={result_id:'one',status:'ready',answer:'Original answer remains unc
 const action={type:'pca_axes',module:'pca_explorer',params:{x:2,y:3}};
 
 test('Apply creates an absent module, configures it after mount, and Undo restores settings without changing the answer',async()=>{
-  render(<ResultSection result={result} anchorPrefix="guide"/>);
+  render(<ResultSection result={result} anchorPrefix="guide" guideEnabled/>);
   expect(screen.queryByRole('region',{name:'PCA Explorer'})).toBeNull();
   let inverse;
   // Dispatch must flush the new module mount before the bridge's readiness poll.
@@ -43,18 +43,23 @@ test('Apply creates an absent module, configures it after mount, and Undo restor
 });
 
 test('all registered modules can open without graph triggers; defaults are explicit, unknown modules rejected and state resets per result',async()=>{
- const view=render(<ResultSection result={result} anchorPrefix="guide"/>);
+ const view=render(<ResultSection result={result} anchorPrefix="guide" guideEnabled/>);
  for(const id of ['single_cell_browser','genome_browser','differential_expression','functional_browser','pca_explorer','qtl_browser'])await act(async()=>{await applyGuideAction({type:'open_module',module:id,params:{}});});
  expect(screen.getAllByRole('region')).toHaveLength(7);
  expect(screen.getByTestId('atlas').textContent).toContain('independent:CFTR');
  expect(validBrowserContext(explorationAtlasContext)).toBe(true);
  expect(screen.getByTestId('genome_browser').textContent).toContain('independent:CFTR');
  await expect(applyGuideAction({type:'open_module',module:'arbitrary_module',params:{}})).rejects.toThrow('Unsupported');
- view.rerender(<ResultSection result={{...result,result_id:'two'}} anchorPrefix="guide"/>);
+ view.rerender(<ResultSection result={{...result,result_id:'two'}} anchorPrefix="guide" guideEnabled/>);
  expect(screen.getAllByRole('region')).toHaveLength(1);
 });
 
 test('historical results do not consume guide actions',async()=>{
  render(<ResultSection result={result} anchorPrefix="old" guideEnabled={false}/>);
  await expect(applyGuideAction({type:'open_module',module:'pca_explorer',params:{}})).rejects.toThrow('not available');
+});
+
+test("result pages leave module guide disabled by default", async()=>{
+ render(<ResultSection result={result} anchorPrefix="normal"/>);
+ await expect(applyGuideAction(action)).rejects.toThrow("not available");
 });

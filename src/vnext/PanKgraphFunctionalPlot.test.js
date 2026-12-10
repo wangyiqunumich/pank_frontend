@@ -14,7 +14,8 @@ test('uses the PanKgraph results-page plot through the same-origin EC2 API', asy
   await waitFor(()=>expect(screen.getByText(/407 donors/)).toBeTruthy());
   const img = screen.getByRole('img');
   expect(img.getAttribute('src')).toContain('/api/functional/api/charts/cohort-traces.png?trace_type=ins_ieq&result_page=Yes');
-  expect(global.fetch.mock.calls[0][0]).toContain('/cohort-traces?trace_type=ins_ieq&result_page=Yes');
+  expect(global.fetch.mock.calls[0][0]).toContain('/cohort-traces?trace_type=ins_ieq');
+  expect(global.fetch.mock.calls[0][0]).not.toContain('result_page=Yes');
   expect(screen.getByRole('button',{name:'Open in full screen'})).toBeTruthy();
   expect(screen.queryByTitle('Functional Browser')).toBeNull();
 });
@@ -30,7 +31,7 @@ test('retains four native response modes, capability-specific controls and fulls
   mockCohort();
   render(<PanKgraphFunctionalPlot isVisible />);
   await waitFor(()=>expect(screen.getByText(/407 donors/)).toBeTruthy());
-  expect(screen.getByRole('link',{name:/PanKgraph functional browser tool/}).href).toBe('https://dev.pankgraph.org/functional-data');
+  expect(screen.getByRole('link',{name:/PanKgraph functional data tool/}).href).toBe('https://dev.pankgraph.org/functional-data');
   for(const trace of ['ins_content','gcg_ieq','gcg_content','ins_ieq']) {
     fireEvent.mouseDown(screen.getByRole('combobox'));
     fireEvent.click(screen.getAllByRole('option').find(option=>option.getAttribute('data-value')===trace));

@@ -30,7 +30,7 @@ const DEFAULT_GENOME_BIOINDEX = "GRCh38";
 
 export default Vue.component("AtacSeq", {
     components: { BrowserToolbar }, mixins: [browserControls],
-    props: ["gene", "locus", "cellType"],
+    props: ["gene", "locus", "cellType", "initialTracks"],
     data() {
         return {
             view: 'Genome', showTools:false, plotInfo:false, trackHeight:'auto', signalLimit:5, signalRanges:[0.5,1,2,5,10,25,50].map(value=>({value,label:`0–${value}`})), liveLocus:'', trackCount:0, controlReady:false,
@@ -104,10 +104,10 @@ export default Vue.component("AtacSeq", {
                 await loadWashUAssets();
                 this.allTracks = await this.loadTracks();
                 this.cellTypes = Array.from(new Set(this.allTracks.map(t => t.cellType)));
-                if (!this.tracksInitialized) this.selectedCellTypes = defaultCellTypes(this.cellTypes,this.cellType);
+                if (!this.tracksInitialized) this.selectedCellTypes = this.initialTracks?.cellTypes?.length ? this.cellTypes.filter(cell => this.initialTracks.cellTypes.includes(cell)) : defaultCellTypes(this.cellTypes,this.cellType);
                 this.selectAll = this.selectedCellTypes.length === this.cellTypes.length;
                 this.trackTypes = Array.from(new Set(this.allTracks.map(t => t.trackType)));
-                if (!this.tracksInitialized) this.selectedTrackTypes = [...this.trackTypes];
+                if (!this.tracksInitialized) this.selectedTrackTypes = this.initialTracks?.trackTypes?.length ? this.trackTypes.filter(type => this.initialTracks.trackTypes.includes(type.trim())) : [...this.trackTypes];
                 this.tracksInitialized = true;
                 const filteredTracks = this.filterTrackNames(this.allTracks);
                 this.renderBrowser(filteredTracks,this.region);

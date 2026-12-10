@@ -11,6 +11,7 @@ export default defineConfig({ publicDir: false, base: './', plugins: [vue(), {
   writeBundle(options) {
     writeFileSync(resolve(options.dir, 'embed.json'), JSON.stringify({ version: 1, html: readFileSync(resolve(options.dir, 'index.html'), 'utf8') }));
     copyFileSync('vendor/LICENSE', resolve(options.dir, 'LICENSE.txt'));
+    copyFileSync('vendor/genome/WashU-LICENSE.txt', resolve(options.dir, 'WashU-LICENSE.txt'));
     copyFileSync('vendor/PCA-LICENSE', resolve(options.dir, 'PCA-LICENSE.txt'));
     copyFileSync('vendor/UPSTREAM.json', resolve(options.dir, 'UPSTREAM.json'));
   },

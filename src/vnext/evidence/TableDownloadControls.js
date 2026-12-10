@@ -1,3 +1,4 @@
+import {documentationFieldKeys} from './PipelineLinks';
 import React,{useContext,useEffect,useRef,useState} from 'react';
 import {GraphPanelSymbol} from '../GraphInfoPanel';
 import {EvidenceRequestContext} from './api';
@@ -18,7 +19,7 @@ export function useTableDownload({card,table,schema,filters={},records=[],sets={
     controller.current?.abort();const current=new AbortController();controller.current=current;setState({busy:true,rows:0});
     try {
       const available=table.all_fields || schema.tables?.[table.id]?.all_fields || table.columns;
-      const wanted=[...(table.columns || []),...(table.id==='credible_members'?['credible_set_id','signal_role']:[]),'data_source','data_source_url','data_version','license'];
+      const wanted=[...(table.columns || []),...documentationFieldKeys(schema.panel_presentation),...(table.id==='credible_members'?['credible_set_id','signal_role']:[]),'data_source','data_source_url','data_version','license','license_url'];
       const fields=[...new Set(wanted)].filter(key=>available.includes(key));
       const out=localRecords ? {records:localRecords,sets} : await collectTable(viewer,{ref:card.ref,table_id:table.id,filters,fields},current.signal,rows=>{if(!current.signal.aborted)setState({busy:true,rows});});
       if(current.signal.aborted)return;

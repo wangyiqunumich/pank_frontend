@@ -40,7 +40,7 @@ test('real Cytoscape attaches parallel edges before applying routed curve styles
     expect(cy.getElementById('unrouted').style('curve-style')).toBe('bezier');
     expect(cy.getElementById('unrouted').style('text-opacity')).toBe('1');
     expect(cy.getElementById('unrouted').style('text-events')).toBe('yes');
-    expect(new Set(cy.edges().map((edge) => edge.style('text-margin-y'))).size).toBe(3);
+    expect(new Set(cy.edges().map((edge) => edge.style('text-margin-y'))).size).toBe(1);
   } finally { cy.destroy(); }
 });
 
@@ -244,10 +244,10 @@ test('ordered relationship rows preserve full evidence and visible leaf-edge lab
   const bound = graphElements(input,positions,listRoutes);
   expect(bound.nodes[0].data.label).toBe('Compact row');
   expect(bound.nodes[0].data.evidence_properties.name).toBe('gene');
-  expect(bound.edgeStyles.get('enrichment')['target-label']).toBe('data(label)');
+  expect(bound.edgeStyles.get('enrichment')['target-label']).toBe('');
   expect(bound.edgeStyles.get('enrichment')['text-events']).toBe('yes');
   const inverted = graphElements(input,positions,listRoutes,{edgeIsInverted:{enrichment:true}});
-  expect(inverted.edgeStyles.get('enrichment')['source-label']).toBe('data(label)');
+  expect(inverted.edgeStyles.get('enrichment')['source-label']).toBe('');
 });
 
 test('lists retain centered native fit and native wheel zoom', () => {
@@ -316,12 +316,12 @@ test('geometry and routes are committed together and later data-only updates pre
   expect(result.nodes[0].data.label).toBe('beta cell');
  });
 
-test('native quadratic joins preserve the planned label anchor in either direction', () => {
+test('native quadratic joins ignore legacy label offsets in either direction', () => {
   const native = { ...routes.detection, route_type: 'unbundled-bezier', control_points: [[25, 10], [65, 20]], label_anchor: [50, 25] };
   const a = { x: 0, y: 0 }, b = { x: 100, y: 0 };
   expect(routeStyle(native, a, b)).toMatchObject({
     'curve-style': 'unbundled-bezier', 'control-point-weights': [0.25, 0.65],
-    'control-point-distances': [10, 20], 'text-margin-x': 5, 'text-margin-y': 10,
+    'control-point-distances': [10, 20], 'text-margin-x': 0, 'text-margin-y': 0,
   });
   expect(routeStyle(native, a, b, true)['control-point-distances']).toEqual([-20, -10]);
 });
@@ -329,13 +329,13 @@ test('native quadratic joins preserve the planned label anchor in either directi
 test('CCC layouts reserve the label width along the edge before viewport fitting', () => {
   const result = {
     nodes: ['TIMP3', 'KDR'].map(id => ({'~id': id})),
-    edges: [{'~id': 'ccc', '~type': 'LIGAND_RECEPTOR', '~start': 'TIMP3', '~end': 'KDR'}],
+    edges: [{'~id': 'ccc', '~type': 'CELL_CELL_COMMUNICATION', '~start': 'TIMP3', '~end': 'KDR'}],
   };
   const positions = {TIMP3: {x: 0, y: 20, width: 28, height: 16}, KDR: {x: 40, y: 20, width: 22, height: 16}};
   const {nodes, edges, edgeStyles} = graphElements(result, positions, {}, {spreadCompact:true});
   const freeSpan = nodes[1].position.x - nodes[0].position.x - (28 + 22) / 2;
   expect(freeSpan).toBeGreaterThanOrEqual(21);
-  expect(edges[0].data.label).toBe('CCC');
+  expect(edges[0].data.label).toBe('Cell–cell communication');
   expect(edgeStyles.get('ccc')).toMatchObject({'text-events': 'yes'});
   expect(edgeStyles.get('ccc')).not.toHaveProperty('text-margin-y');
 });
@@ -344,7 +344,7 @@ test('mixed expression and CCC reuse the exact Cell and reserve one region per o
   const ids = ['TIMP3', 'KDR', 'CL_0000115', 'CL_0000169', 'other'];
   const nodes = ids.map(id => ({'~id': id}));
   const expression = ['GENE_DETECTED_IN', 'GENE_ENRICHED_IN', 'MARKER_GENE_OF'].map((type, index) => ({
-    '~id': type, '~type': type, '~start': 'KDR', '~end': index === 2 ? 'CL_0000169' : 'CL_0000115',
+    '~id': type, '~type': type, '~start': 'KDR', '~end': 'CL_0000115',
   }));
   const ccc = {'~id': 'ccc', '~type': 'LIGAND_RECEPTOR', '~start': 'TIMP3', '~end': 'KDR', ccc_context: {
     sender_cell_id: 'CL_0002410_active', sender_cell_name: 'Active stellate cell',
@@ -353,7 +353,7 @@ test('mixed expression and CCC reuse the exact Cell and reserve one region per o
   expect(cccCellLayout({nodes, edges: expression})).toBeNull();
   const graph = {nodes, edges: [ccc, ...expression]};
   const {xy, layout} = cccCellLayout(graph, {other: {x: 14, y: -70}});
-  expect(layout.cell_regions.map(region => region.id)).toEqual(['CL_0002410_active', 'CL_0000115', 'CL_0000169']);
+  expect(layout.cell_regions.map(region => region.id)).toEqual(['CL_0002410_active', 'CL_0000115']);
   const receiver = layout.cell_regions[1];
   expect(receiver.label).toBe('');
   expect(xy.KDR.x).toBe(receiver.x - receiver.width / 2);
@@ -371,7 +371,7 @@ test('mixed expression and CCC reuse the exact Cell and reserve one region per o
   const ambiguous = cccCellLayout({nodes, edges: [ccc, {...ccc, '~id': 'conflict', ccc_context: {
     ...ccc.ccc_context, receiver_cell_id: 'CL_0000169', receiver_cell_name: 'Another cell',
   }}, ...expression]});
-  expect(ambiguous.xy.KDR.y).toBeGreaterThan(ambiguous.xy.CL_0000115.y);
+  expect(ambiguous).toBeNull();
 });
 
 test('cell dimensions respond to internal content and surface occupancy', () => {
@@ -384,4 +384,55 @@ test('cell dimensions respond to internal content and surface occupancy', () => 
   expect(region([edge,{'~type':'GENE_DETECTED_IN','~start':'L1','~end':'CL_101'}]).width).toBeGreaterThan(empty.width);
   expect(region([edge,{...edge,'~start':'L2'}]).height).toBeGreaterThan(empty.height);
   expect(region([{...edge,ccc_context:{...edge.ccc_context,source:'A'}}]).width).toBe(empty.width);
+});
+
+
+test('current CCC type enables cell mode only with recorded contexts', () => {
+  const nodes = ['L', 'R'].map(id => ({'~id': id}));
+  const edge = {'~id':'e','~type':'CELL_CELL_COMMUNICATION','~start':'L','~end':'R'};
+  expect(cccCellLayout({nodes,edges:[edge]})).toBeNull();
+  const contextual = {...edge, ccc_contexts:[{sender_cell_id:'CL_1',source:'Beta',receiver_cell_id:'CL_2',target:'Immune'}]};
+  expect(cccCellLayout({nodes,edges:[contextual]}).layout.mode).toBe('cell_type_mode');
+  expect(cccCellLayout({nodes,edges:[{...contextual,'~type':'PHYSICAL_INTERACTION'}]})).toBeNull();
+});
+
+
+test('unrestricted CCC queries keep normal graph mode despite cell context records', () => {
+ const graph={ccc_cell_type_scope:false,nodes:[{'~id':'L'},{'~id':'R'}],edges:[{'~id':'e','~type':'CELL_CELL_COMMUNICATION','~start':'L','~end':'R',ccc_context:{sender_cell_id:'CL_1',source:'A',receiver_cell_id:'CL_2',target:'B'}}]};
+ expect(cccCellLayout(graph)).toBeNull();
+ expect(cccCellLayout({...graph,ccc_cell_type_scope:true}).layout.mode).toBe('cell_type_mode');
+});
+
+
+test('missing or conflicting CCC contexts disable all cell regions', () => {
+ const nodes=['L','R','R2'].map(id=>({'~id':id}));
+ const edge={'~id':'e','~type':'CELL_CELL_COMMUNICATION','~start':'L','~end':'R',ccc_context:{sender_cell_id:'CL_1',source:'Beta',receiver_cell_id:'CL_2',target:'Immune'}};
+ expect(cccCellLayout({nodes,edges:[edge,{...edge,'~id':'other','~end':'R2',ccc_context:null}]})).toBeNull();
+ expect(cccCellLayout({nodes,edges:[edge,{...edge,'~id':'other','~end':'R2',ccc_context:{...edge.ccc_context,receiver_cell_id:'CL_3',target:'Alpha'}}]})).toBeNull();
+});
+
+
+test('release pathway and ontology labels use the existing yellow schema styles without changing evidence identities', () => {
+  const graphInfocard = require('./schema/graph_viewer_schema.json');
+  const cases = [
+    [['Pathway', 'Reactome_pathway'], 'Pathway', 'reactome'],
+    [['Ontology', 'KEGG_pathway', 'Pathway'], 'KEGG_pathway', 'kegg'],
+    [['Ontology', 'GO_term'], 'GO_term', 'gene_ontology'],
+    [['Ontology'], 'Ontology', 'ontology'],
+    [['Pathway'], 'Pathway', 'ontology'],
+    [['reactome'], 'reactome', 'reactome'],
+    [['Coding_element', 'Gene', 'protein_coding'], 'Gene', 'gene'],
+    [['anatomical_structure', 'Cell'], 'Cell', 'anatomical_structure'],
+  ];
+  for (const [labels, display_type, expected] of cases) {
+    const ref = {kind:'node', type_id:display_type, id:'record'};
+    const input = {nodes:[{'~id':'record','~labels':labels,display_type,ref,'~properties':{name:'record'}}],edges:[]};
+    const before = JSON.stringify(input);
+    const {data} = graphElements(input, {}, {}, {graphInfocard}).nodes[0];
+    expect(data.type).toBe(expected);
+    expect(data.raw_labels).toEqual(labels);
+    expect(data.viewer_ref).toEqual(ref);
+    expect(JSON.stringify(input)).toBe(before);
+    if (['reactome','kegg','ontology','gene_ontology'].includes(expected)) expect(graphInfocard.nodes[data.type].node_color).toBe('#FFDE7D');
+  }
 });

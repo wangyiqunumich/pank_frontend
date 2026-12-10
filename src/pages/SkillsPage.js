@@ -3,7 +3,6 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import ExtensionOutlinedIcon from '@mui/icons-material/ExtensionOutlined';
-import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import {
   Box,
   Button,
@@ -219,18 +218,7 @@ export default function SkillsPage() {
               actionHoverBg="#F3ECFA"
             />
 
-            <SkillCard
-              icon={<MenuBookOutlinedIcon sx={{ fontSize: 44 }} />}
-              title="HIRN Literature QA Tool"
-              description="Ask plain-language questions about HIRN literature and receive direct, evidence-grounded answers with PubMed references."
-              actionLabel="Launch"
-              onAction={() => navigate('/hirn-literature')}
-              accent="#B45309"
-              iconBg="#FFF3D6"
-              iconShadow="0 8px 18px rgba(180, 83, 9, 0.24)"
-              cardBg="#FFFBF2"
-              actionHoverBg="#FFF3D6"
-            />
+
           </Box>
 
           <Box sx={{ mt: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2 }}>

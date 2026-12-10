@@ -2,6 +2,7 @@ import { placeCurveLabels } from './curveLabels';
 import { displayWords } from './recordedPresentation';
 import { samplePresentation } from './samplePresentation';
 import panelPresentation from '../schema/graph_viewer_panel_schema.json';
+import nodeStyleAliases from '../schema/graph_viewer_style_aliases.json';
 const point = (value) => Array.isArray(value) ? { x: value[0], y: value[1] } : value;
 const finitePoint = (value) => { const p = point(value); return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? p : null; };
 
@@ -198,32 +199,11 @@ export function routeStyle(route, source, target, inverted = false) {
     style['source-endpoint'] = 'outside-to-node';
     style['target-endpoint'] = 'outside-to-node';
   }
-  // Cytoscape centres edge text at the middle quadratic (odd count) or
-  // middle join (even count). Retain the layout's separate label anchor.
-  const anchor = finitePoint(route.label_anchor);
-  if (nativeCurve && anchor && sourcePort && targetPort && points.length && !route.list_leaf_endpoint) {
-    const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-    const i = Math.floor(points.length / 2);
-    let centre;
-    if (points.length % 2) {
-      const cp = points[i];
-      const left = i ? mid(points[i - 1], cp) : sourcePort;
-      const right = i + 1 < points.length ? mid(cp, points[i + 1]) : targetPort;
-      centre = mid(mid(left, cp), mid(cp, right));
-    } else {
-      centre = mid(points[i - 1], points[i]);
-    }
-    style['text-margin-x'] = anchor.x - centre.x;
-    style['text-margin-y'] = anchor.y - centre.y;
-  }
-  if (route.list_leaf_endpoint) {
-    let endpoint = route.list_leaf_endpoint;
-    if (inverted) endpoint = endpoint === 'source' ? 'target' : 'source';
-    style.label = '';
-    style[endpoint + '-label'] = 'data(label)';
-    style[endpoint + '-text-offset'] = 30;
-    style[endpoint + '-text-rotation'] = 'none';
-  }
+  // The live curve owns the label center; ignore old planned/end-point anchors.
+  style['text-margin-x'] = 0;
+  style['text-margin-y'] = 0;
+  style['source-label'] = '';
+  style['target-label'] = '';
   return style;
 }
 
@@ -237,8 +217,13 @@ export function graphElements(result, positions = {}, routes = {}, options = {})
     const labels = node['~labels'] || [];
     // Backend profile names (e.g. Gene/Cell) are evidence identities, not
     // necessarily registered frontend style keys. Keep typed refs unchanged.
-    const displayType = graphInfocard.nodes?.[node.display_type] ? node.display_type : null;
-    const type = review ? 'cell_type' : (labels.includes('provenance') ? 'provenance' : displayType) || labels.find((label) => graphInfocard.nodes?.[label]?.info_panel) || 'coding_elements';
+    const styles = graphInfocard.nodes || {};
+    const styleKey = value => Object.keys(styles).find(key => key.toLowerCase() === String(value || '').toLowerCase());
+    const displayType = styleKey(node.display_type);
+    // Specific release types precede their broad parent; raw labels and refs remain evidence identities.
+    const aliasedType = Object.entries(nodeStyleAliases).find(([label, style]) =>
+      [node.display_type, ...labels].some(value => String(value || '').toLowerCase() === label.toLowerCase()) && styles[style])?.[1];
+    const type = review ? 'cell_type' : (labels.includes('provenance') ? 'provenance' : displayType) || aliasedType || labels.map(styleKey).find(Boolean) || 'coding_elements';
     const position = finitePoint(positions[node['~id']]) || { x: index * 36, y: 0 };
     const sample = review ? {} : samplePresentation(node, result);
     const label = node.list_label || (labels.includes('provenance') ? 'Metadata definition' : sample.sample_display_label || raw.name || node.display_label || raw.id || node['~id']);
@@ -258,24 +243,6 @@ export function graphElements(result, positions = {}, routes = {}, options = {})
       source_name: byId[start].data.label, target_name: byId[end].data.label, type: displayType, raw_type: edge['~type'], ccc_context: edge.ccc_context,
       label: label.replace(/_/g, ' ').trim(),
       evidence_properties: { ...(edge[propertyKey] || {}) } } };
-  });
-  // Parallel relationships share a midpoint. Separate their label baselines
-  // deterministically so each remains a distinct hover target, without moving
-  // nodes, routes or endpoint attachments.
-  const parallel = new Map();
-  edges.forEach((edge) => {
-    const key = JSON.stringify([edge.data.source, edge.data.target].sort());
-    if (!parallel.has(key)) parallel.set(key, []);
-    parallel.get(key).push(edge);
-  });
-  parallel.forEach((group) => {
-    if (group.length < 2) return;
-    group.sort((a, b) => String(a.data.id).localeCompare(String(b.data.id)));
-    group.forEach((edge, index) => {
-      const style = edgeStyles.get(edge.data.id);
-      if (style['text-margin-y'] !== undefined) return;
-      style['text-margin-y'] = (index - (group.length - 1) / 2) * 8;
-    });
   });
   // Regions are canvas backgrounds. Keep them outside the semantic result graph.
   for (const region of cellRegions || []) {

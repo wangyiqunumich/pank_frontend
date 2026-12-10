@@ -18,7 +18,7 @@ test('coloc flag leaves existing tools intact and hides unactivated explorer', (
   expect(screen.getByText('QTL Explorer Tool')).toBeTruthy();
   expect(screen.getByText('GWAS Explorer Tool')).toBeTruthy();
   expect(screen.getByText('Pancreatic Islet Functional Data Tool')).toBeTruthy();
-  expect(screen.getByText('HIRN Literature QA Tool')).toBeTruthy();
+  expect(screen.queryByText('HIRN Literature QA Tool')).toBeNull();
 });
 
 test('activated coloc card launches its dedicated catalog route', () => {

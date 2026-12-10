@@ -25,5 +25,10 @@ export async function buildLogRenderer() {
     'r=this.props.axisScale.atacTicks||this.props.axisScale.domain();r.includes');
   replaceOnce('h.toFixed(2),u="number"!==typeof a',
     '(r.options.atacLogAxis?"Raw signal (bin mean): "+Number(h.toPrecision(6)):h.toFixed(2)),u="number"!==typeof a');
+  // qBED's default range places zero-valued points on the clipping boundary.
+  // Reserve a marker-sized margin only for genetics tracks, keeping the same
+  // value domain and shared axis/tooltip mapping (including exact PIP 0 and 1).
+  replaceOnce('valueToY:u().domain([a,s]).range([5,r]).clamp(!0)',
+    'valueToY:u().domain([a,s]).range(t.geneticsMarkerPadding?[t.markerSize+3,r-t.markerSize-3]:[5,r]).clamp(!0)');
   return code;
 }
