@@ -1,3 +1,4 @@
+import rehypeZeroPValues from './pValueDisplay';
 // Shared answer renderer for the main agent, saved legacy answers, and tools.
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
@@ -216,7 +217,7 @@ export default function AnswerMarkdown({ answer = '', references = [], reference
         if (node === null || node === undefined || typeof node === 'boolean') return '';
         if (typeof node === 'string' || typeof node === 'number') return String(node);
         if (Array.isArray(node)) return node.map(extractTextFromNode).join('');
-        if (React.isValidElement(node)) return extractTextFromNode(node.props?.children);
+        if (React.isValidElement(node)) return node.props?.['data-raw-p-value'] ?? extractTextFromNode(node.props?.children);
         return '';
     };
 
@@ -689,7 +690,7 @@ export default function AnswerMarkdown({ answer = '', references = [], reference
             <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 skipHtml={!legacyHtmlPlugin}
-                rehypePlugins={legacyHtmlPlugin ? [legacyHtmlPlugin] : []}
+                rehypePlugins={legacyHtmlPlugin ? [legacyHtmlPlugin, rehypeZeroPValues] : [rehypeZeroPValues]}
                 components={{
                     p: ({ children }) => <Typography component="p" sx={{ fontSize: bodyFontSize, fontWeight: 400, color: '#475569' }}>{renderChildrenWithPmids(children, 'p', false, mainReferenceAnchorByPmid)}</Typography>,
                     li: ({ children }) => <Typography component="li" sx={{ fontSize: bodyFontSize, fontWeight: 400, color: '#475569' }}>{renderChildrenWithPmids(children, 'li', false, mainReferenceAnchorByPmid)}</Typography>,

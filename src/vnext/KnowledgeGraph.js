@@ -1,4 +1,5 @@
 "use client";
+import {zeroPValue, ZERO_P_DISPLAY} from './pValueDisplay';
 
 import {presentationText} from './evidence/presentationText';
 
@@ -93,6 +94,7 @@ const formatScientificNotation = (rawValue, significanceNumber = 3) => {
 export const formatEvidenceValue = (value) => typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value);
 
 const InfocardData = ({ value, config, dataKey }) => {
+  if (zeroPValue(value,dataKey)) return <span title={String(value)}>{ZERO_P_DISPLAY}</span>;
   // config can be either just a type or the form "type(setting)""
   const setting = config?.match(/\(([^)]+)\)/)?.[1];
   const type = setting ? config.split('(')[0] : config;

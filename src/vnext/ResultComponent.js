@@ -1,3 +1,4 @@
+import rehypeZeroPValues from './pValueDisplay';
 import {DEV_MODULES} from './hosting';
 import {setGuideActiveModule} from './moduleGuide/bridge';
 // QuestionAnswerPage.jsx
@@ -804,6 +805,7 @@ export function PlanConfirmationPage({ data, contentAnchorPrefix }) {
                                         >
                                             <ReactMarkdown
                                                 remarkPlugins={[remarkGfm]}
+                                                rehypePlugins={[rehypeZeroPValues]}
                                                 skipHtml
                                                 components={{
                                                     p: ({ children }) => <Typography component="p" sx={{ fontSize: 16, fontWeight: 400, color: '#475569' }}>{children}</Typography>,

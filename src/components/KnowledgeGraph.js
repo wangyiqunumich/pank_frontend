@@ -1,4 +1,5 @@
 "use client";
+import {zeroPValue, ZERO_P_DISPLAY} from '../vnext/pValueDisplay';
 
 import './styles.css';
 
@@ -105,6 +106,7 @@ const LegendItem = ({ label, color, sx }) => (
 );
 
 const InfocardData = ({ value, config, dataKey }) => {
+  if (zeroPValue(value,dataKey)) return <span title={String(value)}>{ZERO_P_DISPLAY}</span>;
   // config can be either just a type or the form "type(setting)""
   const setting = config?.match(/\(([^)]+)\)/)?.[1];
   const type = setting ? config.split('(')[0] : config;

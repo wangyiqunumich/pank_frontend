@@ -1,3 +1,4 @@
+import {zeroPValue, ZERO_P_DISPLAY} from '../pValueDisplay';
 import {formatNumericProse} from './numericProse';
 import defaultPolicy from '../../schema/graph_viewer_panel_schema.json';
 import defaultLayout from '../../schema/card_layout_schema.json';
@@ -27,8 +28,8 @@ export function compactSections(card, suppliedSections=null, policy=defaultPolic
     for(const field of section.fields) {
       if(summary?.spec.replaces.includes(field.key)) continue;
       const label=fieldLabel(field,card.field_specs);
-      const text=field.kind==='quantity' && typeof field.value==='number' && !Number.isInteger(field.value)
-        ? formatCardNumber(field.value,layout) : valueText(formatNumericProse(field.value,field.key,policy));
+      const text=zeroPValue(field.value,field.key) ? ZERO_P_DISPLAY : field.kind==='quantity' && typeof field.value==='number' && !Number.isInteger(field.value)
+        ? (zeroPValue(field.value,field.key) ? ZERO_P_DISPLAY : formatCardNumber(field.value,layout)) : valueText(formatNumericProse(field.value,field.key,policy));
       const lines=Math.max(1,Math.ceil(label.length/b.label_characters_per_line),Math.ceil(String(text).length/b.value_characters_per_line));
       const cost=Math.max(b.row_min_px,lines*b.line_height_px)+(fields.length ? 0:b.section_height_px);
       // Explicit schema fields remain complete in the scrollable compact body.

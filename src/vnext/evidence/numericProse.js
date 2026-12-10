@@ -1,7 +1,9 @@
+import {formatZeroPProse} from '../pValueDisplay';
 import {formatCardNumber} from './CardValue';
 
 // Display only; the original annotation remains the tooltip/export value.
 export function formatNumericProse(value, field, policy) {
+  value=formatZeroPProse(value);
   const rule=policy.numeric_prose;
   if(typeof value !== 'string' || !rule?.fields?.includes(field))return value;
   if(/^[\[{]/.test(value.trim()))return value; // Parse structured annotations first.

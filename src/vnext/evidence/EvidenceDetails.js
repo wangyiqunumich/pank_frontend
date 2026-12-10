@@ -1,3 +1,4 @@
+import {zeroPValue, ZERO_P_DISPLAY} from '../pValueDisplay';
 import {formatNumericProse} from './numericProse';
 import {rowTooltip} from './rowTooltip';
 import {PublicId,publicIdHref} from './PublicId';
@@ -65,7 +66,7 @@ function Datum({value, format, field = '', spec, layout = 'auto', quantity = fal
   if((Array.isArray(raw)?raw:[raw]).some(v=>publicIdHref(v,field,panelPolicy)))return <PublicId value={raw} field={field}>{value}</PublicId>;
   const empty = value === undefined || value === null || value === '';
   if (typeof value === 'string' && /^https:\/\//.test(value)) return <a href={value} target="_blank" rel="noreferrer">Source ↗</a>;
-  return <span className={empty ? 'xe-empty' : undefined}><CardValue value={value} layout={layout} format={item => quantity ? (item !== null && item !== '' && typeof item !== 'boolean' && Number.isInteger(Number(item)) ? Number(item).toLocaleString('en-US') : formatCardNumber(item,panelPolicy.layout)) : valueText(formatNumericProse(item,field,panelPolicy),format)} /></span>;
+  return <span className={empty ? 'xe-empty' : undefined}><CardValue value={value} layout={layout} format={item => zeroPValue(item,field) ? ZERO_P_DISPLAY : quantity ? (item !== null && item !== '' && typeof item !== 'boolean' && Number.isInteger(Number(item)) ? Number(item).toLocaleString('en-US') : formatCardNumber(item,panelPolicy.layout)) : valueText(formatNumericProse(item,field,panelPolicy),format)} /></span>;
 }
 
 function RecordFields({ fields, specs = {} }) {

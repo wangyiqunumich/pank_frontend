@@ -148,3 +148,20 @@ test('numbered citations and PubMed links use the same run-scoped reference', ()
     expect(links.every(link => link.getAttribute('href') === '#runA-reference-1')).toBe(true);
     expect(screen.queryByText('PMID 12345678')).toBeNull();
 });
+
+test('zero p values render as bounds in prose and tables without changing raw CSV or other zeros', async () => {
+  const answer='Adjusted **P = 0.0**; P = 1.1e-5; log2FC = 0.0.\n\n| Gene | Adjusted P-value | log2FC |\n| --- | --- | --- |\n| SKAP2 | **0.0** | 0.0 |\n| Control | 0.2 | 0 |';
+  const {container}=render(<AnswerMarkdown answer={answer} />);
+  expect(container.textContent).toContain('<0.01');
+  expect(container.querySelector('tbody tr').textContent).toContain('SKAP2<0.010.0');
+  expect(container.textContent).toContain('P = 1.1e-5');
+  expect(container.textContent).toContain('log2FC = 0.0');
+  jest.spyOn(HTMLAnchorElement.prototype,'click').mockImplementation(()=>{});
+  fireEvent.click(screen.getByRole('button',{name:'Download CSV'}));
+  expect(await readBlob(window.URL.createObjectURL.mock.calls[0][0])).toContain('SKAP2,0.0,0.0');
+});
+
+test('legacy HTML p-value columns use the same bound and preserve ordinary zero values', () => {
+ const {container}=render(<AnswerMarkdown legacyHtmlPlugin={rehypeRaw} answer={'<table><thead><tr><th>P value</th><th>Count</th></tr></thead><tbody><tr><td>0.0</td><td>0</td></tr></tbody></table>'}/>);
+ expect(container.querySelector('tbody').textContent).toBe('<0.010');
+});

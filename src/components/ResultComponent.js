@@ -1,3 +1,4 @@
+import rehypeZeroPValues from '../vnext/pValueDisplay';
 // QuestionAnswerPage.jsx
 // Requires: @mui/material @mui/icons-material @emotion/react @emotion/styled @fontsource/open-sans
 import * as React from 'react';
@@ -763,7 +764,7 @@ export function PlanConfirmationPage({ data, contentAnchorPrefix }) {
                                         >
                                             <ReactMarkdown
                                                 remarkPlugins={[remarkGfm]}
-                                                rehypePlugins={[rehypeRaw]}
+                                                rehypePlugins={[rehypeRaw, rehypeZeroPValues]}
                                                 components={{
                                                     p: ({ children }) => <Typography component="p" sx={{ fontSize: 16, fontWeight: 400, color: '#475569' }}>{children}</Typography>,
                                                     li: ({ children }) => <Typography component="li" sx={{ fontSize: 16, fontWeight: 400, color: '#475569' }}>{children}</Typography>,

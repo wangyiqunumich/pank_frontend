@@ -1,3 +1,4 @@
+import {zeroPValue, ZERO_P_DISPLAY} from './pValueDisplay';
 import {formatCardNumber} from './evidence/CardValue';
 import {presentationText} from './evidence/presentationText';
 import panelPolicy from '../schema/graph_viewer_panel_schema.json';
@@ -48,6 +49,7 @@ export function fieldText(key, value) {
   return presentationText(panelPolicy.text_presentation?.normalized_data_fields?.includes(key) ? value : rawFieldText(key,value),panelPolicy,key);
 }
 function rawFieldText(key, value) {
+  if (zeroPValue(value,key)) return ZERO_P_DISPLAY;
   if(panelPolicy.preserved_source_ids.includes(key))return recordedText(value);
   if (key === 'go_evidence_code') {
     const expand = code => GO_CODES[code] ? `${code} — ${GO_CODES[code]}` : recordedText(code);
