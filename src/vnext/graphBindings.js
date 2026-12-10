@@ -195,7 +195,7 @@ export function routeStyle(route, source, target, inverted = false) {
   const offset = (value) => Math.round(value * 1e6) / 1e6;
   if (sourcePort) style['source-endpoint'] = `${offset(sourcePort.x - start.x)}px ${offset(sourcePort.y - start.y)}px`;
   if (targetPort) style['target-endpoint'] = `${offset(targetPort.x - end.x)}px ${offset(targetPort.y - end.y)}px`;
-  if (nativeCurve) {
+  if (nativeCurve || route.list_label_anchor) {
     style['source-endpoint'] = 'outside-to-node';
     style['target-endpoint'] = 'outside-to-node';
   }
