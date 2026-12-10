@@ -165,3 +165,9 @@ test('legacy HTML p-value columns use the same bound and preserve ordinary zero 
  const {container}=render(<AnswerMarkdown legacyHtmlPlugin={rehypeRaw} answer={'<table><thead><tr><th>P value</th><th>Count</th></tr></thead><tbody><tr><td>0.0</td><td>0</td></tr></tbody></table>'}/>);
  expect(container.querySelector('tbody').textContent).toBe('<0.010');
 });
+
+ test('zero P prose with sentence punctuation is normalized', () => {
+ const {container}=render(<AnswerMarkdown answer={'Adjusted P = 0.0. Also padj: 0.0000. P = 0.01 stays nonzero.'}/>);
+ expect(container.textContent.match(/<0.01/g)).toHaveLength(2);
+ expect(container.textContent).toContain('P = 0.01');
+ });

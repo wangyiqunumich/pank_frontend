@@ -29,7 +29,7 @@ function replaceRanges(node, ranges) {
 }
 function prose(node) {
   const text=plain(node), ranges=[];
-  const pattern=/\b((?:(?:adjusted|adj\.?|nominal|raw|unadjusted|BH-adjusted)\s+)?p(?:[ _-]?value)?|p[ _]?adj|FDR)\s*(=|:|is|of)\s*(0(?:\.0+)?(?:[eE][+-]?\d+)?)(?![\d.eE%])/gi;
+  const pattern=/\b((?:(?:adjusted|adj\.?|nominal|raw|unadjusted|BH-adjusted)\s+)?p(?:[ _-]?value)?|p[ _]?adj|FDR)\s*(=|:|is|of)\s*(0(?:\.0+)?(?:[eE][+-]?\d+)?)(?![\deE%]|\.\d)/gi;
   for(const m of text.matchAll(pattern)) {
     const start=m.index+m[0].lastIndexOf(m[3]);
     ranges.push({start,end:start+m[3].length,value:ZERO_P_DISPLAY});
