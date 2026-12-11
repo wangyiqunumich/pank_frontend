@@ -4,48 +4,13 @@ import React, { useState } from 'react';
 
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 
-export const pkbMenu = {
-    highlightItems: [
-        { label: 'PanKgraph', path: 'https://pankgraph.org/' },
-        { label: 'Data Library', path: 'https://data.pankbase.org' },
-        { label: 'Integrated Cell Browser', path: 'https://pankbase.org:8000/single-cell.html' }
-    ],
-    menuItems: [
-        {
-            label: 'Data', path: '',
-            subMenuItems: [
-                { label: 'Data Browser', path: 'https://pankbase.org:8000/data-browser.html' },
-                { label: 'Donor Metadata', path: 'http://tools.cmdga.org:3838/metadata_analysis_assays/' },
-                { label: 'APIs', path: 'https://pankbase.org:8000/apis.html' }
-            ]
-        }, {
-            label: 'Resources', path: '',
-            subMenuItems: [
-                { label: 'Integrated Cell Browser', path: 'https://pankbase.org:8000/single-cell.html' },
-                { label: 'Analytical Library', path: 'https://pankbase.org:8000/analytical-library.html' },
-                { label: 'Publications', path: 'https://pankbase.org:8000/publications.html' }
-            ]
-        }, {
-            label: 'About', path: '',
-            subMenuItems: [
-                { label: 'Project', path: 'https://pankbase.org:8000/projects.html' },
-                { label: 'People', path: 'https://pankbase.org:8000/people.html' },
-                { label: 'Policies', path: 'https://pankbase.org:8000/policies.html' },
-                { label: 'Programs', path: 'https://pankbase.org:8000/programs.html' },
-                { label: 'Collaborate', path: 'https://pankbase.org:8000/collaborate.html' }
-            ]
-        }, {
-            label: 'Help', path: '',
-            subMenuItems: [
-                { label: 'Contact', path: 'https://pankbase.org:8000/contact.html' },
-                { label: 'Metadata | Data Standards', path: 'https://pankbase.org:8000/metadata-data-standards.html' },
-                { label: 'Tools | Pipelines', path: 'https://pankbase.org:8000/tools-pipelines.html' },
-                { label: 'Tutorials', path: 'https://pankbase.org:8000/tutorials.html' },
-                { label: 'News', path: 'https://pankbase.org:8000/news.html' }
-            ]
-        }
-    ],
-}
+import { dataLibraryLink, integratedCellBrowserLink, menuSections, pankbaseBase } from '../NavBar/pankbaseLinks';
+
+const highlightItems = [
+    { label: 'PanKgraph', href: 'https://pankgraph.org/' },
+    { label: 'Data Library', href: dataLibraryLink },
+    { label: 'Integrated Cell Browser', href: integratedCellBrowserLink },
+];
 
 function PkbFooter() {
     const [openSections, setOpenSections] = useState({});
@@ -58,21 +23,21 @@ function PkbFooter() {
         <div className="pkb-footer" style={{ minHeight: 'fit-content', height: 'auto', position: 'relative' }}>
             <div className="menu">
                 <div className="main-menu-items">
-                    {pkbMenu.highlightItems.map((item) => (
-                        <div className="menu-item-wrapper" key={item.path}>
-                            <a className="menu-item menu-item-main" href={item.path} style={{ fontWeight: 600 }}>
+                    {highlightItems.map((item) => (
+                        <div className="menu-item-wrapper" key={item.href}>
+                            <a className="menu-item menu-item-main" href={item.href} style={{ fontWeight: 600 }}>
                                 {item.label}
                             </a>
                         </div>
                     ))}
                 </div>
-                {pkbMenu.menuItems.map((item) => (
+                {menuSections.map((item) => (
                     <div
                         className={`menu-item-wrapper${openSections[item.label] ? ' active' : ''}`}
-                        key={item.path || item.label}
+                        key={item.href || item.label}
                     >
-                        {item.path ? (
-                            <a className="menu-item" href={item.path} style={{ fontWeight: 600 }}>
+                        {item.href ? (
+                            <a className="menu-item" href={item.href} style={{ fontWeight: 600 }}>
                                 {item.label}
                             </a>
                         ) : (
@@ -95,8 +60,8 @@ function PkbFooter() {
                                     {item.subMenuItems.map((subItem) => (
                                         <a
                                             className="submenu-item"
-                                            href={subItem.path || null}
-                                            key={subItem.path || subItem.label}
+                                            href={subItem.href || null}
+                                            key={subItem.href || subItem.label}
                                         >
                                             {subItem.label}
                                         </a>
@@ -109,7 +74,7 @@ function PkbFooter() {
             </div>
             <div className="info-rows">
                 <div className="logo info-logo-1">
-                    <a href="/old-landing">
+                    <a href={pankbaseBase}>
                         <img
                             className="footer-logo-img"
                             src="https://hugeampkpncms.org/sites/default/files/users/user32/pankbase/PanKbase_logo-black.svg"
