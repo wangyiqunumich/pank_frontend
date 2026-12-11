@@ -32,6 +32,8 @@ import landingPageLogo from '../image/landing image cropped.png';
 import { queryQueryResult } from '../redux/queryResultSlice';
 import landingPageSchema from '../schema/landing_page_schema.json';
 import { nodeAutoWidth } from './style.js';
+import fitPreviewGraph from './fitPreviewGraph';
+import { uiPath } from '../vnext/hosting';
 import { AlertMessage } from './SupportingMaterial';
 
 const nodeColors = {
@@ -167,16 +169,16 @@ const MatchGraphViewer = ({ visualPattern, selectedQuestion }) => {
       layout: {
         name: 'preset',  // 使用preset布局以保持固定位置
       },
-      zoom: 1,
-      minZoom: 1,
       maxZoom: 1,
       userZoomingEnabled: false,
       userPanningEnabled: false,
     });
 
     cyRef.current = cy;
+    const stopFitting = fitPreviewGraph(cy);
 
     return () => {
+      stopFitting();
       if (cyRef.current) {
         cyRef.current.destroy();
       }
@@ -188,7 +190,7 @@ const MatchGraphViewer = ({ visualPattern, selectedQuestion }) => {
       ref={containerRef}
       style={{
         width: "100%",
-        height: "140px",
+        height: 'clamp(92px, 23vw, 140px)',
         borderRadius: "8px",
       }}
     />
@@ -349,7 +351,7 @@ function InputComponent({ type, setValue, setInputStatus, GWAS = false, defaultL
   });
 
   return (
-    <Box sx={{ display: 'inline-flex', alignItems: 'center' }} >
+    <Box sx={{ display: 'inline-flex', alignItems: 'center', maxWidth: 'calc(100% - 16px)' }}>
       <Autocomplete
         freeSolo
         autoFocus
@@ -362,13 +364,11 @@ function InputComponent({ type, setValue, setInputStatus, GWAS = false, defaultL
         className={type}
         filterOptions={(options) => options}
         sx={{
+          width: `clamp(104px, calc(${(validatedValue || inputValue).length}ch + 56px), 320px)`,
+          maxWidth: '100%',
           '& .MuiAutocomplete-endAdornment': {
-            right: '-4px !important', // Adjust the position of the end adornment (clear button)
+            right: '3px !important',
           },
-          '& .MuiOutlinedInput-root': {
-            paddingRight: '-12px', // Ensure enough space for the clear button
-          },
-          zIndex: 9999,
           marginTop: '2px',
         }}
         onFocus={() => {
@@ -415,24 +415,19 @@ function InputComponent({ type, setValue, setInputStatus, GWAS = false, defaultL
         onChange={() => { }}
         ListboxComponent={ListboxComponent}
         PopperComponent={(props) => (
-          <Popper {...props} style={{ width: 'fit-content !important' }} />
+          <Popper {...props} style={{ width: 'max-content', maxWidth: 'calc(100vw - 24px)' }} />
         )}
         renderInput={(params) => (
           <TextField
             {...params}
             placeholder={type === 'gene' ? 'GENE' : type === 'cell' ? 'CELL' : 'SNP'}
             sx={{
-              width: 'auto !important',
               fontFamily: 'Open Sans',
               fontWeight: 600,
               fontSize: 19,
-              mx: 1,
-              '& .MuiAutocomplete-input': {
-                width: '60px !important',
-              },
               '& .MuiOutlinedInput-root': {
                 width: '100%',
-                padding: '0!important',
+                padding: '0 28px 0 10px !important',
                 '& fieldset': {
                   border: 'none',
                 },
@@ -444,7 +439,10 @@ function InputComponent({ type, setValue, setInputStatus, GWAS = false, defaultL
                 },
               },
               '& .MuiInputBase-input': {
-                padding: '2px 18px 2px 8px !important',
+                padding: '5px 0 !important',
+                '@media (max-width: 351px)': {
+                  '&:not(:focus)': { fontSize: 14 },
+                },
               },
             }}
           />
@@ -724,75 +722,53 @@ function MatchPage() {
     }}>
       <Container maxWidth={false} disableGutters sx={{
         display: 'flex',
-        flexDirection: { sm: 'column', md: 'row' }, justifyContent: 'center',
-        alignItems: 'top',
-        paddingTop: '0px',
-        paddingLeft: { sm: 0, md: '6%' },
-        paddingRight: { sm: 0, md: '6%' },
-        paddingBottom: '0px',
+        flexDirection: { xs: 'column-reverse', md: 'row' },
+        justifyContent: 'center',
+        alignItems: { xs: 'center', md: 'flex-start' },
+        gap: { xs: 3, md: 0 },
+        px: { xs: 2, sm: 3, md: '6%' },
       }}>
-
-        {/* 左侧图片 */}
         <Box sx={{
-          flex: 1,
-          position: 'relative',
-          display: 'block',
+          flex: { md: 1 },
+          minWidth: 0,
+          width: '100%',
+          display: 'flex',
+          flexDirection: { xs: 'column-reverse', md: 'column' },
+          alignItems: 'center',
           '& img': {
-            width: { sm: '100%', md: '100%' },
-            maxHeight: '425px',
+            width: '100%',
+            maxHeight: { xs: 180, sm: 240, md: 425 },
             objectFit: 'contain',
-            objectPosition: 'left',
-            marginTop: { sm: '0px', md: '50px' },
-            marginLeft: { sm: '0px', md: '0' },
-            transform: { sm: 'none', md: 'translateX(-4%)' }
+            mt: { xs: 2, md: '50px' },
+            transform: { md: 'translateX(-4%)' },
           },
         }}>
-          <Box sx={{
-            position: { sm: 'relative', md: 'absolute' },
-            top: { sm: '0', md: '0' },
-            left: 0,
-            right: 0,
-            bottom: 0,
-            margin: 'auto',
-            display: 'flex', flexDirection: 'column', justifyContent: 'top', alignItems: 'flex-start',
-          }}>
-            <img src={landingPageLogo} alt="PanKgraph" />
-            <Box sx={{
-              display: 'flex',
-              position: "relative",
-              justifyContent: 'center',
-              marginTop: '20px',
-              alignItems: 'center',
-              left: "calc(min(50%, 330px) - 23px)",
-              transform: { sm: 'none', md: 'translateX(-50%)' }
-            }}>
-              <TerminalIcon sx={{ width: '30px', color: '#C48E25' }} />
-              <Typography sx={{ marginLeft: '10px', fontSize: '20px' }}>
-                Access PanKgraph with <Link
-                  href={'/api'}
-                  sx={{ textDecoration: 'underline', color: 'black', textAlign: 'right' }}>API</Link>
-              </Typography>
-            </Box>
+          <img src={landingPageLogo} alt="PanKgraph" />
+          <Box sx={{ display: 'flex', alignItems: 'center', mt: { md: 2.5 } }}>
+            <TerminalIcon sx={{ width: '30px', color: '#C48E25' }} />
+            <Typography sx={{ ml: 1, fontSize: { xs: 15, md: 20 } }}>
+              Access PanKgraph with <Link href={uiPath('/docs/KG_API')} sx={{ color: 'inherit' }}>API</Link>
+            </Typography>
           </Box>
         </Box>
 
-        {/* 右侧内容区域 */}
         {questionData?.question && <Box sx={{
-          width: { sm: '90%', md: '40vw' },
-          marginTop: { sm: '0px', md: '20px' },
-          marginRight: 0,
-          marginLeft: { sm: '5%', md: 0 },
+          width: { xs: '100%', md: '40vw' },
+          maxWidth: { xs: 680, md: 'none' },
+          boxSizing: { xs: 'border-box', md: 'content-box' },
+          minWidth: 0,
+          mt: { md: '20px' },
           display: 'flex',
           flexDirection: 'column',
-          gap: '24px',
+          gap: { xs: 2, sm: 3 },
           backgroundColor: '#E4F0F1',
           borderRadius: '20px',
-          padding: '32px',
+          p: { xs: 2, sm: 4 },
           minHeight: '300px'
         }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
             <Typography sx={{
-              fontSize: 28,
+              fontSize: { xs: 21, sm: 28 },
               fontWeight: 700,
               textAlign: 'left',
               fontFamily: 'Open Sans',
@@ -808,11 +784,11 @@ function MatchPage() {
               sx={{
                 textDecoration: 'underline',
                 color: '#398289',
-                fontSize: 17,
+                fontSize: { xs: 14, sm: 17 },
                 fontWeight: 600,
                 fontFamily: 'Open Sans',
                 cursor: 'pointer',
-                marginRight: 2,
+                flexShrink: 0,
               }}
             >
               CANCEL
@@ -839,11 +815,13 @@ function MatchPage() {
               alignItems: 'center',
               display: 'flex',
               flexWrap: 'wrap',
-              padding: 2,
-              height: '68px',
-              width: 'calc(100% - 40px)',
-              gap: '2px',
-              paddingX: '20px'
+              boxSizing: 'border-box',
+              width: '100%',
+              minHeight: { sm: 100 },
+              p: { xs: 1.5, sm: 2 },
+              columnGap: '2px',
+              rowGap: '6px',
+              '& > .MuiTypography-root': { fontSize: { xs: 16, sm: 19 } },
             }}>
               {renderSequence()}
             </Box>
@@ -879,8 +857,9 @@ function MatchPage() {
               alignItems: 'center',
               display: 'flex',
               flexWrap: 'wrap',
-              padding: 2,
-              width: 'calc(100% - 32px)',
+              boxSizing: 'border-box',
+              p: { xs: 1, sm: 2 },
+              width: '100%',
               fontFamily: 'Open Sans',
               fontWeight: 600,
             }}>
@@ -943,7 +922,7 @@ function MatchPage() {
               textTransform: 'none', // Prevent uppercase text
               fontSize: '16px', // Adjust font size
               fontWeight: 600, // Bold text
-              height: '64px',
+              height: { xs: 48, sm: 64 },
               borderRadius: '8px', // Rounded corners
               padding: '8px 16px', // Add padding
               fontFamily: 'Open Sans',

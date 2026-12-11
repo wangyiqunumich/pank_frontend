@@ -36,6 +36,7 @@ import { ReactComponent as SnpModeLogo } from '../image/new_logos/snp.svg';
 import VectorSvg from '../image/Vector.svg';
 import { queryQueryResult } from '../redux/queryResultSlice';
 import { getDevConfig } from '../vnext/runtimeConfig';
+import useToolNavigation from '../vnext/useToolNavigation';
 import qtlContent from './qtlExplorerContent.json';
 
 function parseGeneOption(value) {
@@ -120,10 +121,13 @@ function QtlTermAutocomplete({
 
       if (version !== lookupVersion.current) return;
 
-      const results = response?.results?.[0]?.credible_sets || [];
+      // The lookup can include alternate identifiers (e.g. LRG) for the same symbol.
+      // Only offer genes that can be used to construct a QTL search.
+      const results = (response?.results?.[0]?.credible_sets || [])
+        .filter(item => item.name && parseGeneOption(`${item.name}(${item.id})`));
       const parsedResponse = results.map((item) => `${item.name}(${item.id})`);
       if (parsedResponse.length === 0) {
-        setSelfOptions([{ label: `${type} not found`, disabled: true, notFound: true }]);
+        setSelfOptions([{ label: 'No matching Ensembl gene', disabled: true, notFound: true }]);
       } else {
         setSelfOptions(parsedResponse);
       }
@@ -382,31 +386,16 @@ export default function QTLExplorerPage() {
     applyExampleFill(targetMode.id, fill);
   };
 
+  const gene = mode === 'snp' ? null : parseGeneOption(geneInput);
+  const snp = mode === 'gene' ? '' : normalizeSnp(snpInput);
+  const source = snp ? `snp@${encodeURIComponent(snp)}` : 'snp';
+  const target = gene ? `gene@${encodeURIComponent(gene.id)}&targetSymbol=${encodeURIComponent(gene.symbol)}` : 'gene';
+  const search = `?sourceTerm=${source}&relationship=QTL&targetTerm=${target}&resultLayout=new`;
+  const { start, pending, message } = useToolNavigation(search);
   const handleContinue = () => {
-    if (!canContinue) return;
-
-    const parsedGene = parseGeneOption(geneInput);
-    const snp = normalizeSnp(snpInput);
-
-    if (mode === 'gene' && parsedGene) {
-      navigate(
-        `/intermediate?sourceTerm=snp&relationship=QTL&targetTerm=gene@${encodeURIComponent(parsedGene.id)}&targetSymbol=${encodeURIComponent(parsedGene.symbol)}&resultLayout=new`
-      );
-      return;
-    }
-
-    if (mode === 'snp') {
-      navigate(
-        `/intermediate?sourceTerm=snp@${encodeURIComponent(snp)}&relationship=QTL&targetTerm=gene&resultLayout=new`
-      );
-      return;
-    }
-
-    if (mode === 'pair' && parsedGene) {
-      navigate(
-        `/intermediate?sourceTerm=snp@${encodeURIComponent(snp)}&relationship=QTL&targetTerm=gene@${encodeURIComponent(parsedGene.id)}&targetSymbol=${encodeURIComponent(parsedGene.symbol)}&resultLayout=new`
-      );
-    }
+    if (!canContinue || pending) return;
+    if (vnextEnabled) start();
+    else navigate(`/intermediate${search}`);
   };
 
   return (
@@ -746,8 +735,8 @@ export default function QTLExplorerPage() {
                 <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mt: 3, gap: 0.9 }}>
                   <Button
                     onClick={handleContinue}
-                    disabled={!canContinue}
-                    endIcon={<ArrowForwardIcon />}
+                    disabled={!canContinue || Boolean(pending)}
+                    endIcon={pending ? <CircularProgress color="inherit" size={16} /> : <ArrowForwardIcon />}
                     sx={{
                       textTransform: 'none',
                       minWidth: 0,
@@ -766,8 +755,9 @@ export default function QTLExplorerPage() {
                       },
                     }}
                   >
-                    {qtlContent.shared.continueButton}
+                    {pending || qtlContent.shared.continueButton}
                   </Button>
+                  {message && <Typography role="alert" sx={{ color: 'error.main', textAlign: 'center' }}>{message}</Typography>}
 
                   <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.7 }}>
                     <SecurityOutlinedIcon sx={{ fontSize: 16, color: '#3B7A9B' }} />

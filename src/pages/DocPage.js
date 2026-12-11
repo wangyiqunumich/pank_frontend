@@ -941,7 +941,7 @@ function DocPage() {
     };
 
     useEffect(() => {
-        if (location.pathname.match(/^\/docs\/([^/]+)?$/)) {
+        if (/^\/docs(?:\/[^/]+)?\/?$/.test(location.pathname)) {
             const newpage = location.pathname.split('/')[2] || defaultPage;
             const hash = location.hash.slice(1);
             let newfrag = hash;

@@ -30,6 +30,7 @@ import BoxSvg from '../image/Box.svg';
 import VectorSvg from '../image/Vector.svg';
 import { queryQueryResult } from '../redux/queryResultSlice';
 import { getDevConfig } from '../vnext/runtimeConfig';
+import useToolNavigation from '../vnext/useToolNavigation';
 import gwasContent from './gwasExplorerContent.json';
 
 function normalizeSnp(value) {
@@ -40,6 +41,7 @@ function GwasSnpAutocomplete({ value, onChange, defaultOptions, onValidated }) {
   const dispatch = useDispatch();
   const [options, setOptions] = useState(defaultOptions || []);
   const [loading, setLoading] = useState(false);
+  const [validationError, setValidationError] = useState('');
   const timerRef = useRef(null);
   const inputRef = useRef(value);
   const lookupVersion = useRef(0);
@@ -54,7 +56,9 @@ function GwasSnpAutocomplete({ value, onChange, defaultOptions, onValidated }) {
     lookupVersion.current += 1;
     clearTimeout(timerRef.current);
     setLoading(false);
-  }, [value]);
+    setValidationError('');
+    setOptions(defaultOptions || []);
+  }, [value, defaultOptions]);
 
   useEffect(() => () => {
     lookupVersion.current += 1;
@@ -77,14 +81,20 @@ function GwasSnpAutocomplete({ value, onChange, defaultOptions, onValidated }) {
         query: `SELECT snp FROM GWAS_DATA WHERE snp = '${snp}' LIMIT 1;`,
       })).unwrap();
       if (version !== lookupVersion.current) return;
-      const found = response?.results?.[0]?.snp;
+      const found = response?.results?.find(row =>
+        normalizeSnp(row.snp).toLowerCase() === snp.toLowerCase()
+      )?.snp;
       if (found) {
         onValidated(true, String(found));
       } else {
+        setValidationError('No matching variant found. Check the ID and try again.');
         onValidated(false, '');
       }
     } catch (error) {
-      if (version === lookupVersion.current) onValidated(false, '');
+      if (version === lookupVersion.current) {
+        setValidationError('Could not check this variant. Press Enter to retry.');
+        onValidated(false, '');
+      }
     }
   };
 
@@ -96,7 +106,7 @@ function GwasSnpAutocomplete({ value, onChange, defaultOptions, onValidated }) {
     }
 
     const filtered = (defaultOptions || []).filter((item) => item.toLowerCase().includes(input.toLowerCase()));
-    setOptions(filtered.length ? filtered : defaultOptions || []);
+    setOptions(filtered);
 
     setLoading(true);
     try {
@@ -110,6 +120,7 @@ function GwasSnpAutocomplete({ value, onChange, defaultOptions, onValidated }) {
     const version = ++lookupVersion.current;
     clearTimeout(timerRef.current);
     setLoading(false);
+    setValidationError('');
     inputRef.current = nextValue;
     onChange(nextValue);
     onValidated(false, '');
@@ -125,6 +136,12 @@ function GwasSnpAutocomplete({ value, onChange, defaultOptions, onValidated }) {
       filterOptions={(x) => x}
       onChange={(_, nextValue, reason) => {
         if (reason === 'selectOption' || reason === 'createOption') changeInput(String(nextValue || ''), 0);
+      }}
+      onKeyDown={event => {
+        if (event.key === 'Enter' && validationError && !event.target.getAttribute('aria-activedescendant')) {
+          event.defaultMuiPrevented = true;
+          changeInput(value, 0);
+        }
       }}
       onInputChange={(_, nextInputValue, reason) => {
         if (reason === 'input' || reason === 'clear') changeInput(nextInputValue, 250);
@@ -146,6 +163,8 @@ function GwasSnpAutocomplete({ value, onChange, defaultOptions, onValidated }) {
           {...params}
           label={gwasContent.configureSection.snpLabel}
           placeholder={gwasContent.configureSection.snpPlaceholder}
+          error={Boolean(validationError)}
+          helperText={validationError}
           InputLabelProps={{
             shrink: true,
             sx: {
@@ -173,8 +192,10 @@ export default function GWASExplorerPage() {
   const [snpInput, setSnpInput] = useState('');
   const [snpValid, setSnpValid] = useState(false);
 
-  const hasSnp = Boolean(normalizeSnp(snpInput));
-  const canContinue = hasSnp;
+  const snp = normalizeSnp(snpInput);
+  const canContinue = snpValid && Boolean(snp);
+  const search = `?sourceTerm=snp@${encodeURIComponent(snp)}&relationship=GWAS&targetTerm=disease`;
+  const { start, pending, message } = useToolNavigation(`${search}&resultLayout=new`);
 
   const applyExampleFill = (fill) => {
     const snpValue = normalizeSnp(fill?.snp);
@@ -190,11 +211,9 @@ export default function GWASExplorerPage() {
   };
 
   const handleContinue = () => {
-    if (!canContinue) return;
-    const snp = normalizeSnp(snpInput);
-    navigate(getDevConfig().vnextEnabled
-      ? `/intermediate?sourceTerm=snp@${encodeURIComponent(snp)}&relationship=GWAS&targetTerm=disease&resultLayout=new`
-      : `/result-new?sourceTerm=snp@${encodeURIComponent(snp)}&relationship=GWAS&targetTerm=disease`);
+    if (!canContinue || pending) return;
+    if (vnextEnabled) start();
+    else navigate(`/result-new${search}`);
   };
 
   return (
@@ -393,8 +412,8 @@ export default function GWASExplorerPage() {
               <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mt: 3, gap: 0.9 }}>
                 <Button
                   onClick={handleContinue}
-                  disabled={!canContinue}
-                  endIcon={<ArrowForwardIcon />}
+                  disabled={!canContinue || Boolean(pending)}
+                  endIcon={pending ? <CircularProgress color="inherit" size={16} /> : <ArrowForwardIcon />}
                   sx={{
                     textTransform: 'none',
                     minWidth: 0,
@@ -413,8 +432,9 @@ export default function GWASExplorerPage() {
                     },
                   }}
                 >
-                  {gwasContent.shared.continueButton}
+                  {pending || gwasContent.shared.continueButton}
                 </Button>
+                {message && <Typography role="alert" sx={{ color: 'error.main', textAlign: 'center' }}>{message}</Typography>}
 
                 <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.7 }}>
                   <SecurityOutlinedIcon sx={{ fontSize: 16, color: '#3B7A9B' }} />

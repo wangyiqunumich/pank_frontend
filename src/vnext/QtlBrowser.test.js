@@ -39,3 +39,12 @@ test('empty results are explicit and never retain the previous source image',asy
  expect(screen.queryByRole('img')).toBeNull();
  rerender(<QtlBrowser/>);expect(screen.queryByText(/No matching credible sets/)).toBeNull();
 });
+
+test('footer uses selected KG source version and never the renderer snapshot',async()=>{
+ const {rerender}=render(<QtlBrowser isVisible contexts={[{available:true,key:item.key,sourceId:item.source,credibleSet:cs,provenance:{data_source:'PanKbase',data_version:'1.0'}}]}/>);
+ await screen.findByRole('img');
+ expect(screen.getByLabelText('Module source').textContent).toContain('PanKbase · Source version 1.0');
+ expect(screen.getByLabelText('Module source').textContent).not.toMatch(/production v6|2026-11-04/);
+ rerender(<QtlBrowser isVisible contexts={[{available:true,key:'another/set',provenance:{data_source:'Other',data_version:'2.0'}}]}/>);
+ expect(screen.getByLabelText('Module source').textContent).not.toContain('Source version');
+});

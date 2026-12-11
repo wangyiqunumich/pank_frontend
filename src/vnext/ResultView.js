@@ -28,7 +28,7 @@ import { firstAvailableExpression } from './singleCellContext';
 import SummaryInsertions from './SummaryInsertions';
 import { resolveResultPage } from './resultPageSchema';
 import { useResourcePanels } from './Resources';
-import { canFollowUp, applyRunEvent, groundedLiterature, literatureNotice, liveProgress, planMarkdown, projectionForRun, normalizeRun, templateRequest, withLiteratureReferences } from './contracts';
+import { canFollowUp, applyRunEvent, groundedLiterature, literatureNotice, liveProgress, planMarkdown, projectionForRun, normalizeRun, templateRequest, templateRunPath, withLiteratureReferences } from './contracts';
 import { cancelRequest, retryFormatter, cancelRun, confirmPlan, createPlanOnce, createResultOnce, getRun, getResult, pollResult, resultStatusPending, revisePlan, sitePath, TERMINAL_RUNS, watchRun } from './api';
 
 import { recordInteraction, referenceKey } from './telemetry';
@@ -455,9 +455,8 @@ export function ConventionalResultView({ contentAnchorPrefix = 'result-1', onCon
   const payload = useMemo(() => { try { return templateRequest(new URLSearchParams(location.search)); } catch (_) { return null; } }, [location.search]);
   const [result, error, connection] = useProjectedResult(payload, savedId);
   useEffect(() => {
-    if (result?.run_id?.startsWith('simple-template-')) {
-      navigate(sitePath(`/result-new2?${new URLSearchParams({provider:'vnext',run_id:result.run_id})}`), {replace:true});
-    }
+    const path = templateRunPath(result?.run_id);
+    if (path) navigate(sitePath(path), { replace: true });
   }, [result?.run_id, navigate]);
 
   const metaRef = useRef('');

@@ -151,7 +151,8 @@ export function createResultOnce(payload) {
   inFlight.set(key, task);
   return task;
 }
-export const getResult = (id, options = {}) => readWithRecovery(async () => validateIdentity(await (/^ec2-(?:1104|202612)-/.test(id) ? conventionalRequest(`/result?${new URLSearchParams({result_id:id})}`, {signal:options.signal}) : request(`/results/${encodeURIComponent(id)}${options.graph_revision !== undefined ? `?graph_revision=${options.graph_revision}` : ''}`, { signal: options.signal })), 'result_id', id, true), options);
+export const isConventionalResult = id => /^ec2-(?:1104|202612)-/.test(id);
+export const getResult = (id, options = {}) => readWithRecovery(async () => validateIdentity(await (isConventionalResult(id) ? conventionalRequest(`/result?${new URLSearchParams({result_id:id})}`, {signal:options.signal}) : request(`/results/${encodeURIComponent(id)}${options.graph_revision !== undefined ? `?graph_revision=${options.graph_revision}` : ''}`, { signal: options.signal })), 'result_id', id, true), options);
 const CONVENTIONAL_API_BASE = process.env.REACT_APP_PANKGRAPH_CONVENTIONAL_API_BASE || 'https://api-dev.pankgraph.org/api/conventional';
 export const conventionalDownloadUrl = url => url.replace('https://api-dev.pankgraph.org/api/conventional', CONVENTIONAL_API_BASE);
 export async function conventionalRequest(path, {signal} = {}) {
@@ -178,12 +179,12 @@ export function componentsPending(result) {
   return resultStatusPending(result?.status)
     || Object.values(result?.component_status || {}).some(item => resultStatusPending(typeof item === 'string' ? item : item?.status));
 }
-export async function pollResult(id, onUpdate, { signal, interval = 1000, ...recovery } = {}) {
+export async function pollResult(id, onUpdate, { signal, interval = 1000, stopWhen, ...recovery } = {}) {
   while (!signal?.aborted) {
     const value = await getResult(id, { signal, ...recovery });
     if (signal?.aborted) return;
-    onUpdate(value);
-    if (!componentsPending(value)) return value;
+    onUpdate?.(value);
+    if (stopWhen?.(value) || !componentsPending(value)) return value;
     await waitDelay(interval, signal);
   }
 }

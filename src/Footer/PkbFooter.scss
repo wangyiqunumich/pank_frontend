@@ -117,6 +117,7 @@ a.submenu-item {
     }
 
     .menu-item-wrapper .menu-item {
+        box-sizing: border-box;
         width: 100%;
         padding: 12px 28px 12px 0;
     }

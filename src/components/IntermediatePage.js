@@ -1,6 +1,8 @@
 import './styles.css';
+import './IntermediatePage.css';
 
 import React, {
+  useCallback,
   useEffect,
   useMemo,
   useState,
@@ -8,7 +10,7 @@ import React, {
 
 import DOMPurify from 'dompurify';
 import JSON5 from 'json5';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   useDispatch,
   useSelector,
@@ -26,10 +28,11 @@ import {
   Box,
   Button,
   Container,
-  Grid,
   IconButton,
+  MenuItem,
   Pagination,
   Paper,
+  Select,
   Skeleton,
   styled,
   Tab,
@@ -37,70 +40,37 @@ import {
   TableBody,
   TableCell,
   TableContainer,
-  TableFooter,
   TableHead,
   TableRow,
   Tabs,
   Tooltip,
   tooltipClasses,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
 
 import EmptyErrorState from './EmptyErrorState';
 import notRelevant from '../image/not_relevant.png';
 import { queryQueryResult } from '../redux/queryResultSlice';
 import { apiPath, conventionalDownloadUrl } from '../vnext/api';
-import { selectedResultParams, templateRequest } from '../vnext/contracts';
+import useToolNavigation from '../vnext/useToolNavigation';
 import { getDevConfig } from '../vnext/runtimeConfig';
-import { toolSearchState, toolViewSchema } from '../vnext/toolSearch';
+import { groupToolResults, tabsQTL, toolLookupParams, toolSearchState, toolViewSchema } from '../vnext/toolSearch';
 import { setSearchTerms } from '../redux/searchSlice';
 import { queryViewSchema } from '../redux/viewSchemaSlice';
 import tooltipsSchema from '../schema/tool_tips_schema.json';
 import { trackGtagEvent } from '../utils/gtag';
 import {
   addHighlight,
-  getGeneSymbol,
   replaceVariables,
 } from '../utils/textProcessing';
 import IntermediateKG from './IntermediateKG';
-
-const tabsEnabled = true;
 
 const getTotalCredibleSetCount = (results = []) => (
   results.reduce((sum, result) => sum + (result?.credible_sets?.length || 0), 0)
 );
 
-export const tabsQTL = [
-  {
-    "label": "Pancreatic eQTL",
-    "data_source": "GTEx; SusieR", "dataset_id": "PKBDS6689QROA",
-    "folder": "1_eQTL-gtex-susie"
-  },
-  {
-    "label": "Islet eQTL",
-    "data_source": "INSPIRE; SusieR", "dataset_id": "PKBDS8062GYOQ",
-    "folder": "1_eQTL-inspire-susie"
-  },
-  {
-    "label": "Pancreatic splicing QTL",
-    "data_source": "splicing; GTEx", "dataset_id": "PKBDS2105PCON",
-    "folder": "1_sQTL-gtex-susie"
-  },
-  {
-    "label": "Islet exon QTL",
-    "data_source": "exon; INSPIRE", "dataset_id": "PKBDS9837ORWK",
-    "folder": "1_exonQTL-inspire-susie"
-  }
-];
-
-export const qtlGroupKey = (item) => {
-  const url = String(item.data_source_url || '').replace(/\/$/, '');
-  const source = tabsQTL.find(tab => url === `https://data.pankbase.org/curated-sets/${tab.dataset_id}` || (!url && item.source_id === tab.dataset_id));
-  if (source && (!item.source_id || item.source_id === source.dataset_id)) return source.data_source;
-  // Legacy fixtures may have only their old source label. New unknown sources
-  // must stay visible rather than disappear from every registered tab.
-  return url || item.source_id || item.data_source || 'Unclassified source';
-};
+export { tabsQTL, qtlGroupKey } from '../vnext/toolSearch';
 
 const WarningSNP = (
   <Alert
@@ -128,6 +98,13 @@ export function ErrorComponent(props) {
   return <EmptyErrorState {...props} />;
 }
 
+const trackIntermediateEvent = (eventName, params = {}) => {
+  trackGtagEvent(eventName, {
+    source: 'intermediate_page',
+    ...params,
+  });
+};
+
 function IntermediatePage({ onContinue }) {
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -135,6 +112,12 @@ function IntermediatePage({ onContinue }) {
 
   const vnextEnabled = getDevConfig().vnextEnabled;
   const location = useLocation();
+  const navigate = useNavigate();
+  const toolLookupId = location.state?.toolLookupId;
+  const prefetched = useSelector(({ queryResult }) =>
+    toolLookupId && toolLookupId === queryResult.queryResultRequestId ? queryResult.queryResult : null
+  );
+  const { start, pending, message } = useToolNavigation(location.search);
   const nativeSearchState = useMemo(() => toolSearchState(location.search), [location.search]);
   const nativeViewSchema = useMemo(() => toolViewSchema(nativeSearchState), [nativeSearchState]);
   const { viewSchema: legacyViewSchema } = useSelector((state) => state.viewSchema);
@@ -144,14 +127,14 @@ function IntermediatePage({ onContinue }) {
   const [searchAttempt, setSearchAttempt] = useState(0);
   const viewSchema = vnextEnabled ? nativeViewSchema : legacyViewSchema;
   const queryResult = vnextEnabled ? nativeQueryResult : legacyQueryResult;
-  const [cleanedQueryResult, setCleanedQueryResult] = useState(null);
+  const [legacyCleanedResult, setLegacyCleanedResult] = useState(null);
+  const cleanedQueryResult = vnextEnabled ? nativeQueryResult : legacyCleanedResult;
   const [isNeptune, setIsNeptune] = useState(false);
 
   useEffect(() => {
-    if (queryResult?.results) {
-      // console.log(queryResult.results);
+    if (!vnextEnabled && queryResult?.results) {
       let cleanedResult;
-      if (isNeptune) {
+      if (isNeptune && typeof queryResult.results === 'string') {
         const parsedRecords = JSON5.parse(queryResult.results) || [];
         cleanedResult = parsedRecords
           .map((record) => {
@@ -195,14 +178,14 @@ function IntermediatePage({ onContinue }) {
       }
       const normalizedResult = Array.isArray(cleanedResult) ? cleanedResult : [];
       if (normalizedResult.length === 0 || getTotalCredibleSetCount(normalizedResult) === 0) {
-        setCleanedQueryResult({ results: normalizedResult });
+        setLegacyCleanedResult({ results: normalizedResult });
         setError(true);
         setLoading(false);
         return;
       }
-      setCleanedQueryResult({ results: normalizedResult });
+      setLegacyCleanedResult({ results: normalizedResult });
     }
-  }, [queryResult]);
+  }, [queryResult, isNeptune, vnextEnabled]);
 
   const legacySearchState = useSelector((state) => state.search) || {
     sourceTerm: '',
@@ -218,17 +201,17 @@ function IntermediatePage({ onContinue }) {
   const [currPage, setCurrPage] = useState(1);
 
   const [notification, setNotification] = useState(true);
-  const [tableColumns, setTableColumns] = useState([]);
+  const compact = useMediaQuery('(max-width: 699px)');
 
   const [toolTipsData, setToolTipsData] = useState({});
-  const [queryData, setQueryData] = useState([]);
-
-  const trackIntermediateEvent = (eventName, params = {}) => {
-    trackGtagEvent(eventName, {
-      source: 'intermediate_page',
-      ...params,
-    });
-  };
+  const queryData = useMemo(
+    () => cleanedQueryResult ? groupToolResults(cleanedQueryResult.results, searchState.relationship, vnextEnabled) : [],
+    [cleanedQueryResult, searchState.relationship, vnextEnabled]
+  );
+  const singleMatch = useMemo(() => {
+    const matches = queryData.flatMap(group => group.result);
+    return matches.length === 1 ? matches[0] : null;
+  }, [queryData]);
 
   const HtmlTooltip = styled(({ className, ...props }) => (
     <Tooltip {...props} classes={{ popper: className }} />
@@ -254,9 +237,7 @@ function IntermediatePage({ onContinue }) {
         }
       >
         <InfoOutlineIcon sx={{
-          position: 'relative',
-          top: "6px",
-          right: 0,
+          verticalAlign: 'middle',
           color: '#1976d2',
           cursor: 'pointer',
           width: "0.7em",
@@ -314,69 +295,6 @@ function IntermediatePage({ onContinue }) {
   };
 
   useEffect(() => {
-    const allResults = cleanedQueryResult?.results?.flatMap(result =>
-      (result?.credible_sets || []).map(cs => ({
-        ...cs,
-        gene_symbol: cs.gene_name || getGeneSymbol(cs.credible_set_id),
-      }))
-    ) || [];
-    // Group by data_source
-    const groupedResults = allResults.reduce((acc, item) => (
-      {
-        ...acc,
-        [vnextEnabled ? qtlGroupKey(item) : item.data_source]: [
-          ...(acc[vnextEnabled ? qtlGroupKey(item) : item.data_source] || []),
-          item
-        ]
-      }
-    ), {});
-    // Map to tabs or single result
-    const mappedResult = vnextEnabled && searchState.relationship === "GWAS" ? Object.entries(groupedResults).map(([label, result]) => ({ label, result })) : tabsEnabled ? tabsQTL.map(({ label, data_source }) => (
-      {
-        label,
-        result: groupedResults[data_source] || []
-      }
-    )) : [
-      {
-        label: "Pancreatic eQTL",
-        result: allResults
-      }
-    ];
-    if (vnextEnabled && searchState.relationship !== 'GWAS') {
-      Object.entries(groupedResults).filter(([key]) => !tabsQTL.some(tab => tab.data_source === key))
-        .forEach(([label, result]) => mappedResult.push({ label, result }));
-    }
-    // deduplicate results within each group
-    const deduplicatedResults = mappedResult.map(({ label, result }) => ({
-      label,
-      result: [
-        ...new Map(
-          result.map(
-            (cs, index) =>
-              [cs.edge_id || `${cs.data_source_url || cs.data_source}:${cs.credible_set_id}`,
-              { ...cs, credible_set: getCredibleSetLabel(cs, index + 1) }
-              ]
-          )
-        ).values()
-      ]
-    }));
-    // Jump to first SNP if only one result
-    if (deduplicatedResults.flatMap((group) => (group.result)).length === 1) {
-      const firstResult = deduplicatedResults.flatMap((group) => (group.result))[0];
-      handleSNPClick(firstResult);
-      return;
-    }
-    setQueryData(deduplicatedResults);
-  }, [cleanedQueryResult]);
-
-  useEffect(() => {
-    if (queryData.flatMap((group) => (group.result)).length === 1) {
-      const firstResult = queryData.flatMap((group) => (group.result))[0];
-      handleSNPClick(firstResult);
-    }
-  }, [queryData]);
-
-  useEffect(() => {
     const hasAnyCredibleSets = getTotalCredibleSetCount(cleanedQueryResult?.results || []) > 0;
     if (vnextEnabled) {
       // The request has its own timeout. A slow or failed request is not an
@@ -401,7 +319,7 @@ function IntermediatePage({ onContinue }) {
     }
 
     return () => clearTimeout(timer);
-  }, [cleanedQueryResult]);
+  }, [cleanedQueryResult, vnextEnabled]);
 
   // const getDescription = (name) => {
   //   const descriptions = {
@@ -427,13 +345,17 @@ function IntermediatePage({ onContinue }) {
     ))
     : 'Loading...';
 
-  const handleSNPClick = (item, eventName = 'intermediate_result_view_click') => {
-    if (!viewSchema.question_for_result) return;
+  const handleSNPClick = useCallback((item, eventName, tab) => {
+    if (!viewSchema?.question_for_result) return;
     trackIntermediateEvent(eventName, {
-      selected_tab: selectedTab,
+      selected_tab: tab,
       credible_set_id: item?.credible_set_id,
       lead_snp: item?.lead_snp,
     });
+    if (vnextEnabled) {
+      start(item, Boolean(singleMatch));
+      return;
+    }
     const {
       sourceTerm,
       targetTerm,
@@ -446,32 +368,26 @@ function IntermediatePage({ onContinue }) {
         credible_set_id: item.credible_set_id,
       } : {};
 
-    const params = vnextEnabled ? selectedResultParams(searchState, item) : new URLSearchParams({
+    const params = new URLSearchParams({
       ...additionalParams,
       sourceTerm: sourceTerm.includes("@") ? sourceTerm : `${sourceTerm}@${item[sourceTerm]}`,
       targetTerm: targetTerm.includes("@") ? targetTerm : `${targetTerm}@${item[targetTerm]}`,
       relationship,
     });
     const resultLayout = new URLSearchParams(window.location.search).get('resultLayout');
-    const resultPath = !vnextEnabled && resultLayout === 'old' ? '/result' : '/result-new';
-    window.location.href = `${resultPath}?${params.toString()}`;
-  };
+    const resultPath = resultLayout === 'old' ? '/result' : '/result-new';
+    const path = `${resultPath}?${params}`;
+    if (singleMatch) window.location.replace(path);
+    else window.location.assign(path);
+  }, [viewSchema, searchState, vnextEnabled, singleMatch, start]);
 
-  // function to get the credible set label based on the data source and index
-  const getCredibleSetLabel = (credibleSet, num) => {
-    const prefix = {
-      "GTEx; SusieR": "A",
-      "INSPIRE; SusieR": "B",
-      "splicing; GTEx": "C",
-      "exon; INSPIRE": "D",
-    }[vnextEnabled ? qtlGroupKey(credibleSet) : credibleSet.data_source] || "";
-    if (!prefix) return credibleSet.credible_set_id;
-    return `CredibleSet_${prefix}${num}`;
-  };
-
-  const getFilteredResults = () => (
-    queryData.find(item => item.label === selectedTab)?.result || []
-  );
+  // Replace single-match bookmarks so Back cannot reopen the same result.
+  useEffect(() => {
+    if (singleMatch) {
+      const tab = queryData.find(group => group.result.length)?.label;
+      handleSNPClick(singleMatch, 'intermediate_result_view_click', tab);
+    }
+  }, [singleMatch, queryData, handleSNPClick]);
 
   const handleDownload = (category, item) => {
     const credibleSet = item.credible_set_id;
@@ -511,7 +427,7 @@ function IntermediatePage({ onContinue }) {
 
   // read URL parameters and update Redux store
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(location.search);
     const sourceTerm = params.get('sourceTerm');
     const relationship = params.get('relationship');
     const targetTerm = params.get('targetTerm');
@@ -540,7 +456,7 @@ function IntermediatePage({ onContinue }) {
       const specificType = `${sourceTerm.includes("@") ? "specific" : "general"} - relationship - ${targetTerm.includes("@") ? "specific" : "general"}`;
       setToolTipsData(tooltipsSchema[questionType]?.[specificType]);
     }
-  }, []);
+  }, [dispatch, location.search]);
 
   useEffect(() => {
     if (vnextEnabled) {
@@ -550,11 +466,12 @@ function IntermediatePage({ onContinue }) {
       setError(false);
       setNativeQueryResult(null);
       setNativeSearchError(null);
-      setCleanedQueryResult(null);
       try {
-        const request = templateRequest(searchState);
-        setIsNeptune(false);
-        task = dispatch(queryQueryResult({ kind: 'credible_set', term: request.parameters.gene_id || request.parameters.variant_id || '', template_id: request.template_id, ...request.parameters }));
+        if (prefetched && !searchAttempt) {
+          setNativeQueryResult(prefetched);
+          return;
+        }
+        task = dispatch(queryQueryResult(toolLookupParams(searchState)));
         task.unwrap().then(result => { if (active) setNativeQueryResult(result); }).catch(failure => {
           if (active) { setNativeSearchError(failure); setError(true); setLoading(false); }
         });
@@ -581,16 +498,7 @@ function IntermediatePage({ onContinue }) {
       task.unwrap().catch(() => {});
       return () => { task?.abort(); };
     }
-  }, [viewSchema, searchState.sourceTerm, searchState.targetTerm, searchState.relationship, vnextEnabled, searchAttempt]);
-
-  useEffect(() => {
-    setTableColumns(
-      viewSchema?.intermediate_page_table?.map((column) => ({
-        label: Object.keys(column)[0] || "",
-        key: Object.values(column)[0] || "",
-      }))
-    );
-  }, [viewSchema]);
+  }, [dispatch, viewSchema, searchState, vnextEnabled, searchAttempt, prefetched]);
 
   useEffect(() => {
     if (queryData.length > 0) {
@@ -606,7 +514,7 @@ function IntermediatePage({ onContinue }) {
       : (partialCoverage ? 'No matching records in the indexed sources' : 'No matching records returned');
     const message = nativeSearchError
       ? (denied
-        ? 'The dev search could not authorize this request. Refresh the page to restore access, then retry the search.'
+        ? 'Refresh the page and retry the search. If access is still denied, contact support.'
         : 'The search could not be completed. Retry the search to check the available evidence; this failure does not indicate an absence of associations.')
       : (partialCoverage
         ? 'Only currently indexed source files were searched. Additional associations may not yet be indexed; this result does not establish that the association is absent.'
@@ -627,417 +535,181 @@ function IntermediatePage({ onContinue }) {
   // Legacy no-data presentation remains unchanged.
   if (error) return <ErrorComponent errorTitle={viewSchema?.inter_error_title} errorMessage={viewSchema?.inter_error_message} />;
 
-  return (<Container sx={{
-    padding: 0, display: 'flex',
-    justifyContent: 'space-evenly',
-    alignSelf: 'center',
-    maxWidth: '1440px',
-    minWidth: '1000px',
-    marginTop: '24px',
-    marginLeft: '20px',
-    marginRight: '20px',
-    flexDirection: 'column',
-    flexGrow: 1,
-  }} disableGutters maxWidth={false}>
-    {/* Question box */}
-    <Grid container spacing={2} height={"100%"} sx={{ alignItems: "stretch" }}>
-      <Grid item xs={12} height={"100%"}>
-        <Box sx={{ padding: '32px', backgroundColor: '#F2FAFB', marginTop: '30px', borderRadius: '20px' }}>
-          <Box sx={{ width: "100%", justifyContent: "space-between", display: "flex", alignItems: "center" }}>
-            <Typography sx={{ fontFamily: 'Open Sans', fontSize: '20px', textAlign: 'left', marginBottom: '10px', fontWeight: 600 }}>
-              Question<TooltipComponent title="Question" />
-            </Typography>
-            {/*a link*/}
-            <a
-              href={"/"}
-              style={{ color: "#398289", textDecoration: "none" }}
-              onClick={() => trackIntermediateEvent('intermediate_cancel_click')}
-            >
-              <Typography sx={{ fontFamily: 'Open Sans', color: "#398289", textDecoration: "underline", textUnderlineOffset: "3px", fontSize: "17px", marginBottom: "20px", fontWeight: 600 }}>
-                CANCEL
-              </Typography>
-            </a>
-          </Box>
-          <Typography
-            sx={{
-              fontFamily: 'Open Sans',
-              textAlign: 'left',
-              fontSize: 24,
-              fontWeight: 600,
-            }}
-            dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(processedQuestion) }}
-          />
+  const records = queryData.find(group => group.label === selectedTab)?.result || [];
+  const pageRecords = records.slice((currPage - 1) * 5, currPage * 5);
+  const columns = (viewSchema?.intermediate_page_table || []).map(column => {
+    const [label, key] = Object.entries(column)[0];
+    return { label: label === 'num' ? '#' : label, key };
+  });
+
+  const columnTitle = label => {
+    const title = compact && label === '#' ? 'Variants' : label;
+    const hint = toolTipsData?.intermediate_page_table?.[label];
+    if (!hint) return title;
+    return (
+      <Tooltip title={hint}>
+        <span>{title}<InfoIcon sx={{ ml: 0.5, fontSize: 14, verticalAlign: 'middle' }} /></span>
+      </Tooltip>
+    );
+  };
+
+  const credibleSet = item => (
+    <Box className="intermediate-set">
+      <span>{item[columns[0]?.key]}</span>
+      {(!vnextEnabled || item.download_url || tabsQTL.some(tab => tab.data_source === item.data_source)) && (
+        <IconButton aria-label="download" sx={{ color: '#3A838B', p: 0.5 }} onClick={() => handleDownload(selectedTab, item)}>
+          <DownloadIcon fontSize="small" />
+        </IconButton>
+      )}
+    </Box>
+  );
+
+  const viewButton = item => (
+    <Button disabled={Boolean(pending)} onClick={() => handleSNPClick(item, 'intermediate_view_click', selectedTab)}
+      sx={{
+        textTransform: 'none', lineHeight: 1.5, fontFamily: 'Open Sans', fontWeight: 700,
+        fontSize: { xs: 14, sm: 16 }, py: 1, px: 1.5, bgcolor: '#219197',
+        borderRadius: '8px', color: 'white', '&:hover': { bgcolor: '#147E83' },
+      }}>
+      View
+    </Button>
+  );
+
+  return (
+    <Container disableGutters maxWidth={false} className="intermediate-page">
+      <Box className="intermediate-question">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+          <Typography sx={{ fontFamily: 'Open Sans', fontSize: { xs: 16, sm: 20 }, fontWeight: 600 }}>
+            Question<TooltipComponent title="Question" />
+          </Typography>
+          <a href="/" onClick={event => {
+            trackIntermediateEvent('intermediate_cancel_click');
+            if (toolLookupId) {
+              event.preventDefault();
+              navigate(-1);
+            }
+          }}>CANCEL</a>
         </Box>
-      </Grid>
-    </Grid>
-    {/* Result and KG Viewer */}
-    {loading ?
-      <Box sx={{ marginTop: '32px', marginBottom: '30px', display: 'flex', justifyContent: 'center', flexDirection: 'row', alignItems: 'center' }}>
-        <Skeleton variant="rectangular" sx={{ width: "50%", height: '700px', marginRight: '15px', borderRadius: '20px', }} />
-        <Skeleton variant="rectangular" sx={{ width: "50%", height: '700px', marginLeft: '15px', borderRadius: '20px', }} />
-      </Box> :
-      <Grid container spacing={4} height={"100%"} sx={{ alignItems: "stretch", marginBottom: '20px' }}>
-        {!loading && error && (
-          <Grid item xs={12} height={"100%"}>
-            <Box
-              sx={{
-                position: 'absolute',
-                top: '50%',
-                left: '50%',
-                transform: 'translate(-50%, -50%)',
-                textAlign: 'center',
-                backgroundColor: '#FFF3F3',
-                padding: '20px',
-                borderRadius: '8px',
-                border: '1px solid #FFB6B6',
-                zIndex: 1000
-              }}
-            >
-              <Typography sx={{ fontFamily: 'Open Sans', color: '#D32F2F', marginBottom: 2 }}>
-                No data found. Please refresh the page and try again.
-              </Typography>
-              <Button
-                variant="contained"
-                onClick={() => window.location.href = '/'}
-                sx={{
-                  backgroundColor: '#D32F2F',
-                  '&:hover': {
-                    backgroundColor: '#B71C1C'
-                  }
-                }}
-              >
-                Refresh Page
-              </Button>
-            </Box>
-          </Grid>
-        )}
-
-        {/* left side */}
-        <Grid item xs={6} display="flex">
-          <Box sx={{
-            width: "100%",
-            display: 'flex',
-            flexDirection: 'column',
-            paddingTop: '30px',
-            flex: 1,
-          }}>
-
-            {/* search result */}
-
-            <Box sx={{
-              backgroundColor: '#F9FAFB',
-              border: 1,
-              borderColor: '#EEEEEE',
-              borderRadius: '20px',
-              flex: 1,
-            }}>
-              <Typography sx={{
-                fontFamily: 'Open Sans',
-                fontWeight: 800,
-                fontSize: 22,
-                paddingLeft: '30px', paddingTop: '30px'
-              }}>
-                Result<TooltipComponent title="Result" />
-              </Typography>
-              <div className="styled-paper" style={{ padding: '10px 32px' }}>
-                <div className="answer-content">
-                  <Typography sx={{ mb: 2, fontSize: 16, fontFamily: 'Open Sans', fontWeight: "400" }}>
-                    {vnextEnabled ? <>
-                      <span style={{ color: "#3A838B", fontWeight: "700" }}>{searchState.relationship === 'GWAS' ? 'Select a recorded T1D GWAS signal to inspect its evidence.' : 'Select a QTL record from the pancreatic and islet datasets below.'}</span>
-                      {queryResult?.coverage?.complete === false && ' These results cover currently indexed source files; additional associations may not yet be indexed.'}
-                    </> : <>Found <span style={{ color: "#3A838B", fontWeight: "700" }}>four</span> categories of Quantitative Trait Loci (QTL) data, derived from pancreatic and islet tissue samples.</>}
-                  </Typography>
-
-                  <Alert
-                    variant="outlined"
-                    severity="info"
-                    icon={<NotificationsNoneIcon fontSize="small" />}
-                    sx={{
-                      backgroundColor: "white",
-                      border: "1px solid",
-                      borderColor: "#23A6F0",
-                      color: "#23A6F0",
-                      alignItems: "center",
-                      marginBottom: "10px",
-                      padding: "6px 12px",
-                      display: notification ? 'flex' : 'none',
-                      fontSize: '15px',
-                      fontFamily: 'Open Sans',
-                      borderRadius: '8px',
-                    }}
-                    action={
-                      <IconButton
-                        size="small"
-                        color="inherit"
-                        onClick={() => {
-                          trackIntermediateEvent('intermediate_notification_close_click');
-                          setNotification(false);
-                        }}
-                      >
-                        <CloseIcon fontSize="small" />
-                      </IconButton>
-                    }
-                  >
-                    Select an SNP entry below and click "View" to see detailed relationship data
-                  </Alert>
-
-                  {/* Tabs */}
-                  {tabsEnabled && <Tabs
-                    value={selectedTab}
-                    onChange={handleTabChange}
-                    variant="scrollable"
-                    scrollButtons={false}
-
-                    sx={{
-                      '& .MuiButtonBase-root': {
-                        padding: '10px'
-                      },
-                      '& .MuiTab-root': {
-                        textTransform: 'none',
-                        fontSize: '16px',
-                        whiteSpace: 'normal',
-                        margin: '0px',
-                        '& .MuiTab-wrapper': {
-                          flexDirection: 'row',
-                          justifyContent: 'flex-start',
-                          alignItems: 'flex-start'
-                        }
-                      },
-                      '& .MuiTabs-flexContainer': {
-                        gap: '0px',
-                        justifyContent: 'space-between'
-                      },
-                      '& .MuiTabs-indicator': {
-                        backgroundColor: '#3A838B',
-                      }
-                    }}
-                  >
-                    {queryData.map((option) => (
-                      <Tab
-                        sx={{
-                          backgroundColor: 'none'
-                        }}
-                        key={option.label}
-                        label={
-                          <Typography
-                            component="span"
-                            sx={{
-                              textAlign: 'left',
-                              fontFamily: 'Open Sans',
-                              fontSize: '16px',
-                              color: selectedTab === option.label ? '#3A838B' : 'black',
-                              fontWeight: selectedTab === option.label ? '800' : '500',
-                            }}
-                          >
-                            {option.label} ({option.result.length})
-                          </Typography>
-                        }
-                        value={option.label}
-                      />
+        <Typography sx={{ fontFamily: 'Open Sans', fontSize: { xs: 19, sm: 24 }, fontWeight: 600, overflowWrap: 'anywhere' }}
+          dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(processedQuestion) }}
+        />
+      </Box>
+      <div className="intermediate-columns">
+        {loading ? <>
+          <Skeleton variant="rounded" height={420} />
+          <Skeleton variant="rounded" height={420} />
+        </> : <>
+          <section className="intermediate-panel">
+            <h2>Result<TooltipComponent title="Result" /></h2>
+            <Typography sx={{ mb: 1.5, fontSize: { xs: 14, sm: 16 }, fontFamily: 'Open Sans' }}>
+              {vnextEnabled ? <>
+                <span style={{ color: '#3A838B', fontWeight: 700 }}>{searchState.relationship === 'GWAS' ? 'Select a recorded T1D GWAS signal to inspect its evidence.' : 'Select a QTL record from the pancreatic and islet datasets below.'}</span>
+                {queryResult?.coverage?.complete === false && ' These results cover currently indexed source files; additional associations may not yet be indexed.'}
+              </> : <>Found <span style={{ color: '#3A838B', fontWeight: 700 }}>four</span> categories of Quantitative Trait Loci (QTL) data, derived from pancreatic and islet tissue samples.</>}
+            </Typography>
+            {notification && (
+              <Alert variant="outlined" severity="info" icon={<NotificationsNoneIcon fontSize="small" />}
+                sx={{ bgcolor: 'white', alignItems: 'center', mb: 1, py: 0, px: 1.5, borderRadius: '8px', fontFamily: 'Open Sans' }}
+                action={<IconButton size="small" color="inherit" aria-label="Dismiss notification" onClick={() => {
+                  trackIntermediateEvent('intermediate_notification_close_click');
+                  setNotification(false);
+                }}><CloseIcon fontSize="small" /></IconButton>}>
+                Select “View” to open a record.
+              </Alert>
+            )}
+            {message && <Alert severity="error" sx={{ mb: 1 }}>{message}</Alert>}
+            {pending && <Typography role="status" sx={{ mb: 1, color: '#006766' }}>{pending}</Typography>}
+            {compact ? (
+              <Select fullWidth size="small" value={selectedTab}
+                onChange={event => handleTabChange(event, event.target.value)}
+                inputProps={{ 'aria-label': 'Result category' }}
+                sx={{ bgcolor: 'white', color: '#28777b', fontFamily: 'Open Sans', fontSize: 14,
+                  fontWeight: 700, mb: 1.5, borderRadius: '8px', '& .MuiSelect-select': { whiteSpace: 'normal', overflowWrap: 'anywhere' } }}>
+                {queryData.map(option => (
+                  <MenuItem key={option.label} value={option.label} sx={{ whiteSpace: 'normal', overflowWrap: 'anywhere', fontSize: 14 }}>
+                    {option.label} ({option.result.length})
+                  </MenuItem>
+                ))}
+              </Select>
+            ) : (
+              <Tabs value={selectedTab} onChange={handleTabChange} variant={queryData.length > 1 && queryData.length <= 4 ? 'fullWidth' : 'scrollable'}
+                scrollButtons="auto" aria-label="Result categories" sx={{
+                  '& .MuiTabs-scrollButtons': { width: 24 },
+                  '& .MuiTab-root': {
+                    textTransform: 'none', fontFamily: 'Open Sans', fontSize: 15, textWrap: 'balance',
+                    fontWeight: 500, p: 1, overflowWrap: 'anywhere', color: '#263b44',
+                    '&.Mui-selected': { color: '#28777b', fontWeight: 700 },
+                  },
+                  '& .MuiTabs-indicator': { backgroundColor: '#3A838B' },
+                }}>
+                {queryData.map(option => (
+                  <Tab key={option.label} label={`${option.label} (${option.result.length})`} value={option.label} />
+                ))}
+              </Tabs>
+            )}
+            {!records.length ? (
+              <Typography role="status" sx={{ textAlign: 'center', p: 3 }}>No records in this category.</Typography>
+            ) : compact ? (
+              <ul className="intermediate-records">
+                {pageRecords.map(item => (
+                  <li key={item.edge_id || item.credible_set_id}>
+                    <div className="intermediate-record-header">{credibleSet(item)}{viewButton(item)}</div>
+                    <dl className={columns.some(column => column.key === 'purity') ? 'intermediate-lead' : undefined}>
+                      {columns.slice(1).map(column => (
+                        <div key={column.key}>
+                          <dt>{columnTitle(column.label)}</dt>
+                          <dd>{tableValue(item, column)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: '8px' }}>
+                <Table size="small" className="intermediate-table">
+                  <TableHead>
+                    <TableRow>
+                      {columns.map(column => <TableCell key={column.key}>{columnTitle(column.label)}</TableCell>)}
+                      <TableCell>{columnTitle('Action')}</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {pageRecords.map(item => (
+                      <TableRow hover key={item.edge_id || item.credible_set_id}>
+                        <TableCell>{credibleSet(item)}</TableCell>
+                        {columns.slice(1).map(column => (
+                          <TableCell key={column.key}>{tableValue(item, column)}</TableCell>
+                        ))}
+                        <TableCell>{viewButton(item)}</TableCell>
+                      </TableRow>
                     ))}
-                  </Tabs>}
-
-                  {/* table */}
-                  <TableContainer component={Paper} sx={{
-                    border: '1px solid #727272',
-                    boxShadow: '0px 0px 0px 0px rgba(0,0,0,0.2)',
-                    height: '100%',
-                    maxHeight: '600px',
-                    borderRadius: '8px',
-                  }}>
-                    <Table
-                      size={getFilteredResults().length > 0 ? "small" : "medium"}
-                      stickyHeader={true}
-                      sx={{ minWidth: '600px' }}
-                    >
-                      <TableHead>
-                        <TableRow>
-                          {
-                            tableColumns?.map((column, index) => (
-                              <TableCell sx={{
-                                fontWeight: 'bold',
-                                padding: index === 0 ? '16px' : '16px 4px',
-                                width: 'fit-content',
-                                verticalAlign: 'middle',
-                                textAlign: 'center',
-                              }} key={column.key}>{column.label === "num" ? "#" : column.label}
-                                <Tooltip
-                                  slotProps={{
-                                    tooltip: {
-                                      sx: {
-                                        backgroundColor: '#219197'
-                                      }
-                                    }
-                                  }}
-                                  title={<Typography sx={{ fontFamily: 'Open Sans', fontSize: '14px' }}>
-                                    {toolTipsData?.intermediate_page_table?.[column.label] || ""}
-                                  </Typography>
-                                  }>
-                                  <InfoIcon sx={{ height: '16px', verticalAlign: 'middle' }} />
-                                </Tooltip>
-                              </TableCell>
-                            ))
-                          }
-                          <TableCell sx={{
-                            fontWeight: 'bold',
-                            padding: '16px 8px',
-                            alignItems: 'center',
-                            width: 'fit-content',
-                            verticalAlign: 'middle',
-                            textAlign: 'center',
-                          }}>
-                            Action
-                            <Tooltip
-                              slotProps={{
-                                tooltip: {
-                                  sx: {
-                                    backgroundColor: '#219197'
-                                  }
-                                }
-                              }}
-                              title={<Typography sx={{ fontFamily: 'Open Sans', fontSize: '14px' }}>
-                                {toolTipsData?.intermediate_page_table?.["Action"] || "TBD"}
-                              </Typography>
-                              }>
-                              <InfoIcon sx={{ height: '16px', verticalAlign: 'middle' }} />
-                            </Tooltip>
-                          </TableCell>
-                        </TableRow>
-                      </TableHead>
-                      <TableBody>
-                        {getFilteredResults()
-                          .concat(Array(5).fill({}))
-                          .slice((currPage - 1) * 5, currPage * 5)
-                          ?.map((item, index) => (
-                            Object.keys(item).length === 0 ? (
-                              <TableRow key={`empty-row-${index}`} sx={{
-                                '& .MuiTableCell-root': {
-                                  padding: '21.75px'
-                                }
-                              }}>
-                                <TableCell colSpan={6} sx={{ textAlign: 'center', padding: '16px' }}>
-                                  <Typography sx={{ fontFamily: 'Open Sans', fontSize: '19px', color: '#B0B0B0' }}>
-                                    &nbsp;
-                                  </Typography>
-                                </TableCell>
-                              </TableRow>
-                            ) : (
-                              <TableRow
-                                key={`credible-set-${index}`}
-                                sx={{
-                                  '& .MuiTableCell-root': {
-                                    padding: '16px'
-                                  },
-                                  ":hover": {
-                                    backgroundColor: "#E4F0F1",
-                                  }
-                                }}
-                              >
-                                {tableColumns?.map((column, index) => (
-                                  <TableCell sx={{ verticalAlign: 'middle', textAlign: 'center' }} key={column.key}>
-                                    {index === 0
-                                      ? (<Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
-                                        {item[column.key]}
-                                        {(!vnextEnabled || Boolean(item.download_url) || tabsQTL.some(tab => tab.data_source === item.data_source)) && <IconButton
-                                          aria-label="download"
-                                          sx={{ color: '#3A838B', padding: '2px' }}
-                                          onClick={() => handleDownload(selectedTab, item)}
-                                        >
-                                          <DownloadIcon />
-                                        </IconButton>}
-                                      </Box>)
-                                      : tableValue(item, column, column)
-                                    }
-                                  </TableCell>))
-                                }
-                                <TableCell sx={{ verticalAlign: 'middle' }}>
-                                  <Typography sx={{
-                                    cursor: 'pointer',
-                                    fontFamily: 'Open Sans',
-                                    fontSize: '16px', paddingY: '8px', paddingX: '12px', backgroundColor: '#219197',
-                                    textAlign: 'center', borderRadius: '8px', color: 'white',
-                                    fontWeight: 700,
-                                  }} onClick={() => handleSNPClick(item, 'intermediate_view_click')}>View</Typography>
-                                </TableCell>
-                              </TableRow>
-                            )
-                          ))}
-                      </TableBody>
-                      <TableFooter>
-                        <TableRow>
-                          <TableCell colSpan={6} align="center" sx={{ padding: '6px 16px' }}>
-                            <Pagination
-                              count={Math.ceil(getFilteredResults().length / 5)}
-                              page={currPage}
-                              onChange={handlePageChange}
-                              sx={{
-                                display: 'flex',
-                                justifyContent: 'center',
-                              }}
-                            />
-                          </TableCell>
-                        </TableRow>
-                      </TableFooter>
-                    </Table>
-                  </TableContainer>
-                </div>
-                <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
-                  <Typography sx={{
-                    fontFamily: 'Open Sans',
-                    fontWeight: 600,
-                    fontSize: 16,
-                  }}>
-                    Total records: {getFilteredResults().length}
-                  </Typography>
-                </Box>
-              </div>
-            </Box>
-          </Box>
-        </Grid>
-
-        {/* right intermediate KG */}
-        <Grid item xs={6} display="flex">
-          <Box sx={{
-            width: "100%",
-            display: 'flex',
-            flexDirection: 'column',
-            paddingTop: '30px',
-            flex: 1,
-          }}>
-
-            {/* KG Viewer */}
-            <Box sx={{
-              position: 'relative',
-              minHeight: '472px',
-              height: '100%',
-              overflow: 'visible',
-              backgroundColor: '#F9FAFB',
-              border: 1,
-              borderColor: '#EEEEEE',
-              borderRadius: '20px'
-            }}>
-              <Typography sx={{
-                fontFamily: 'Open Sans',
-                fontWeight: 800,
-                fontSize: 22,
-                marginBottom: '16px', paddingLeft: '30px', paddingTop: '30px',
-              }}>
-                Graph Viewer<TooltipComponent title="Graph Viewer" />
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
+            <Box sx={{ mt: 1.5, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, justifyContent: 'space-between' }}>
+              <Typography sx={{ fontFamily: 'Open Sans', fontWeight: 600, fontSize: { xs: 14, sm: 16 } }}>
+                Total records: {records.length}
               </Typography>
-              <IntermediateKG data={{
-                credible_sets: getFilteredResults().slice((currPage - 1) * 5, currPage * 5),
-                type: vnextEnabled && searchState.relationship === 'GWAS' ? 'gwas' : searchState.sourceTerm.includes("snp@") ? "qtl" : "qtl_lead",
-                intersectPositions: [
-                  searchState.sourceTerm.includes("@") ? ["right"] : [],
-                  searchState.targetTerm.includes("@") ? ["left"] : []
-                ].flat(),
-              }} />
+              {records.length > 5 && <Pagination count={Math.ceil(records.length / 5)} page={currPage}
+                size={compact ? 'small' : 'medium'} siblingCount={compact ? 0 : 1} onChange={handlePageChange} />}
             </Box>
-            {/* Legend TBD */}
-          </Box>
-        </Grid>
-      </Grid>}
-  </Container >
+          </section>
+          <section className="intermediate-panel intermediate-graph">
+            <h2>Graph Viewer<TooltipComponent title="Graph Viewer" /></h2>
+            {pageRecords.length > 0 && <IntermediateKG data={{
+              credible_sets: pageRecords,
+              type: vnextEnabled && searchState.relationship === 'GWAS' ? 'gwas' : searchState.sourceTerm.includes('snp@') ? 'qtl' : 'qtl_lead',
+              intersectPositions: [
+                searchState.sourceTerm.includes('@') ? ['right'] : [],
+                searchState.targetTerm.includes('@') ? ['left'] : [],
+              ].flat(),
+            }} />}
+          </section>
+        </>}
+      </div>
+    </Container>
   );
 }
 

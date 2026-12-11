@@ -35,6 +35,7 @@ import SearchResult from './result';
 
 const FEEDBACK_AUTO_PROMPT_DISABLED_KEY = 'pank_feedback_auto_prompt_disabled_v1';
 const FEEDBACK_AUTO_PROMPT_DELAY_MS = 30 * 1000;
+const FEEDBACK_PANEL_Z_INDEX = 1400;
 const AGENT_SIDEBAR_COLLAPSED_WIDTH = 80;
 
 const decodeBase64Utf8 = (value) => {
@@ -1698,10 +1699,15 @@ export function AgentResultLayout({
                 <div
                     role="dialog"
                     aria-labelledby="feedback-dialog-title"
-                    onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); closeFeedbackModal(); } }}
+                    onKeyDown={event => {
+                        if (event.key === 'Escape' && event.currentTarget.contains(event.target)) {
+                            event.stopPropagation();
+                            closeFeedbackModal();
+                        }
+                    }}
                     style={{
                         position: 'fixed',
-                        zIndex: 1400,
+                        zIndex: FEEDBACK_PANEL_Z_INDEX,
                         top: isMobile ? 12 : 16,
                         right: isMobile ? 12 : 24,
                         bottom: isMobile ? 62 : 85,
@@ -1775,7 +1781,7 @@ export function AgentResultLayout({
 
                         <div style={{ height: 30 }} />
 
-                        <div style={{ fontWeight: 400, fontSize: 13, color: '#6A7282', marginBottom: 8 }}>
+                        <div id="feedback-question-label" style={{ fontWeight: 400, fontSize: 13, color: '#6A7282', marginBottom: 8 }}>
                             Which question are you giving feedback on?
                         </div>
                         <FormControl
@@ -1784,12 +1790,15 @@ export function AgentResultLayout({
                             sx={{ mb: 2, maxWidth: 420 }}
                         >
                             <Select
+                                labelId="feedback-question-label"
                                 value={normalizedFeedbackQuestionIndex}
                                 onChange={(event) => setFeedbackQuestionIndex(Number(event.target.value))}
                                 MenuProps={{
+                                    // MUI portals the menu and its click-away backdrop outside the panel.
+                                    sx: { zIndex: FEEDBACK_PANEL_Z_INDEX + 1 },
                                     PaperProps: {
                                         sx: {
-                                            maxWidth: 420,
+                                            maxWidth: 'min(420px, calc(100vw - 32px))',
                                         },
                                     },
                                 }}

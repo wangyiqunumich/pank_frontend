@@ -2,7 +2,7 @@
       "snp - QTL - gene": {
             "general - relationship - specific": {
                   "question": [
-                        "Which {SNP} serve as the lead {QTL} for {@gene_symbol@}?"
+                        "Which {SNP} serves as the lead {QTL} for {@gene_symbol@}?"
                   ],
                   "cyper_for_intermediate_page": "MATCH (variant:sequence_variant)-[r:part_of_QTL_signal]->(gene:coding_elements {id:\"@gene@\"}) WITH CASE WHEN r.data_source=\"GTEx; SusieR\" THEN \"GTEx; SusieR\" WHEN r.data_source=\"INSPIRE; SusieR\" THEN \"INSPIRE; SusieR\" WHEN r.data_source=\"splicing; GTEx\" THEN \"splicing; GTEx\" WHEN r.data_source=\"exon; INSPIRE\" THEN \"exon; INSPIRE\" ELSE \"Other\" END AS data_source, r, variant WITH data_source, COLLECT({snp: variant.id, credible_set_id: r.credible_set, data_source: r.data_source, pip: r.pip, n_snp: r.n_snp, purity: r.purity, nominal_p: r.nominal_p, lbf: r.lbf, effect_allele: r.effect_allele}) AS credible_sets RETURN data_source, credible_sets ORDER BY data_source;",
                   "intermediate_page_table": [
@@ -41,7 +41,7 @@
                   ],
                   "next_questions": [
                         {
-                              "question": "Which {SNP} serve as the lead {QTL} for {@nbr_gene_symbol@}?",
+                              "question": "Which {SNP} serves as the lead {QTL} for {@nbr_gene_symbol@}?",
                               "link": "/intermediate?sourceTerm=snp&relationship=QTL&targetTerm=gene@@nbr_gene_id@&targetSymbol=@nbr_gene_symbol@",
                               "query": "MATCH (variant:sequence_variant)-[r:part_of_QTL_signal]->(gene:coding_elements {id:\"@nbr_gene_id@\"}) WITH CASE WHEN r.data_source=\"GTEx; SusieR\" THEN \"GTEx; SusieR\" WHEN r.data_source=\"INSPIRE; SusieR\" THEN \"INSPIRE; SusieR\" WHEN r.data_source=\"splicing; GTEx\" THEN \"splicing; GTEx\" WHEN r.data_source=\"exon; INSPIRE\" THEN \"exon; INSPIRE\" ELSE \"Other\" END AS data_source, r, variant WITH data_source, COLLECT({snp: variant.id, credible_set_id: r.credible_set, data_source: r.data_source, pip: r.pip, n_snp: r.n_snp, purity: r.purity, nominal_p: r.nominal_p, lbf: r.lbf, effect_allele: r.effect_allele}) AS credible_sets RETURN data_source, credible_sets ORDER BY data_source;"
                         }
@@ -124,7 +124,7 @@
                   ],
                   "next_questions": [
                         {
-                              "question": "Which {SNP} serve as the lead {QTL} for {@nbr_gene_symbol@}?",
+                              "question": "Which {SNP} serves as the lead {QTL} for {@nbr_gene_symbol@}?",
                               "link": "/intermediate?sourceTerm=snp&relationship=QTL&targetTerm=gene@@nbr_gene_id@&targetSymbol=@nbr_gene_symbol@",
                               "query": "MATCH (variant:sequence_variant)-[r:part_of_QTL_signal]->(gene:coding_elements {id:\"@nbr_gene_id@\"}) WITH CASE WHEN r.data_source=\"GTEx; SusieR\" THEN \"GTEx; SusieR\" WHEN r.data_source=\"INSPIRE; SusieR\" THEN \"INSPIRE; SusieR\" WHEN r.data_source=\"splicing; GTEx\" THEN \"splicing; GTEx\" WHEN r.data_source=\"exon; INSPIRE\" THEN \"exon; INSPIRE\" ELSE \"Other\" END AS data_source, r, variant WITH data_source, COLLECT({snp: variant.id, credible_set_id: r.credible_set, data_source: r.data_source, pip: r.pip, n_snp: r.n_snp, purity: r.purity, nominal_p: r.nominal_p, lbf: r.lbf, effect_allele: r.effect_allele}) AS credible_sets RETURN data_source, credible_sets ORDER BY data_source;"
                         }
@@ -207,7 +207,7 @@
                   ],
                   "next_questions": [
                         {
-                              "question": "Which {SNP} serve as the lead {QTL} for {@nbr_gene_symbol@}?",
+                              "question": "Which {SNP} serves as the lead {QTL} for {@nbr_gene_symbol@}?",
                               "link": "/intermediate?sourceTerm=snp&relationship=QTL&targetTerm=gene@@nbr_gene_id@&targetSymbol=@nbr_gene_symbol@",
                               "query": "MATCH (variant:sequence_variant)-[r:part_of_QTL_signal]->(gene:coding_elements {id:\"@nbr_gene_id@\"}) WITH CASE WHEN r.data_source=\"GTEx; SusieR\" THEN \"GTEx; SusieR\" WHEN r.data_source=\"INSPIRE; SusieR\" THEN \"INSPIRE; SusieR\" WHEN r.data_source=\"splicing; GTEx\" THEN \"splicing; GTEx\" WHEN r.data_source=\"exon; INSPIRE\" THEN \"exon; INSPIRE\" ELSE \"Other\" END AS data_source, r, variant WITH data_source, COLLECT({snp: variant.id, credible_set_id: r.credible_set, data_source: r.data_source, pip: r.pip, n_snp: r.n_snp, purity: r.purity, nominal_p: r.nominal_p, lbf: r.lbf, effect_allele: r.effect_allele}) AS credible_sets RETURN data_source, credible_sets ORDER BY data_source;"
                         }
@@ -271,7 +271,7 @@
                   ],
                   "next_questions": [
                         {
-                              "question": "Which {SNP} serve as the lead {QTL} for {@nbr_gene_symbol@}?",
+                              "question": "Which {SNP} serves as the lead {QTL} for {@nbr_gene_symbol@}?",
                               "link": "/intermediate?sourceTerm=snp&relationship=QTL&targetTerm=gene@@nbr_gene_id@&targetSymbol=@nbr_gene_symbol@",
                               "query": "MATCH (variant:sequence_variant)-[r:part_of_QTL_signal]->(gene:coding_elements {id:\"@nbr_gene_id@\"}) WITH CASE WHEN r.data_source=\"GTEx; SusieR\" THEN \"GTEx; SusieR\" WHEN r.data_source=\"INSPIRE; SusieR\" THEN \"INSPIRE; SusieR\" WHEN r.data_source=\"splicing; GTEx\" THEN \"splicing; GTEx\" WHEN r.data_source=\"exon; INSPIRE\" THEN \"exon; INSPIRE\" ELSE \"Other\" END AS data_source, r, variant WITH data_source, COLLECT({snp: variant.id, credible_set_id: r.credible_set, data_source: r.data_source, pip: r.pip, n_snp: r.n_snp, purity: r.purity, nominal_p: r.nominal_p, lbf: r.lbf, effect_allele: r.effect_allele}) AS credible_sets RETURN data_source, credible_sets ORDER BY data_source;"
                         }
@@ -337,7 +337,7 @@
                   ],
                   "next_questions": [
                         {
-                              "question": "Which {SNP} serve as the lead {QTL} for {@nbr_gene_symbol@}?",
+                              "question": "Which {SNP} serves as the lead {QTL} for {@nbr_gene_symbol@}?",
                               "link": "/intermediate?sourceTerm=snp&relationship=QTL&targetTerm=gene@@nbr_gene_id@&targetSymbol=@nbr_gene_symbol@",
                               "query": "MATCH (variant:sequence_variant)-[r:part_of_QTL_signal]->(gene:coding_elements {id:\"@nbr_gene_id@\"}) WITH CASE WHEN r.data_source=\"GTEx; SusieR\" THEN \"GTEx; SusieR\" WHEN r.data_source=\"INSPIRE; SusieR\" THEN \"INSPIRE; SusieR\" WHEN r.data_source=\"splicing; GTEx\" THEN \"splicing; GTEx\" WHEN r.data_source=\"exon; INSPIRE\" THEN \"exon; INSPIRE\" ELSE \"Other\" END AS data_source, r, variant WITH data_source, COLLECT({snp: variant.id, credible_set_id: r.credible_set, data_source: r.data_source, pip: r.pip, n_snp: r.n_snp, purity: r.purity, nominal_p: r.nominal_p, lbf: r.lbf, effect_allele: r.effect_allele}) AS credible_sets RETURN data_source, credible_sets ORDER BY data_source;"
                         }
@@ -394,7 +394,7 @@
                   ],
                   "next_questions": [
                         {
-                              "question": "Which {SNP} serve as the lead {QTL} for {@nbr_gene_symbol@}?",
+                              "question": "Which {SNP} serves as the lead {QTL} for {@nbr_gene_symbol@}?",
                               "link": "/intermediate?sourceTerm=snp&relationship=QTL&targetTerm=gene@@nbr_gene_id@&targetSymbol=@nbr_gene_symbol@",
                               "query": "MATCH (variant:sequence_variant)-[r:part_of_QTL_signal]->(gene:coding_elements {id:\"@nbr_gene_id@\"}) WITH CASE WHEN r.data_source=\"GTEx; SusieR\" THEN \"GTEx; SusieR\" WHEN r.data_source=\"INSPIRE; SusieR\" THEN \"INSPIRE; SusieR\" WHEN r.data_source=\"splicing; GTEx\" THEN \"splicing; GTEx\" WHEN r.data_source=\"exon; INSPIRE\" THEN \"exon; INSPIRE\" ELSE \"Other\" END AS data_source, r, variant WITH data_source, COLLECT({snp: id(variant), credible_set_id: r.credible_set, data_source: r.data_source, pip: r.pip, n_snp: r.n_snp, purity: r.purity, nominal_p: r.nominal_p, lbf: r.lbf, effect_allele: r.effect_allele}) AS credible_sets RETURN data_source, credible_sets ORDER BY data_source;"
                         }
@@ -405,7 +405,7 @@
                               "title": "Expression Distribution: Violin Plot",
                               "description": "The violin plot displays the distribution of normalized gene expression across various pancreatic cell types, including Ductal, Active Stellate, Alpha, Acinar, MUC5B+ Ductal, Beta, Endothelial, Gamma + Epsilon, Delta, Immune, Quiescent Stellate, and Cycling Alpha. Each violin shape represents the density of expression values within a cell type, with wider sections indicating higher frequencies. Boxplots within the violins show the median and interquartile range.",
                               "legend": "Example",
-                              "link": "https://pankbase.org:8000/single-cell.html?datasetId=islet_of_Langerhans_scRNA_v3-3&gene=@gene_symbol@",
+                              "link": "https://pankbase.org/single-cell.html?datasetId=islet_of_Langerhans_scRNA_v3-3&gene=@gene_symbol@",
                               "link_text": "Visit Pankbase to explore violin plots ↗"
                         },
                         "pankbase_links": [

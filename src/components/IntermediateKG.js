@@ -11,6 +11,8 @@ import {
   getGeneSymbol,
 } from '../utils/textProcessing';
 import { nodeAutoWidth } from './style.js';
+import fitPreviewGraph from './fitPreviewGraph';
+import conversionTable from '../utils/conversion_table.json';
 
 Cytoscape.use(coseBilkent);
 
@@ -28,7 +30,6 @@ const colorMap = {
 function IntermediateKG({ data }) {
   const containerRef = useRef(null);
   const cyRef = useRef(null);
-  const conversionTable = require('../utils/conversion_table.json');
 
   useEffect(() => {
     if (!containerRef.current || !data?.credible_sets?.[0]) {
@@ -111,7 +112,7 @@ function IntermediateKG({ data }) {
       return {
         ...baseNodeConfig,
         position: {
-          x: ({ left: 0, mid: 450, right: 800 })[node.type],
+          x: ({ left: 0, mid: 316, right: 632 })[node.type],
           y: intersectPositions.includes(node.type)
             ? 250
             : (startY + node.index * 100)
@@ -179,22 +180,18 @@ function IntermediateKG({ data }) {
       ],
       layout: {
         name: 'preset',  // 使用preset布局以保持固定位置
-        fit: true,
-        padding: 50
+        fit: false,
       },
+      maxZoom: 1,
       userZoomingEnabled: false,
       userPanningEnabled: false,
     });
 
     cyRef.current = cy;
-
-    // 添加点击事件
-    cy.on('tap', 'node', (evt) => {
-      const node = evt.target;
-      // console.log('Clicked node:', node.id());
-    });
+    const stopFitting = fitPreviewGraph(cy);
 
     return () => {
+      stopFitting();
       if (cyRef.current) {
         cyRef.current.destroy();
       }
@@ -205,8 +202,8 @@ function IntermediateKG({ data }) {
     <div
       ref={containerRef}
       style={{
-        width: 672,
-        height: 472,
+        width: '100%',
+        height: 'clamp(212px, 40vw, 472px)',
         backgroundColor: '#F7F7F74D',
         borderRadius: '8px',
         textAlign: 'left'

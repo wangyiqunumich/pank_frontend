@@ -1,6 +1,6 @@
 {
   "header": {
-    "backText": "Back to Subagent Library",
+    "backText": "Back to Tools",
     "title": "GWAS Explorer",
     "version": "v1.0",
     "badges": [
@@ -33,7 +33,7 @@
     "traitTitle": "Trait and population",
     "traitText": "PanKgraph GWAS is focused on Type 1 Diabetes (T1D) and uses a fixed population of individuals from the T1D meta-analysis cohorts.",
     "whatNextTitle": "What happens next?",
-    "whatNextDescription": "We will check whether your SNP is included in PanKgraph GWAS and redirect you to the GWAS results page with summary statistics, association context, and links to relevant genes and pathways.",
+    "whatNextDescription": "PanKgraph opens the matching GWAS record. If several signals match, you can choose which one to explore.",
     "workflow": [
       {
         "title": "SNP",

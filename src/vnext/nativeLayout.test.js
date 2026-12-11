@@ -31,6 +31,27 @@ test('follow-up composer stays hidden until the initial question phase is known'
   </MemoryRouter>);
   expect(screen.queryByLabelText('Follow-up question')).toBeNull();
 });
+test('feedback question menu stays above the panel and Escape closes the menu first', async () => {
+  render(<MemoryRouter initialEntries={['/result-new2?provider=vnext&run_id=b']}>
+    <AgentResultLayout ResultView={RecordedResult} allowSearch showFloatingSearchBar />
+  </MemoryRouter>);
+  await screen.findByRole('button', { name: 'Q2 Recorded SST question' });
+  fireEvent.click(document.querySelector('[data-pank-feedback-launcher]'));
+  const panel = screen.getByRole('dialog', { name: 'Share your feedback' });
+  const select = panel.querySelector('.MuiSelect-select');
+  fireEvent.mouseDown(select, { button: 0 });
+  const menu = await screen.findByRole('listbox');
+  expect(Number(getComputedStyle(menu.closest('.MuiModal-root')).zIndex)).toBeGreaterThan(Number(panel.style.zIndex));
+  fireEvent.keyDown(menu, { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+  expect(screen.getByRole('dialog')).toBe(panel);
+  fireEvent.mouseDown(select, { button: 0 });
+  fireEvent.click(await screen.findByRole('option', { name: /Recorded SST question/ }));
+  await waitFor(() => expect(select.textContent).toContain('Q2'));
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+  fireEvent.keyDown(select, { key: 'Escape' });
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
 test('native shell follows recorded question anchors and sends free follow-ups through the adapter', async () => {
   render(<MemoryRouter initialEntries={['/result-new2?provider=vnext&run_id=b']}><AgentResultLayout ResultView={RecordedResult} allowSearch showFloatingSearchBar questionCharacterLimit={6000} /></MemoryRouter>);
   expect(await screen.findByRole('button',{name:'Q1 Recorded INS question'})).toBeTruthy();

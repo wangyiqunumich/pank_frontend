@@ -1,0 +1,107 @@
+.MuiContainer-root.intermediate-page {
+  --panel-spacing: clamp(16px, 2.2vw, 32px);
+  max-width: 1440px;
+  width: calc(100% - 40px);
+  margin: 48px auto 32px;
+  font-family: 'Open Sans', sans-serif;
+}
+
+.intermediate-question,
+.intermediate-panel {
+  padding: var(--panel-spacing);
+  border-radius: 20px;
+  min-width: 0;
+}
+
+.intermediate-question { background: #f2fafb; }
+.intermediate-question a {
+  color: #28777b;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+.intermediate-columns {
+  margin-top: var(--panel-spacing);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--panel-spacing);
+}
+
+.intermediate-panel {
+  background: #f9fafb;
+  border: 1px solid #e4e8ea;
+}
+
+.intermediate-panel h2 {
+  font-size: 22px;
+  margin: 0 0 12px;
+  font-weight: 800;
+}
+
+.intermediate-graph {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.intermediate-graph > div { margin: auto 0; }
+
+.intermediate-set,
+.intermediate-record-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.intermediate-set { justify-content: center; }
+.intermediate-set span { overflow-wrap: anywhere; }
+.intermediate-table .MuiTableCell-root {
+  text-align: center;
+  padding: 14px 6px;
+  overflow-wrap: anywhere;
+}
+.intermediate-table .MuiTableCell-head { font-weight: 700; }
+.intermediate-table .MuiTableRow-root:last-child td { border-bottom: 0; }
+
+@media (max-width: 1199px) {
+  .intermediate-columns { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 699px) {
+  .MuiContainer-root.intermediate-page {
+    width: calc(100% - 32px);
+    margin: 32px auto 24px;
+  }
+  .intermediate-question, .intermediate-panel { border-radius: 14px; }
+  .intermediate-question a { font-size: 14px; }
+  .intermediate-panel h2 { font-size: 18px; margin-bottom: 8px; }
+  .intermediate-records {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: white;
+    border: 1px solid #dce5e7;
+    border-radius: 10px;
+    font-size: 14px;
+  }
+  .intermediate-records li { padding: 12px; }
+  .intermediate-records li + li { border-top: 1px solid #dce5e7; }
+  .intermediate-record-header { justify-content: space-between; font-weight: 700; }
+  .intermediate-records dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 8px 0 0;
+    gap: 8px;
+    overflow-wrap: anywhere;
+  }
+  .intermediate-records dt { color: #526b76; font-size: 12px; }
+  .intermediate-records dd { margin: 2px 0 0; font-weight: 600; }
+}
+
+@media (min-width: 380px) and (max-width: 699px) {
+  .intermediate-records dl.intermediate-lead {
+    grid-template-columns: auto minmax(76px, 1fr) auto auto;
+    column-gap: clamp(8px, 3vw, 18px);
+  }
+}
