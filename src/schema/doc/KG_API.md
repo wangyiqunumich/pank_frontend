@@ -1,212 +1,128 @@
 ### PanKgraph Query API
 
-#### Table of Contents
-1. [Overview](#overview)
-2. [Usage](#usage)
-3. [Writing a Valid Query](#writing-a-valid-query)
-4. [Example Queries](#example-queries)
-5. [Interpreting query results](#interpreting-query-results)
+Send a read-only Cypher query to the public PanKgraph graph over HTTPS. No API key is required. This endpoint returns Neo4j nodes, relationships and scalar values. It provides no access to PostgreSQL, SQL evidence tables or source files.
 
----
+#### Run a query
 
-#### Overview
-The PanKgraph Query API provides a portal for users to submit queries and download query results. 
+**POST** `https://api.pankgraph.org/12/14/26/query`
 
-It is built on a robust and secure AWS infrastructure, leveraging API Gateway, Lambda, and Neptune for secure and efficient operations.
-
----
-
-#### Usage
-
-##### command line
-Use the following commands in your command line tool (e.g., Terminal for macOS or CMD for Windows) to submit queries. Replace `YOUR_QUERY` with your openCypher query.
+Look up CFTR by gene symbol. Copy this command into a Bash or Zsh terminal.
 
 ```bash
-curl -X POST \
-  'https://nzi5e9mb0f.execute-api.us-east-1.amazonaws.com/production/pank2-neo4j-api-development' \
+curl --fail-with-body -sS 'https://api.pankgraph.org/12/14/26/query' \
   -H 'Content-Type: application/json' \
-  -d '{"query": "YOUR_QUERY"}'
+  -d '{"query":"MATCH (g:Gene {name:$symbol}) RETURN g.id AS id, g.name AS gene, g.chr AS chr LIMIT 1","parameters":{"symbol":"CFTR"}}'
 ```
 
-To save the output to a file, append ` > result.txt` to the command.
-```bash
-curl -X POST \
-  'https://nzi5e9mb0f.execute-api.us-east-1.amazonaws.com/production/pank2-neo4j-api-development' \
-  -H 'Content-Type: application/json' \
-  -d '{"query": "YOUR_QUERY"}' > result.txt
+Use `query` for a single Cypher statement. The optional `parameters` object binds scalar values to names prefixed with `$` in the query. To save the response, append ` > result.json` to the command.
+
+```json
+{
+  "keys": ["id", "gene", "chr"],
+  "records": [{"id": "ENSG00000001626", "gene": "CFTR", "chr": "7"}],
+  "truncated": false,
+  "max_records": 1000,
+  "release_id": "PanKgraph_20261209_local_review"
+}
 ```
 
----
+Read rows from `records`. An empty array means there were no matches in the public graph. If `truncated` is true, refine your filters or return fewer fields. The endpoint date identifies the API version. Use `release_id` to identify the underlying data.
 
-#### Writing a Valid Query
+#### Explore the graph
 
-##### Cypher For PanKgraph schema
-Because PanKgraph is continuously updated, users are encouraged to explore the current node and relationship schema directly from the graph using Cypher. To list all node types and their counts in the latest database schema, run:
+The following examples are Cypher statements. Supply each as the value of `query`, using your client's JSON encoder. Labels, relationship types and properties are case-sensitive. Use `Gene` for genes.
 
-```bash
-curl -X POST \
-  'https://nzi5e9mb0f.execute-api.us-east-1.amazonaws.com/production/pank2-neo4j-api-development' \
-  -H 'Content-Type: application/json' \
-  -d '{"query": "MATCH (n) RETURN labels(n) AS NodeType, COUNT(n) AS Count ORDER BY Count DESC"}'
-```
-To inspect all supported relationship (edge) types and their frequencies:
-```bash
-curl -X POST \
-  'https://nzi5e9mb0f.execute-api.us-east-1.amazonaws.com/production/pank2-neo4j-api-development' \
-  -H 'Content-Type: application/json' \
-  -d '{"query": "MATCH ()-[r]->() RETURN type(r) AS RelationshipType, COUNT(r) AS Count ORDER BY Count DESC"}'
-```
+**Count nodes by label combination**
 
-##### Cypher Query Grammar
-The PanKgraph Query API accepts queries in the Cypher query language, a declarative graph query language designed for expressive and efficient querying in property graphs.
-
-##### Syntax Overview
-A valid Cypher query includes:
-- Keywords: including `MATCH`, `RETURN`, `WHERE`, `AS`, `ORDER BY`, `LIMIT`, etc.
-- Representation of nodes (`(movie:Movie)`), edges (`[:ACTED_IN]`), and properties (`movie.year`).
-
-To learn more about the cyhper, you can visit: [Wikipedia page for Cypher](https://en.wikipedia.org/wiki/Cypher_(query_language)).
-
-Once a node or relationship type is identified, you can inspect its attribute schema by querying one representative instance. For example, to view all properties associated with the gene node type:
 ```cypher
-MATCH (n:gene) 
-RETURN properties(n) 
-LIMIT 1
+MATCH (n)
+RETURN labels(n) AS NodeType, COUNT(n) AS Count
+ORDER BY Count DESC
 ```
 
-Resources:
-- To learn basic openCypher query syntax, refer to [this guide](https://neo4j.com/docs/cypher-manual/current/queries/basic/?utm_source=GSearch&utm_medium=PaidSearch&utm_campaign=Evergreen&utm_content=AMS-Search-SEMCE-DSA-None-SEM-SEM-NonABM&utm_term=&utm_adgroup=DSA&gad_source=1&gclid=CjwKCAiArva5BhBiEiwA-oTnXXVaj70Ck95TVwLXHnxpcTNpX0Vl_4xFUjGR7sQFMkm8mC3dFyfmWRoCNh0QAvD_BwE#find-nodes).
-- To learn openCypher grammar, please refer to [this page](https://opencypher.org/resources/).
+**Count directed relationships by type**
 
-#### Attention
-
-Due to how quotation marks are interpreted in `JSON` strings,
-when submitting queries via the command line,
-please ensure the query be within one line,
-and all quotation marks (`"` or `'`) replaced with `\"` to avoid syntax error.
-
-
-For example,
 ```cypher
-MATCH (n:gene {name: 'CFTR'})
-RETURN n
+MATCH ()-[r]->()
+RETURN type(r) AS RelationshipType, COUNT(r) AS Count
+ORDER BY Count DESC
 ```
-should be written into 
+
+These two inventories are computed for the public graph at release time. Donor, sample, metadata, provenance nodes and KEGG pathways are outside this query scope. Returned annotations retain their source and license fields where available.
+
+**Inspect a gene's properties**
+
 ```cypher
-MATCH (n:gene {name: \"CFTR\"}) RETURN n
+MATCH (n:Gene)
+RETURN properties(n) LIMIT 1
+```
+
+**Inspect an effector gene relationship**
+
+```cypher
+MATCH ()-[r:EFFECTOR_GENE_OF]->()
+RETURN properties(r) LIMIT 1
 ```
 
 #### Example queries
 
-Below are some example queries to help you get started.
+**Retrieve the CFTR gene node by Ensembl ID**
 
-- Get detailed information for gene `CFTR` (Ensembl ID = `ENSG00000001626
-`)
 ```cypher
-MATCH (n:gene {id:\"ENSG00000001626\"}) RETURN n
+MATCH (g:Gene {id:'ENSG00000001626'})
+RETURN g LIMIT 1
 ```
-or
+
+For a complete node, read `records[0].g.properties.id` for the biological identifier. The outer `id` and `element_id` describe Neo4j storage and can change between releases. A relationship has a `type`, endpoint identifiers and `properties`.
+
+**Count genes on chromosome X**
+
 ```cypher
-MATCH (n:gene) WHERE n.id=\"ENSG00000001626\" RETURN n
+MATCH (g:Gene {chr:'X'})
+RETURN count(g) AS genes
 ```
 
-- Count all genes on chromosome `X`
+**Find pancreatic eQTL variants for LIG3**
+
 ```cypher
-MATCH (n:gene {chr:\"X\"}) RETURN COUNT(n)
+MATCH (v:variants)-[r:PART_OF_QTL_SIGNAL]->(g:Gene {name:'LIG3'})
+WHERE r.tissue_id = 'UBERON_0001264' AND r.qtl_type = 'eQTL'
+RETURN DISTINCT v.id AS rsid
+ORDER BY rsid LIMIT 20
 ```
 
-- Find all fine-mapped eQTLs for gene `LIG3` in pancreas and return rs IDs
+This query returns variants represented by graph edges. It does not enumerate additional credible-set members stored in evidence tables.
+
+**Find effector genes for type 1 diabetes**
+
 ```cypher
-MATCH (v)-[r:fine_mapped_eQTL]->(g:gene {name:\"CFTR\"}) WHERE r.tissue_id = \"UBERON_0001264\" RETURN v.id
+MATCH (g:Gene)-[:EFFECTOR_GENE_OF]->(d:disease {id:'MONDO_0005147'})
+RETURN DISTINCT g.name AS gene
+ORDER BY gene LIMIT 20
 ```
-Note: cell type names are represented with biomedical ontology IDs in PanKgraph.
-So `Pancreas` is represented as `tissue_id = UBERON_0001264`.
-To get the list of supported cell types and corresponding ontology IDs, refer to [PanKgraph documentation (not finished)]().
 
-- Find all effectors genes for `type 1 diabetes` and return gene names
+**Find eQTL variants linked to genes annotated with hormone-mediated signaling**
+
 ```cypher
-MATCH (g)-[r:effector_gene]->(o:ontology {id:\"MONDO_0005147\"}) RETURN g.name
-```
-Note: similar to cell types, disease and phenotype names are also represented as ontology IDs.
-To get the list of supported diseases/phenotypes and corresponding ontology IDs, refer to [PanKgraph documentation (not finished)]().
-
-- Find 10 eQTL variants of genes in `hormone-mediated signaling pathway` (`GO:0009755`).
-```cypher
-MATCH (p:pathway {id: \"GO:0009755\"})<-[belong_to_pathway]-(g:gene)<-[fine_mapped_eQTL]-(v:sequence_variant) RETURN v LIMIT 10
-```
-Note: similar to cell types and disease names, pathway names are also represented as ontology IDs.
-To get the list of supported pathway names and corresponding ontology IDs, refer to [PanKgraph documentation (not finished)]().
-
-
-
-##### Graph Metadata
-To view nodes (entities) types, edges (relationships) types, and properties (attributes) in PanKgraph,
-you can refer to [PanKgraph documentation (not finished)]().
-
-By running the following queries with the query API, you could also get the most recent graph metadata.
-
-- Show all node types
-```cypher
-MATCH (n) RETURN labels(n) AS NodeType, COUNT(n) AS Count ORDER BY Count DESC
-```
-- Show all edge types
-```cypher
-MATCH ()-[r]->() RETURN type(r) AS RelationshipType, COUNT(r) AS Count ORDER BY Count DESC
-```
-- Show the properties of a node type (e.g., `gene`) by query one example node 
-```cypher
-MATCH (n:gene) RETURN properties(n) LIMIT 1
-```
-- Show the properties of an edge type (e.g., `effector_gene`) by query one example edge 
-```cypher
-MATCH ()-[r:effector_gene]-() RETURN properties(r) LIMIT 1
+MATCH (v:variants)-[r:PART_OF_QTL_SIGNAL]->(g:Gene)-[:FUNCTION_ANNOTATION]->(p:GO_term {id:'GO:0009755'})
+WHERE r.qtl_type = 'eQTL'
+RETURN DISTINCT v.id AS rsid, g.name AS gene LIMIT 10
 ```
 
----
+#### Supported syntax and limits
 
-#### Interpreting query results
+- Use one connected `MATCH` pattern with up to three fixed-length relationships, optional property maps, simple `WHERE` comparisons joined by `AND` or `OR`, and `RETURN`. You can use `DISTINCT`, `AS`, `ORDER BY`, `SKIP` up to 10,000 and `LIMIT`.
+- Functions include `labels`, `type`, `properties`, `keys`, `count`, `min`, `max`, `sum` and `avg`. Use a stable sort before paging. Full Cypher features such as procedures, subqueries, variable-length paths, writes and multiple statements are unavailable.
+- Requests are limited to 32 KiB and 8,192 query characters. Each query has a 10-second transaction timeout. Responses are capped at 1,000 rows and approximately 4 MiB.
+- Allow 30 requests per minute per IP address and up to three concurrent requests. On HTTP 429, wait before retrying.
 
-##### Output
+#### Troubleshooting
 
-The PanKgraph API returns results as a JSON string.
-
-Example output:
-```json
-{
-  "results": [{
-      "n": {
-        "~id": "ENSG00000001626",
-        "~entityType": "node",
-        "~labels": ["coding_elements", "gene"],
-        "~properties": {
-          "id": "ENSG00000001626",
-          "id_version": 18,
-          "name": "CFTR",
-          "HGNC_id": "HGNC:1884",
-          "HGNC_symbol": "CFTR",
-          "description": "CF transmembrane conductance regulator [Source:HGNC Symbol;Acc:HGNC:1884]",
-          "chr": "7",
-          "start_loc": 117287120,
-          "end_loc": 117715971,
-          "strand": "1",
-          "GC_percentage": 36.9,
-          "type": "protein_coding",
-          "link": "https://www.ensembl.org/id/ENSG00000001626",
-          "gencode_annotation": "nan",
-          "synonym": "ABC35;MRP7;TNR-CFTR;CFTR/MRP;ABCC7;CF;DJ760C5.1",
-          "data_version": "GRCh38.p14",
-          "data_source": "Ensembl"
-        }
-      }
-    }]
-}
-```
-Query results can be processed using programming libraries,
-e.g., [`json` package](https://docs.python.org/3/library/json.html) of Python.
-
-##### Error messages
-If the query fails, the response starts with `"Error"`.
-- Error 400: Query failed. Check your Cypher query syntax.
-- Error 404: Access denied. Contact the PanKgraph team (`fan.feng@vumc.org`) for support.
-- Internal server error: Query took longer than 30 seconds and was terminated.
-
+| HTTP status | What to do |
+| --- | --- |
+| 400 | Check the JSON, parameters, supported syntax, labels and properties. |
+| 405 | Use POST. |
+| 413 or 415 | Reduce the request size or set Content-Type to application/json. |
+| 429 | Slow down and retry later. |
+| 503 | The read-only graph is unavailable. Retry later. |
+| 504 | Narrow the pattern or add a selective filter to reduce query time. |
