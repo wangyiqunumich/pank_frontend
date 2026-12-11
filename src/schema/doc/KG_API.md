@@ -1,36 +1,125 @@
-### PanKgraph Query API
-
-Send a read-only Cypher query to the public PanKgraph graph over HTTPS. No API key is required. This endpoint returns Neo4j nodes, relationships and scalar values. It provides no access to PostgreSQL, SQL evidence tables or source files.
-
-#### Run a query
+# PanKgraph Query API
 
 **POST** `https://api.pankgraph.org/12/14/26/query`
 
-Look up CFTR by gene symbol. Copy this command into a Bash or Zsh terminal.
+Query the public PanKgraph knowledge graph with read-only Cypher. No API key is required. You can retrieve nodes, relationships and their properties. The API does not provide access to PostgreSQL evidence tables or source files.
+
+## Find a gene with curl
+
+Run this command in Bash or Zsh to look up **CFTR**. Change the value of `symbol` to look up another gene.
 
 ```bash
-curl --fail-with-body -sS 'https://api.pankgraph.org/12/14/26/query' \
+curl -sS --fail-with-body 'https://api.pankgraph.org/12/14/26/query' \
   -H 'Content-Type: application/json' \
-  -d '{"query":"MATCH (g:Gene {name:$symbol}) RETURN g.id AS id, g.name AS gene, g.chr AS chr LIMIT 1","parameters":{"symbol":"CFTR"}}'
+  -d '{
+    "query": "MATCH (g:Gene {name:$symbol}) RETURN g.id AS id, g.chr AS chr LIMIT 1",
+    "parameters": {"symbol": "CFTR"}
+  }'
 ```
 
-Use `query` for a single Cypher statement. The optional `parameters` object binds scalar values to names prefixed with `$` in the query. To save the response, append ` > result.json` to the command.
+The response gives the Ensembl gene ID and chromosome. To save it as a file, add `-o result.json` immediately after `curl`.
 
 ```json
 {
-  "keys": ["id", "gene", "chr"],
-  "records": [{"id": "ENSG00000001626", "gene": "CFTR", "chr": "7"}],
+  "keys": ["id", "chr"],
+  "records": [{"id": "ENSG00000001626", "chr": "7"}],
   "truncated": false,
   "max_records": 1000,
   "release_id": "PanKgraph_20261209_local_review"
 }
 ```
 
-Read rows from `records`. An empty array means there were no matches in the public graph. If `truncated` is true, refine your filters or return fewer fields. The endpoint date identifies the API version. Use `release_id` to identify the underlying data.
+- `keys` lists the columns in the order requested. Each object in `records` is one row.
+- `truncated` indicates whether the API cut the response short. A query with `LIMIT 1` can return one row and `truncated: false` even if more matches exist.
+- `max_records` is the API row cap. Record `release_id` with your results to identify the graph version you queried.
 
-#### Explore the graph
+## Run a query in Python
 
-The following examples are Cypher statements. Supply each as the value of `query`, using your client's JSON encoder. Labels, relationship types and properties are case-sensitive. Use `Gene` for genes.
+This example uses only the Python 3 standard library. It sends one Cypher statement in `query` and binds `$symbol` to a value in the optional `parameters` object.
+
+```python
+import json
+from urllib.request import Request, urlopen
+
+URL = "https://api.pankgraph.org/12/14/26/query"
+
+def query(cypher, parameters=None):
+    body = {"query": cypher, "parameters": parameters or {}}
+    request = Request(
+        URL,
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    with urlopen(request, timeout=20) as response:
+        return json.load(response)
+
+result = query(
+    "MATCH (g:Gene {name:$symbol}) RETURN g.id AS id, g.chr AS chr LIMIT 1",
+    {"symbol": "CFTR"},
+)
+print(result["records"])
+```
+
+## Example queries
+
+To run any example below, replace the two arguments in the Python `query` call with the entire Cypher block enclosed in triple quotes. Use the same capitalization for labels, relationship types and property names.
+
+### Retrieve the CFTR node by Ensembl ID
+
+```cypher
+MATCH (g:Gene {id: 'ENSG00000001626'})
+RETURN g LIMIT 1
+```
+
+Read `records[0].g.properties.name` for the gene symbol and `records[0].g.properties.id` for the Ensembl ID. The outer `id` and `element_id` are Neo4j storage identifiers and can change across releases.
+
+### Count genes on chromosome X
+
+```cypher
+MATCH (g:Gene {chr: 'X'})
+RETURN count(g) AS genes
+```
+
+The example release contains **2,958** gene nodes on chromosome X.
+
+### Find pancreatic eQTL variants for LIG3
+
+```cypher
+MATCH (v:variants)-[r:PART_OF_QTL_SIGNAL]->(g:Gene {name: 'LIG3'})
+WHERE r.tissue_id = 'UBERON_0001264' AND r.qtl_type = 'eQTL'
+RETURN DISTINCT v.id AS rsid
+ORDER BY rsid LIMIT 20
+```
+
+The example release returns **rs2339123** and **rs28363289**. These variants have direct graph edges to LIG3. Additional credible-set members held only in evidence tables are outside the query scope.
+
+### Find effector genes for type 1 diabetes
+
+```cypher
+MATCH (g:Gene)-[:EFFECTOR_GENE_OF]->(d:disease {id: 'MONDO_0005147'})
+RETURN DISTINCT g.name AS gene
+ORDER BY gene LIMIT 20
+```
+
+This returns the first 20 distinct gene symbols in alphabetical order. To retrieve the next page, replace `LIMIT 20` with `SKIP 20 LIMIT 20` and keep the same sort order.
+
+### Link eQTL variants to hormone-mediated signaling
+
+Follow two relationships through the same gene. The first connects a variant to a gene through an eQTL signal. The second connects that gene to the Gene Ontology term for hormone-mediated signaling.
+
+```cypher
+MATCH (v:variants)-[r:PART_OF_QTL_SIGNAL]->(g:Gene)
+      -[:FUNCTION_ANNOTATION]->(p:GO_term {id: 'GO:0009755'})
+WHERE r.qtl_type = 'eQTL'
+RETURN DISTINCT v.id AS variant, g.name AS gene
+ORDER BY gene, variant LIMIT 10
+```
+
+Each row is a variant–gene pair. The GO annotation applies to the gene.
+
+## Explore the graph
+
+These two queries return public graph counts computed at release time. A node may have multiple labels, so each row in the first query represents a combination of labels. The second query counts each directed relationship once.
 
 **Count nodes by label combination**
 
@@ -40,7 +129,7 @@ RETURN labels(n) AS NodeType, COUNT(n) AS Count
 ORDER BY Count DESC
 ```
 
-**Count directed relationships by type**
+**Count relationships by type**
 
 ```cypher
 MATCH ()-[r]->()
@@ -48,81 +137,45 @@ RETURN type(r) AS RelationshipType, COUNT(r) AS Count
 ORDER BY Count DESC
 ```
 
-These two inventories are computed for the public graph at release time. Donor, sample, metadata, provenance nodes and KEGG pathways are outside this query scope. Returned annotations retain their source and license fields where available.
-
-**Inspect a gene's properties**
+**Inspect the properties of one gene**
 
 ```cypher
-MATCH (n:Gene)
-RETURN properties(n) LIMIT 1
+MATCH (g:Gene {name: 'CFTR'})
+RETURN properties(g) AS gene LIMIT 1
 ```
 
-**Inspect an effector gene relationship**
+**Inspect the properties of one effector gene relationship**
 
 ```cypher
-MATCH ()-[r:EFFECTOR_GENE_OF]->()
-RETURN properties(r) LIMIT 1
+MATCH (g:Gene)-[r:EFFECTOR_GENE_OF]->(d:disease {id: 'MONDO_0005147'})
+RETURN g.name AS gene, properties(r) AS relationship_properties
+ORDER BY gene LIMIT 1
 ```
 
-#### Example queries
+Properties vary by record. Check the source, version and license fields where available. An empty `records` array means the query found no matches in the public graph. Donor, sample, metadata and provenance nodes, as well as KEGG pathways, are excluded.
 
-**Retrieve the CFTR gene node by Ensembl ID**
+## Supported syntax and limits
 
-```cypher
-MATCH (g:Gene {id:'ENSG00000001626'})
-RETURN g LIMIT 1
-```
+Use one connected `MATCH` pattern with up to three fixed-length relationships. You can filter with property maps or simple `WHERE` comparisons joined by `AND` or `OR`. Return fields with `RETURN`, `DISTINCT` and `AS`. Supported functions include `labels`, `type`, `properties`, `keys`, `count`, `min`, `max`, `sum` and `avg`.
 
-For a complete node, read `records[0].g.properties.id` for the biological identifier. The outer `id` and `element_id` describe Neo4j storage and can change between releases. A relationship has a `type`, endpoint identifiers and `properties`.
+The API rejects writes, procedures, subqueries, variable-length paths and multiple statements. Use scalar parameter values.
 
-**Count genes on chromosome X**
-
-```cypher
-MATCH (g:Gene {chr:'X'})
-RETURN count(g) AS genes
-```
-
-**Find pancreatic eQTL variants for LIG3**
-
-```cypher
-MATCH (v:variants)-[r:PART_OF_QTL_SIGNAL]->(g:Gene {name:'LIG3'})
-WHERE r.tissue_id = 'UBERON_0001264' AND r.qtl_type = 'eQTL'
-RETURN DISTINCT v.id AS rsid
-ORDER BY rsid LIMIT 20
-```
-
-This query returns variants represented by graph edges. It does not enumerate additional credible-set members stored in evidence tables.
-
-**Find effector genes for type 1 diabetes**
-
-```cypher
-MATCH (g:Gene)-[:EFFECTOR_GENE_OF]->(d:disease {id:'MONDO_0005147'})
-RETURN DISTINCT g.name AS gene
-ORDER BY gene LIMIT 20
-```
-
-**Find eQTL variants linked to genes annotated with hormone-mediated signaling**
-
-```cypher
-MATCH (v:variants)-[r:PART_OF_QTL_SIGNAL]->(g:Gene)-[:FUNCTION_ANNOTATION]->(p:GO_term {id:'GO:0009755'})
-WHERE r.qtl_type = 'eQTL'
-RETURN DISTINCT v.id AS rsid, g.name AS gene LIMIT 10
-```
-
-#### Supported syntax and limits
-
-- Use one connected `MATCH` pattern with up to three fixed-length relationships, optional property maps, simple `WHERE` comparisons joined by `AND` or `OR`, and `RETURN`. You can use `DISTINCT`, `AS`, `ORDER BY`, `SKIP` up to 10,000 and `LIMIT`.
-- Functions include `labels`, `type`, `properties`, `keys`, `count`, `min`, `max`, `sum` and `avg`. Use a stable sort before paging. Full Cypher features such as procedures, subqueries, variable-length paths, writes and multiple statements are unavailable.
-- Requests are limited to 32 KiB and 8,192 query characters. Each query has a 10-second transaction timeout. Responses are capped at 1,000 rows and approximately 4 MiB.
-- Allow 30 requests per minute per IP address and up to three concurrent requests. On HTTP 429, wait before retrying.
-
-#### Troubleshooting
-
-| HTTP status | What to do |
+| Resource | Limit |
 | --- | --- |
-| 400 | Check the JSON, parameters, supported syntax, labels and properties. |
-| 405 | Use POST. |
-| 413 or 415 | Reduce the request size or set Content-Type to application/json. |
-| 429 | Slow down and retry later. |
-| 503 | The read-only graph is unavailable. Retry later. |
-| 504 | Narrow the pattern or add a selective filter to reduce query time. |
+| Request | 32 KiB of JSON and 8,192 characters of Cypher |
+| Query | 10 seconds per transaction and up to 24 return expressions |
+| Response | 1,000 rows or approximately 4 MiB, whichever comes first |
+| Pagination | `SKIP` up to 10,000 rows with a consistent `ORDER BY` |
+| Traffic | 30 requests per minute per IP address and up to 3 concurrent queries across the service |
+
+## Troubleshooting
+
+| HTTP status | What to try |
+| --- | --- |
+| 400 | Check the JSON, parameter names, supported syntax and capitalization. |
+| 405 | Send a POST request. Opening the URL in a browser sends GET. |
+| 413 | Reduce the JSON request size. |
+| 415 | Set `Content-Type` to `application/json`. |
+| 429 | Pause before retrying and reduce concurrent requests. |
+| 503 | The graph is temporarily unavailable. Retry later. |
+| 504 | Narrow the pattern with a gene ID, tissue or other selective filter. |
