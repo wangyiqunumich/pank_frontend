@@ -77,8 +77,3 @@ export const ensurePlannerAgentBaseUrl = async ({ force = false } = {}) => {
 		plannerEndpointCheckPromise = null;
 	}
 };
-
-if (typeof window !== 'undefined') {
-	// Probe once when the website starts; runtime uses cached selection unless force=true.
-	void ensurePlannerAgentBaseUrl();
-}

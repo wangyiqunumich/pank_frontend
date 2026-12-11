@@ -80,6 +80,12 @@ export function withLiteratureReferences(tabs = {}, literature, runId = 'main') 
   return { ...tabs, references: Object.fromEntries(Object.entries(references).sort((a,b) => a[1].citation_number - b[1].citation_number)) };
 }
 
+export function templateRunPath(runId) {
+  return typeof runId === 'string' && runId.startsWith('simple-template-')
+    ? `/result-new2?${new URLSearchParams({ provider: 'vnext', run_id: runId })}`
+    : null;
+}
+
 export function selectedResultParams(searchState, item) {
   const { sourceTerm, targetTerm, relationship } = searchState;
   return new URLSearchParams({

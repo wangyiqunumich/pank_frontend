@@ -1,6 +1,6 @@
 {
   "header": {
-    "backText": "Back to Subagent Library",
+    "backText": "Back to Tools",
     "title": "QTL Explorer",
     "version": "v1.0",
     "badges": [
@@ -105,15 +105,15 @@
   "shared": {
     "infoBar": "PanKgraph QTL currently focuses on Type 1 Diabetes (T1D) and uses a fixed population.",
     "whatNextTitle": "What happens next?",
-    "whatNextDescription": "PanKgraph will check whether this SNP-gene pair exists in the QTL database and take you to the QTL results page with evidence, association statistics, and linked knowledge.",
+    "whatNextDescription": "PanKgraph opens the matching QTL record. If several records match, you can choose which one to explore.",
     "workflow": [
       {
         "title": "Your Input",
-        "text": "SNP + Gene pair"
+        "text": "Gene, SNP or pair"
       },
       {
         "title": "PanKgraph QTL",
-        "text": "Check pair evidence"
+        "text": "Find matching records"
       },
       {
         "title": "QTL Results",

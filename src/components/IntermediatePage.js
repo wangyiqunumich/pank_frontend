@@ -1,6 +1,7 @@
 import './styles.css';
 
 import React, {
+  useCallback,
   useEffect,
   useMemo,
   useState,
@@ -8,7 +9,7 @@ import React, {
 
 import DOMPurify from 'dompurify';
 import JSON5 from 'json5';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   useDispatch,
   useSelector,
@@ -50,16 +51,15 @@ import EmptyErrorState from './EmptyErrorState';
 import notRelevant from '../image/not_relevant.png';
 import { queryQueryResult } from '../redux/queryResultSlice';
 import { apiPath, conventionalDownloadUrl } from '../vnext/api';
-import { selectedResultParams, templateRequest } from '../vnext/contracts';
+import useToolNavigation from '../vnext/useToolNavigation';
 import { getDevConfig } from '../vnext/runtimeConfig';
-import { toolSearchState, toolViewSchema } from '../vnext/toolSearch';
+import { groupToolResults, tabsQTL, toolLookupParams, toolSearchState, toolViewSchema } from '../vnext/toolSearch';
 import { setSearchTerms } from '../redux/searchSlice';
 import { queryViewSchema } from '../redux/viewSchemaSlice';
 import tooltipsSchema from '../schema/tool_tips_schema.json';
 import { trackGtagEvent } from '../utils/gtag';
 import {
   addHighlight,
-  getGeneSymbol,
   replaceVariables,
 } from '../utils/textProcessing';
 import IntermediateKG from './IntermediateKG';
@@ -70,37 +70,7 @@ const getTotalCredibleSetCount = (results = []) => (
   results.reduce((sum, result) => sum + (result?.credible_sets?.length || 0), 0)
 );
 
-export const tabsQTL = [
-  {
-    "label": "Pancreatic eQTL",
-    "data_source": "GTEx; SusieR", "dataset_id": "PKBDS6689QROA",
-    "folder": "1_eQTL-gtex-susie"
-  },
-  {
-    "label": "Islet eQTL",
-    "data_source": "INSPIRE; SusieR", "dataset_id": "PKBDS8062GYOQ",
-    "folder": "1_eQTL-inspire-susie"
-  },
-  {
-    "label": "Pancreatic splicing QTL",
-    "data_source": "splicing; GTEx", "dataset_id": "PKBDS2105PCON",
-    "folder": "1_sQTL-gtex-susie"
-  },
-  {
-    "label": "Islet exon QTL",
-    "data_source": "exon; INSPIRE", "dataset_id": "PKBDS9837ORWK",
-    "folder": "1_exonQTL-inspire-susie"
-  }
-];
-
-export const qtlGroupKey = (item) => {
-  const url = String(item.data_source_url || '').replace(/\/$/, '');
-  const source = tabsQTL.find(tab => url === `https://data.pankbase.org/curated-sets/${tab.dataset_id}` || (!url && item.source_id === tab.dataset_id));
-  if (source && (!item.source_id || item.source_id === source.dataset_id)) return source.data_source;
-  // Legacy fixtures may have only their old source label. New unknown sources
-  // must stay visible rather than disappear from every registered tab.
-  return url || item.source_id || item.data_source || 'Unclassified source';
-};
+export { tabsQTL, qtlGroupKey } from '../vnext/toolSearch';
 
 const WarningSNP = (
   <Alert
@@ -128,6 +98,13 @@ export function ErrorComponent(props) {
   return <EmptyErrorState {...props} />;
 }
 
+const trackIntermediateEvent = (eventName, params = {}) => {
+  trackGtagEvent(eventName, {
+    source: 'intermediate_page',
+    ...params,
+  });
+};
+
 function IntermediatePage({ onContinue }) {
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -135,6 +112,12 @@ function IntermediatePage({ onContinue }) {
 
   const vnextEnabled = getDevConfig().vnextEnabled;
   const location = useLocation();
+  const navigate = useNavigate();
+  const toolLookupId = location.state?.toolLookupId;
+  const prefetched = useSelector(({ queryResult }) =>
+    toolLookupId && toolLookupId === queryResult.queryResultRequestId ? queryResult.queryResult : null
+  );
+  const { start, pending, message } = useToolNavigation(location.search);
   const nativeSearchState = useMemo(() => toolSearchState(location.search), [location.search]);
   const nativeViewSchema = useMemo(() => toolViewSchema(nativeSearchState), [nativeSearchState]);
   const { viewSchema: legacyViewSchema } = useSelector((state) => state.viewSchema);
@@ -144,14 +127,14 @@ function IntermediatePage({ onContinue }) {
   const [searchAttempt, setSearchAttempt] = useState(0);
   const viewSchema = vnextEnabled ? nativeViewSchema : legacyViewSchema;
   const queryResult = vnextEnabled ? nativeQueryResult : legacyQueryResult;
-  const [cleanedQueryResult, setCleanedQueryResult] = useState(null);
+  const [legacyCleanedResult, setLegacyCleanedResult] = useState(null);
+  const cleanedQueryResult = vnextEnabled ? nativeQueryResult : legacyCleanedResult;
   const [isNeptune, setIsNeptune] = useState(false);
 
   useEffect(() => {
-    if (queryResult?.results) {
-      // console.log(queryResult.results);
+    if (!vnextEnabled && queryResult?.results) {
       let cleanedResult;
-      if (isNeptune) {
+      if (isNeptune && typeof queryResult.results === 'string') {
         const parsedRecords = JSON5.parse(queryResult.results) || [];
         cleanedResult = parsedRecords
           .map((record) => {
@@ -195,14 +178,14 @@ function IntermediatePage({ onContinue }) {
       }
       const normalizedResult = Array.isArray(cleanedResult) ? cleanedResult : [];
       if (normalizedResult.length === 0 || getTotalCredibleSetCount(normalizedResult) === 0) {
-        setCleanedQueryResult({ results: normalizedResult });
+        setLegacyCleanedResult({ results: normalizedResult });
         setError(true);
         setLoading(false);
         return;
       }
-      setCleanedQueryResult({ results: normalizedResult });
+      setLegacyCleanedResult({ results: normalizedResult });
     }
-  }, [queryResult]);
+  }, [queryResult, isNeptune, vnextEnabled]);
 
   const legacySearchState = useSelector((state) => state.search) || {
     sourceTerm: '',
@@ -221,14 +204,14 @@ function IntermediatePage({ onContinue }) {
   const [tableColumns, setTableColumns] = useState([]);
 
   const [toolTipsData, setToolTipsData] = useState({});
-  const [queryData, setQueryData] = useState([]);
-
-  const trackIntermediateEvent = (eventName, params = {}) => {
-    trackGtagEvent(eventName, {
-      source: 'intermediate_page',
-      ...params,
-    });
-  };
+  const queryData = useMemo(
+    () => cleanedQueryResult ? groupToolResults(cleanedQueryResult.results, searchState.relationship, vnextEnabled) : [],
+    [cleanedQueryResult, searchState.relationship, vnextEnabled]
+  );
+  const singleMatch = useMemo(() => {
+    const matches = queryData.flatMap(group => group.result);
+    return matches.length === 1 ? matches[0] : null;
+  }, [queryData]);
 
   const HtmlTooltip = styled(({ className, ...props }) => (
     <Tooltip {...props} classes={{ popper: className }} />
@@ -314,69 +297,6 @@ function IntermediatePage({ onContinue }) {
   };
 
   useEffect(() => {
-    const allResults = cleanedQueryResult?.results?.flatMap(result =>
-      (result?.credible_sets || []).map(cs => ({
-        ...cs,
-        gene_symbol: cs.gene_name || getGeneSymbol(cs.credible_set_id),
-      }))
-    ) || [];
-    // Group by data_source
-    const groupedResults = allResults.reduce((acc, item) => (
-      {
-        ...acc,
-        [vnextEnabled ? qtlGroupKey(item) : item.data_source]: [
-          ...(acc[vnextEnabled ? qtlGroupKey(item) : item.data_source] || []),
-          item
-        ]
-      }
-    ), {});
-    // Map to tabs or single result
-    const mappedResult = vnextEnabled && searchState.relationship === "GWAS" ? Object.entries(groupedResults).map(([label, result]) => ({ label, result })) : tabsEnabled ? tabsQTL.map(({ label, data_source }) => (
-      {
-        label,
-        result: groupedResults[data_source] || []
-      }
-    )) : [
-      {
-        label: "Pancreatic eQTL",
-        result: allResults
-      }
-    ];
-    if (vnextEnabled && searchState.relationship !== 'GWAS') {
-      Object.entries(groupedResults).filter(([key]) => !tabsQTL.some(tab => tab.data_source === key))
-        .forEach(([label, result]) => mappedResult.push({ label, result }));
-    }
-    // deduplicate results within each group
-    const deduplicatedResults = mappedResult.map(({ label, result }) => ({
-      label,
-      result: [
-        ...new Map(
-          result.map(
-            (cs, index) =>
-              [cs.edge_id || `${cs.data_source_url || cs.data_source}:${cs.credible_set_id}`,
-              { ...cs, credible_set: getCredibleSetLabel(cs, index + 1) }
-              ]
-          )
-        ).values()
-      ]
-    }));
-    // Jump to first SNP if only one result
-    if (deduplicatedResults.flatMap((group) => (group.result)).length === 1) {
-      const firstResult = deduplicatedResults.flatMap((group) => (group.result))[0];
-      handleSNPClick(firstResult);
-      return;
-    }
-    setQueryData(deduplicatedResults);
-  }, [cleanedQueryResult]);
-
-  useEffect(() => {
-    if (queryData.flatMap((group) => (group.result)).length === 1) {
-      const firstResult = queryData.flatMap((group) => (group.result))[0];
-      handleSNPClick(firstResult);
-    }
-  }, [queryData]);
-
-  useEffect(() => {
     const hasAnyCredibleSets = getTotalCredibleSetCount(cleanedQueryResult?.results || []) > 0;
     if (vnextEnabled) {
       // The request has its own timeout. A slow or failed request is not an
@@ -401,7 +321,7 @@ function IntermediatePage({ onContinue }) {
     }
 
     return () => clearTimeout(timer);
-  }, [cleanedQueryResult]);
+  }, [cleanedQueryResult, vnextEnabled]);
 
   // const getDescription = (name) => {
   //   const descriptions = {
@@ -427,13 +347,17 @@ function IntermediatePage({ onContinue }) {
     ))
     : 'Loading...';
 
-  const handleSNPClick = (item, eventName = 'intermediate_result_view_click') => {
-    if (!viewSchema.question_for_result) return;
+  const handleSNPClick = useCallback((item, eventName, tab) => {
+    if (!viewSchema?.question_for_result) return;
     trackIntermediateEvent(eventName, {
-      selected_tab: selectedTab,
+      selected_tab: tab,
       credible_set_id: item?.credible_set_id,
       lead_snp: item?.lead_snp,
     });
+    if (vnextEnabled) {
+      start(item, Boolean(singleMatch));
+      return;
+    }
     const {
       sourceTerm,
       targetTerm,
@@ -446,28 +370,26 @@ function IntermediatePage({ onContinue }) {
         credible_set_id: item.credible_set_id,
       } : {};
 
-    const params = vnextEnabled ? selectedResultParams(searchState, item) : new URLSearchParams({
+    const params = new URLSearchParams({
       ...additionalParams,
       sourceTerm: sourceTerm.includes("@") ? sourceTerm : `${sourceTerm}@${item[sourceTerm]}`,
       targetTerm: targetTerm.includes("@") ? targetTerm : `${targetTerm}@${item[targetTerm]}`,
       relationship,
     });
     const resultLayout = new URLSearchParams(window.location.search).get('resultLayout');
-    const resultPath = !vnextEnabled && resultLayout === 'old' ? '/result' : '/result-new';
-    window.location.href = `${resultPath}?${params.toString()}`;
-  };
+    const resultPath = resultLayout === 'old' ? '/result' : '/result-new';
+    const path = `${resultPath}?${params}`;
+    if (singleMatch) window.location.replace(path);
+    else window.location.assign(path);
+  }, [viewSchema, searchState, vnextEnabled, singleMatch, start]);
 
-  // function to get the credible set label based on the data source and index
-  const getCredibleSetLabel = (credibleSet, num) => {
-    const prefix = {
-      "GTEx; SusieR": "A",
-      "INSPIRE; SusieR": "B",
-      "splicing; GTEx": "C",
-      "exon; INSPIRE": "D",
-    }[vnextEnabled ? qtlGroupKey(credibleSet) : credibleSet.data_source] || "";
-    if (!prefix) return credibleSet.credible_set_id;
-    return `CredibleSet_${prefix}${num}`;
-  };
+  // Replace single-match bookmarks so Back cannot reopen the same result.
+  useEffect(() => {
+    if (singleMatch) {
+      const tab = queryData.find(group => group.result.length)?.label;
+      handleSNPClick(singleMatch, 'intermediate_result_view_click', tab);
+    }
+  }, [singleMatch, queryData, handleSNPClick]);
 
   const getFilteredResults = () => (
     queryData.find(item => item.label === selectedTab)?.result || []
@@ -511,7 +433,7 @@ function IntermediatePage({ onContinue }) {
 
   // read URL parameters and update Redux store
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(location.search);
     const sourceTerm = params.get('sourceTerm');
     const relationship = params.get('relationship');
     const targetTerm = params.get('targetTerm');
@@ -540,7 +462,7 @@ function IntermediatePage({ onContinue }) {
       const specificType = `${sourceTerm.includes("@") ? "specific" : "general"} - relationship - ${targetTerm.includes("@") ? "specific" : "general"}`;
       setToolTipsData(tooltipsSchema[questionType]?.[specificType]);
     }
-  }, []);
+  }, [dispatch, location.search]);
 
   useEffect(() => {
     if (vnextEnabled) {
@@ -550,11 +472,12 @@ function IntermediatePage({ onContinue }) {
       setError(false);
       setNativeQueryResult(null);
       setNativeSearchError(null);
-      setCleanedQueryResult(null);
       try {
-        const request = templateRequest(searchState);
-        setIsNeptune(false);
-        task = dispatch(queryQueryResult({ kind: 'credible_set', term: request.parameters.gene_id || request.parameters.variant_id || '', template_id: request.template_id, ...request.parameters }));
+        if (prefetched && !searchAttempt) {
+          setNativeQueryResult(prefetched);
+          return;
+        }
+        task = dispatch(queryQueryResult(toolLookupParams(searchState)));
         task.unwrap().then(result => { if (active) setNativeQueryResult(result); }).catch(failure => {
           if (active) { setNativeSearchError(failure); setError(true); setLoading(false); }
         });
@@ -581,7 +504,7 @@ function IntermediatePage({ onContinue }) {
       task.unwrap().catch(() => {});
       return () => { task?.abort(); };
     }
-  }, [viewSchema, searchState.sourceTerm, searchState.targetTerm, searchState.relationship, vnextEnabled, searchAttempt]);
+  }, [dispatch, viewSchema, searchState, vnextEnabled, searchAttempt, prefetched]);
 
   useEffect(() => {
     setTableColumns(
@@ -606,7 +529,7 @@ function IntermediatePage({ onContinue }) {
       : (partialCoverage ? 'No matching records in the indexed sources' : 'No matching records returned');
     const message = nativeSearchError
       ? (denied
-        ? 'The dev search could not authorize this request. Refresh the page to restore access, then retry the search.'
+        ? 'Refresh the page and retry the search. If access is still denied, contact support.'
         : 'The search could not be completed. Retry the search to check the available evidence; this failure does not indicate an absence of associations.')
       : (partialCoverage
         ? 'Only currently indexed source files were searched. Additional associations may not yet be indexed; this result does not establish that the association is absent.'
@@ -651,7 +574,13 @@ function IntermediatePage({ onContinue }) {
             <a
               href={"/"}
               style={{ color: "#398289", textDecoration: "none" }}
-              onClick={() => trackIntermediateEvent('intermediate_cancel_click')}
+              onClick={event => {
+                trackIntermediateEvent('intermediate_cancel_click');
+                if (toolLookupId) {
+                  event.preventDefault();
+                  navigate(-1);
+                }
+              }}
             >
               <Typography sx={{ fontFamily: 'Open Sans', color: "#398289", textDecoration: "underline", textUnderlineOffset: "3px", fontSize: "17px", marginBottom: "20px", fontWeight: 600 }}>
                 CANCEL
@@ -778,9 +707,11 @@ function IntermediatePage({ onContinue }) {
                       </IconButton>
                     }
                   >
-                    Select an SNP entry below and click "View" to see detailed relationship data
+                    Select “View” to open a record.
                   </Alert>
 
+                  {message && <Alert severity="error" sx={{ mb: 1 }}>{message}</Alert>}
+                  {pending && <Typography role="status" sx={{ mb: 1, color: '#006766' }}>{pending}</Typography>}
                   {/* Tabs */}
                   {tabsEnabled && <Tabs
                     value={selectedTab}
@@ -951,13 +882,15 @@ function IntermediatePage({ onContinue }) {
                                   </TableCell>))
                                 }
                                 <TableCell sx={{ verticalAlign: 'middle' }}>
-                                  <Typography sx={{
+                                  <Button disabled={Boolean(pending)} sx={{
+                                    textTransform: 'none', lineHeight: 1.5,
+                                    '&:hover': { backgroundColor: '#147E83' },
                                     cursor: 'pointer',
                                     fontFamily: 'Open Sans',
                                     fontSize: '16px', paddingY: '8px', paddingX: '12px', backgroundColor: '#219197',
                                     textAlign: 'center', borderRadius: '8px', color: 'white',
                                     fontWeight: 700,
-                                  }} onClick={() => handleSNPClick(item, 'intermediate_view_click')}>View</Typography>
+                                  }} onClick={() => handleSNPClick(item, 'intermediate_view_click', selectedTab)}>View</Button>
                                 </TableCell>
                               </TableRow>
                             )

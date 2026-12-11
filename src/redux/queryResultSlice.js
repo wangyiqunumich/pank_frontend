@@ -10,7 +10,7 @@ import { getDevConfig } from '../vnext/runtimeConfig';
 
 export const queryQueryResult = createAsyncThunk('/openCypherToQueryResult',
     async (payload, { signal }) => {
-        // Explicit typed tool searches use vNext only on enabled dev hosts.
+        // Typed tool searches use the configured vNext service.
         // Existing SQL/Cypher callers retain their original backend.
         if (payload.kind && getDevConfig().vnextEnabled) {
             const { rawResponse, isNeptune, ...parameters } = payload;
@@ -76,6 +76,7 @@ export const queryResultSlice = createSlice({
             })
             .addCase(queryQueryResult.fulfilled, (state, action) => {
                 state.queryResult = action.payload;
+                state.queryResultRequestId = action.meta.requestId;
                 state.queryQueryResultStatus = QueryStatus.fulfilled;
             })
             .addCase(queryQueryResult.rejected, (state, action) => {
