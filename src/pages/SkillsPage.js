@@ -151,7 +151,7 @@ export default function SkillsPage() {
             sx={{
               mt: 8,
               display: 'grid',
-              gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' },
+              gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' },
               gap: { xs: 3, md: 4 },
             }}
           >
