@@ -10,6 +10,25 @@ const FALLBACK_FAILURE = {
   retryable: true, suggestions: [],
 };
 
+const MODEL_CAPACITY = {
+  category: 'rate_limited', title: 'Model at capacity',
+  message: 'Please try again later.', retryable: true, editable: false, suggestions: [],
+};
+
+function modelAtCapacity(run, error) {
+  const failures = [error, run?.error, run?.preview?.error,
+    ...(Array.isArray(run?.errors) ? run.errors : [])];
+  const recoveries = [run?.recovery, run?.plan?.recovery, run?.preview?.recovery, run?.error?.recovery, error?.recovery];
+  return [...failures, ...recoveries].some(value => {
+    const code = typeof value === 'string' ? value : value?.category || value?.code;
+    if (['rate_limited', 'rate_limit_error', 'model_at_capacity'].includes(code)) return true;
+    // Native failures currently wrap the provider's typed error in a message.
+    // Match that explicit model error, never a user's question or a generic 429.
+    return typeof value?.message === 'string' && /^Model API error:/i.test(value.message)
+      && /"type"\s*:\s*"rate_limit_error"/.test(value.message);
+  });
+}
+
 // Suggestion labels are display text; only the explicit instruction is submitted.
 // Recorded stage/tissue alternatives and availability claims must come from the server.
 function recoverySuggestions(suggestions) {
@@ -35,6 +54,7 @@ function errorCode(error) {
 
 function recoveryFor(run, error = '') {
   if (['cancelled', 'superseded'].includes(run?.status)) return null;
+  if ((['failed', 'interrupted', 'partial'].includes(run?.status) || error) && modelAtCapacity(run, error)) return MODEL_CAPACITY;
   if (run?.status === 'partial' && run.errors?.some(item => item.component === 'formatter')) return { category: 'formatter', title: 'The answer could not finish', message: 'The retrieved graph is preserved. Retry formatting using the same evidence.', retryable: true, retryLabel: 'Retry answer', suggestions: [] };
   const plan = run?.plan;
   const terminalFailure = ['failed', 'interrupted'].includes(run?.status);
@@ -75,7 +95,7 @@ function recoveryFor(run, error = '') {
   if (terminalFailure || error || (run?.preview?.status === 'failed' && run.preview.preparation_complete !== false)) {
     const known = {
       timeout: ['The search took longer than expected', 'The search reached its time limit. This does not mean there are no matching records. Retry the same question; any evidence already retrieved is retained.', true],
-      rate_limited: ['The search service is busy', 'The search service temporarily limited requests. Wait briefly, then retry the same question. You do not need to change your filters.', true],
+      rate_limited: [MODEL_CAPACITY.title, MODEL_CAPACITY.message, true],
       budget_exhausted: ['The demo’s API budget is exhausted', 'The demo cannot make more model calls until its operator updates the budget. Changing your question will not resolve this problem.', false],
       authentication: ['A search service is unavailable', 'The server could not authenticate with a required search service. The demo operator needs to restore access; your question does not need changing.', false],
       authorization: ['A search service is unavailable', 'A required search service denied the server access. The demo operator needs to restore access; your question does not need changing.', false],
@@ -99,7 +119,7 @@ function recoveryEyebrow(category = '') {
     authentication: 'Authentication', authorization: 'Authorization', billing: 'Billing',
     budget_exhausted: 'Budget exhausted', clarification_required: 'Clarification required',
     graph_identity: 'Graph identity', graph_release_mismatch: 'Graph release mismatch', release_mismatch: 'Graph release mismatch',
-    planning_failure: 'Planning failure', query_validation: 'Query validation', rate_limited: 'Rate limited',
+    planning_failure: 'Planning failure', query_validation: 'Query validation', rate_limited: 'Please try later',
     timeout: 'Timeout', service_or_retrieval_failure: 'Unknown failure',
   };
   return labels[category] || 'Search recovery';
@@ -107,18 +127,19 @@ function recoveryEyebrow(category = '') {
 
 export function queryRecovery(run, error = '') {
   const issue = recoveryFor(run, error);
-  return issue ? {...issue, diagnostics: diagnosticsFor(run)} : null;
+  return issue ? {...issue, diagnostics: issue.category === 'rate_limited' ? [] : diagnosticsFor(run)} : null;
 }
 
 export default function QueryRecoveryDialog({issue, question, busy, onRevise, onRetry, onCancel}) {
   const [instruction, setInstruction] = useState('');
   const [countdown, setCountdown] = useState(0);
   const category = issue?.category || '';
+  const isCapacity = category === 'rate_limited';
   const isOperatorIssue = OPERATOR_CATEGORIES.has(category);
   const isReleaseMismatch = RELEASE_MISMATCH_CATEGORIES.has(category);
   const editRequired = category === 'clarification_required';
   const editable = issue?.editable ?? (!NON_EDITABLE_CATEGORIES.has(category));
-  const countDownSeconds = ['rate_limited', 'timeout'].includes(category) ? 12 : 0;
+  const countDownSeconds = category === 'timeout' ? 12 : 0;
 
   useEffect(() => {
     setInstruction('');
@@ -232,10 +253,10 @@ export default function QueryRecoveryDialog({issue, question, busy, onRevise, on
     </DialogContent>
 
     <DialogActions className="query-recovery-actions">
-      <Button className="query-recovery-cancel" onClick={onCancel}>Cancel query</Button>
-      <Button className="query-recovery-primary" variant={primaryLabel === 'Retry original question' ? 'outlined' : 'contained'} onClick={handlePrimary} disabled={busy || countdown > 0 || (editRequired && !instruction.trim()) || (!issue?.retryable && !isOperatorIssue && !isReleaseMismatch && !instruction.trim())}>
+      <Button className="query-recovery-cancel" onClick={onCancel}>{isCapacity ? 'Close' : 'Cancel query'}</Button>
+      {!isCapacity && <Button className="query-recovery-primary" variant={primaryLabel === 'Retry original question' ? 'outlined' : 'contained'} onClick={handlePrimary} disabled={busy || countdown > 0 || (editRequired && !instruction.trim()) || (!issue?.retryable && !isOperatorIssue && !isReleaseMismatch && !instruction.trim())}>
         {primaryLabel}
-      </Button>
+      </Button>}
     </DialogActions>
   </Dialog>;
 }

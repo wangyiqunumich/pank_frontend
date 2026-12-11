@@ -89,7 +89,7 @@ test('structured recovery needs a usable explanation before it can mask a known 
 
 test.each([
  ['timeout',true,'time limit'],
- ['rate_limited',true,'temporarily limited'],
+ ['rate_limited',true,'Please try again later.'],
  ['budget_exhausted',false,'operator updates the budget'],
  ['authentication',false,'authenticate'],
  ['query_validation',true,'did not preserve'],
@@ -131,4 +131,26 @@ test('valid literature-only and saved summary plans are not missing-step failure
       expect(queryRecovery({status,plan:{plan_mode,steps:[],clarification:null}})).toBeNull();
     }
   }
+});
+
+
+test('native model rate limit shows capacity only, without technical details or query editing', () => {
+ const run = {status:'interrupted', errors:[{component:'workflow',category:'infrastructure',
+  message:'Model API error: {"type": "rate_limit_error", "message": "10,000,000 input tokens per minute org private-id"}'}],
+  diagnostics:[{code:'E01.MODEL',message:'provider detail'}]};
+ const issue=queryRecovery(run);
+ expect(issue.title).toBe('Model at capacity');
+ const cancel=jest.fn();
+ render(<QueryRecoveryDialog issue={issue} question="Which variants are linked to CFTR splicing in the pancreas?" onCancel={cancel}/>);
+ expect(screen.getByText('Please try again later.')).toBeTruthy();
+ expect(screen.queryByLabelText('Tell us what to change')).toBeNull();
+ expect(screen.queryByRole('button',{name:/Retry/})).toBeNull();
+ expect(screen.queryByText(/tokens|private-id|provider detail|Unknown failure|Rate limited/i)).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Close',exact:true}));expect(cancel).toHaveBeenCalledTimes(1);
+});
+
+test('untyped service errors and biological text are not guessed to be model capacity', () => {
+ const issue=queryRecovery({status:'interrupted',question:'What is rate_limit_error?',errors:[{message:'Service HTTP 429'}]});
+ expect(issue.category).toBe('service_or_retrieval_failure');
+ expect(queryRecovery({status:'completed',errors:[{message:'Model API error: {"type":"rate_limit_error"}'}]})).toBeNull();
 });
