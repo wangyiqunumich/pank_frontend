@@ -1,7 +1,7 @@
 ### Statistics & data sources
 
-PanKgraph 11/04/2026 version: 5,454,692 nodes,
-7,262,719 relationships, and 25,687,709 supporting rows across 10 tables.
+PanKgraph 12/10/2026 version: 5,452,455 nodes,
+7,344,281 relationships, and 21,405,481 supporting rows across 7 tables.
 
 The interactive statistics page provides searchable entity and relationship counts,
 source-specific licenses, and PanKbase Data Library download pages where mapped.
