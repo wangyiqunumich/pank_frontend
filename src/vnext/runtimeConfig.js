@@ -2,7 +2,7 @@
 import { UI_BASE_PATH, TECH_DEMO, uiPath } from './hosting';
 export const isProductionHost = hostname => ['pankgraph.org', 'www.pankgraph.org'].includes(hostname);
 const production = isProductionHost(globalThis.location?.hostname);
-const DEFAULTS = Object.freeze({ vnextEnabled: TECH_DEMO || production, colocEnabled: production, apiBase: TECH_DEMO ? `${UI_BASE_PATH}/api` : production ? '/pankgraph-production/api' : '/pankgraph-vnext/api' });
+const DEFAULTS = Object.freeze({ vnextEnabled: TECH_DEMO || production, colocEnabled: false, apiBase: TECH_DEMO ? `${UI_BASE_PATH}/api` : production ? '/pankgraph-production/api' : '/pankgraph-vnext/api' });
 export const DIRECT_API_BASE = 'https://api-dev.pankgraph.org/pankgraph-vnext/api';
 let config = DEFAULTS;
 export const isDevHost = (hostname) => ['dev.pankgraph.org', 'localhost', '127.0.0.1'].includes(hostname) || (Boolean(UI_BASE_PATH) && hostname === 'jieliulab3.dcmb.med.umich.edu');

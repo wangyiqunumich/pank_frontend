@@ -10,7 +10,7 @@ describe('production hosting contract', () => {
     global.fetch = jest.fn();
     await runtime.loadDevConfig();
     expect(global.fetch).not.toHaveBeenCalled();
-    expect(runtime.getDevConfig()).toEqual({vnextEnabled:true,colocEnabled:true,apiBase:'/pankgraph-production/api'});
+    expect(runtime.getDevConfig()).toEqual({vnextEnabled:true,colocEnabled:false,apiBase:'/pankgraph-production/api'});
     expect(hosting.DEV_MODULES).toBe(true);
     expect(hosting.TECH_DEMO).toBe(false);
     expect(api.apiPath('/agent/v2/plans')).toBe('/pankgraph-production/api/agent/v2/plans');
