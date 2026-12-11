@@ -17,7 +17,6 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import InfoOutlineIcon from '@mui/icons-material/InfoOutlined';
 import MailIcon from '@mui/icons-material/Mail';
 import {
-  Backdrop,
   Box,
   Button,
   CircularProgress,
@@ -39,12 +38,10 @@ import {
 import { flaskBackendAxiosInstanceNew } from '../axios/axios';
 import { ErrorComponent } from '../components/IntermediatePage';
 import KnowledgeGraph from '../components/KnowledgeGraph';
-import VisuImage from '../image/output.png';
 import { queryAiAgent } from '../redux/aiAgentSlice';
 import { queryArticles } from '../redux/articlesSlice';
 import { queryQueryResultPage } from '../redux/queryResultPage';
 import { querySupportingMaterial } from '../redux/supportingMaterialSlice';
-import { queryImage } from '../redux/typeToImageSlice';
 import tooltipsSchema from '../schema/tool_tips_schema.json';
 import { addHighlight } from '../utils/textProcessing';
 import { DebugThinkingPanel } from './DebugThinkingPanel';
@@ -52,13 +49,11 @@ import SearchResultLoading from './loading';
 
 // const tabs = [
 //     { value: 'references', label: 'References' },
-//     { value: 'empirical_evidence', label: 'Empirical Evidence' },
 //     { value: 'pankbase_links', label: 'PanKbase Links' },
 //     { value: 'external_links', label: 'External Links' }
 // ];
 const tabLabels = {
     references: 'References',
-    empirical_evidence: 'Empirical Evidence',
     pankbase_links: 'PanKbase Links',
     external_links: 'External Links'
 };
@@ -234,7 +229,6 @@ function SearchResult() {
     const [tabOptions, setTabOptions] = useState(['references']);
 
     const { viewSchema } = useSelector((state) => state.viewSchema);
-    const { typeToImage } = useSelector((state) => state.typeToImage);
     const { agentRawResult } = useSelector((state) => state.aiAgent);
     const [aiAnswer, setAiAnswer] = useState('');
     // const [mainCypher, setMainCypher] = useState('');
@@ -245,7 +239,6 @@ function SearchResult() {
     const [referenceData, setReferenceData] = useState({});
     const [articlesData, setArticlesData] = useState([]);
     const [activeReference, setActiveReference] = useState(null);
-    const [imagePopupOpen, setImagePopupOpen] = useState(false);
     const [nextQuestions, setNextQuestions] = useState([{ question: '[WIP]' }]);
     const [allNextQuestions, setAllNextQuestions] = useState(null);
     const [error, setError] = useState(false);
@@ -312,18 +305,8 @@ function SearchResult() {
                 "query_result": graphData
             })).then((response) => {
                 setTabOptions(
-                    (tabs) => [...tabs, ...Object.keys(response.payload?.resources_tabs || {})]
+                    (tabs) => [...tabs, ...Object.keys(response.payload?.resources_tabs || {}).filter(key => key in tabLabels)]
                 );
-                const emp_evidence = response.payload?.resources_tabs?.empirical_evidence || {};
-                if (emp_evidence.lambda_function == "type_to_image") {
-                    console.log('Fetching image for empirical evidence:', emp_evidence);
-                    dispatch(queryImage({
-                        imageType: 'manhattan',
-                        link: `${emp_evidence.folder}/${emp_evidence.credible_set}`
-                    })).catch((error) => {
-                        console.log('[WARNING] Error fetching image:', error);
-                    });
-                }
                 setReferenceData(response.payload?.resources_tabs || {});
             });
         }
@@ -529,21 +512,6 @@ function SearchResult() {
             }} />
         </Box> :
         (<Container sx={{ width: '100%', overflowX: 'auto', maxWidth: '1440px', marginX: '20px', alignSelf: 'center', overflow: 'visible' }} maxWidth={false}>
-            <Backdrop
-                sx={(theme) => ({ color: '#fff', zIndex: theme.zIndex.drawer + 1 })}
-                open={imagePopupOpen}
-                onClick={() => setImagePopupOpen(false)}
-            >
-                <Box
-                    component="img"
-                    src={referenceData.empirical_evidence?.lambda_function ? (typeToImage?.length && `data:image/jpeg;base64,${typeToImage}`) : VisuImage}
-                    alt="Empirical Evidence"
-                    sx={{
-                        maxWidth: '100%',
-                        maxHeight: '100%',
-                    }}
-                />
-            </Backdrop>
             <Container sx={{
                 padding: 0, display: 'flex',
                 flexDirection: 'column', justifyContent: 'space-evenly',
@@ -886,98 +854,6 @@ function SearchResult() {
                                     </ListItem>
                                 </Link>
                             ))}
-                        </List>
-                    </Collapse>
-                    <Collapse in={currTab === 'empirical_evidence'}>
-                        <List sx={{ padding: '0px' }}>
-                            {referenceData?.empirical_evidence &&
-                                (<Box sx={{ flexDirection: 'row', display: 'flex', gap: '45px', alignItems: 'center' }}>
-                                    {(referenceData.empirical_evidence.lambda_function && !(typeToImage?.length)) ? (
-                                        <Box sx={{
-                                            backgroundColor: '#F2FAFB',
-                                            marginY: '14px',
-                                            marginLeft: '25px',
-                                            borderRadius: '10px',
-                                            marginRight: '10px',
-                                            minWidth: '250px',
-                                            minHeight: '250px',
-                                            position: 'relative',
-                                            display: 'flex',
-                                            justifyContent: 'center',
-                                            alignItems: 'center',
-                                        }} >
-                                            <CircularProgress sx={{}} />
-                                        </Box>
-                                    ) : (<Box sx={{ position: 'relative' }}>
-                                        <Box
-                                            component="img"
-                                            src={referenceData.empirical_evidence.lambda_function ?
-                                                (typeToImage?.length ? `data:image/jpeg;base64,${typeToImage}` : "")
-                                                : VisuImage}
-                                            alt="Empirical Evidence"
-                                            sx={{
-                                                maxHeight: '235px',
-                                                maxWidth: '500px',
-                                                marginY: '14px',
-                                                marginLeft: '25px',
-                                                borderRadius: '10px',
-                                                marginRight: '10px',
-                                            }}
-                                        />
-                                        <Link sx={{
-                                            textDecoration: 'none',
-                                            "& .MuiTypography-root:hover":
-                                                referenceData.empirical_evidence.legend === "View" ? {
-                                                    background: '#4A4A4B66',
-                                                    color: 'white',
-                                                    cursor: 'pointer',
-                                                } : {},
-                                        }}>
-                                            <Typography sx={{
-                                                position: 'absolute',
-                                                top: '26px',
-                                                left: '35px',
-                                                borderRadius: '6px',
-                                                padding: '4px 12px',
-                                                background: '#4A4A4BB2',
-                                                fontFamily: 'Open Sans',
-                                                fontSize: '13px',
-                                                fontWeight: 600,
-                                                color: 'white',
-                                                transition: 'background 0.2s ease',
-                                            }} onClick={
-                                                referenceData.empirical_evidence.legend === "View" ? () => setImagePopupOpen(true) : () => { }
-                                            }>
-                                                {referenceData.empirical_evidence.legend}
-                                            </Typography>
-                                        </Link>
-                                    </Box>)}
-                                    <Box>
-                                        <Typography sx={{ fontFamily: 'Open Sans', fontSize: '20px', fontWeight: 700 }}>
-                                            {referenceData.empirical_evidence.title}
-                                        </Typography>
-                                        <Typography sx={{ fontFamily: 'Open Sans', fontSize: '16px', fontWeight: 400, color: "#263238", paddingY: '24px' }}>
-                                            {referenceData.empirical_evidence.description}
-                                        </Typography>
-                                        {referenceData.empirical_evidence.link_text &&
-                                            <Link
-                                                href={referenceData.empirical_evidence.link || handleDownload2(referenceData.empirical_evidence.folder, referenceData.empirical_evidence.credible_set)}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                sx={{ textDecoration: "none" }}>
-                                                <Typography sx={{
-                                                    cursor: 'pointer',
-                                                    fontFamily: 'Open Sans',
-                                                    fontSize: '16px', paddingY: '10px', paddingX: '20px', backgroundColor: '#219197',
-                                                    textAlign: 'center', borderRadius: '10px', color: 'white',
-                                                    fontWeight: 600, width: 'fit-content',
-                                                }}>{referenceData.empirical_evidence.link_text}
-                                                </Typography>
-                                            </Link>}
-                                    </Box>
-                                </Box>
-                                )
-                            }
                         </List>
                     </Collapse>
                     <Collapse in={currTab === 'pankbase_links'}>

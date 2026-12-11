@@ -73,8 +73,8 @@ test('recorded functional asset remains evidence alongside the independent exten
     { resources_tabs: { empirical_evidence: other } },
   ] };
   const page = resolveResultPage({ result });
-  expect(page.resourceTabs.empirical_evidence_groups).toEqual([result.resources_tabs.empirical_evidence, association, other]);
-  expect(page.supportingTabs).toContainEqual({ id: 'empirical_evidence', label: 'Empirical Evidence' });
+  expect(page.resourceTabs.empirical_evidence_groups).toBeUndefined();
+  expect(page.supportingTabs).not.toContainEqual({ id: 'empirical_evidence', label: 'Empirical Evidence' });
   expect(result.resources_tabs.empirical_evidence.image_url).toBe('/api/resources/functionalplot');
 });
 
@@ -83,19 +83,17 @@ test('references and links use schema order and never accept a keyword URL', () 
     pankbase_links: [['Methods', 'https://example.org/methods']], external_links: [['Unsafe', 'bad', 'javascript:alert(1)']],
     empirical_evidence: { title: 'Association evidence', image_url: '/api/resources/plot' } } };
   const page = resolveResultPage({ result, agentKeywords: ['links', 'https://example.org/new'] });
-  expect(page.supportingTabs.map(t => t.id)).toEqual(['references', 'pankbase_links', 'empirical_evidence']);
+  expect(page.supportingTabs.map(t => t.id)).toEqual(['references', 'pankbase_links']);
   expect(page.resourceTabs.external_links).toEqual([]);
 });
 
-test('mixed source success and failure retains a scoped failure card', () => {
+test('mixed source status does not restore the retired tab', () => {
   const result = { ...graph(), resources: { resource_groups: [
     { status: 'available', resources_tabs: { empirical_evidence: { title: 'Returned source', image_url: '/api/resources/good' } } },
     { status: 'unavailable', source_key: 'source2', data_source: 'Study 2' },
   ] } };
   const page = resolveResultPage({ result });
-  expect(page.resourceTabs.empirical_evidence_groups).toHaveLength(2);
-  expect(page.resourceTabs.empirical_evidence_groups[1].description).toContain('Study 2');
-  expect(page.resourceTabs.empirical_evidence_groups[1].status).toBe('unavailable');
+  expect(page.resourceTabs.empirical_evidence_groups).toBeUndefined();
 });
 
 test('empty filters alone or an assay mention does not select functional data', () => {
@@ -108,7 +106,7 @@ test('loading and failed graph work keep the status view; explanation-only work 
   const result = { status: 'ready', completeness: 'failed', component_status: { graph: 'unavailable', resources: 'unavailable' } };
   const page = resolveResultPage({ result });
   expect(page.mainVisuals[0].status).toBe('unavailable');
-  expect(page.resourceTabs.empirical_evidence.status).toBe('unavailable');
+  expect(page.resourceTabs.empirical_evidence).toBeUndefined();
   expect(resolveResultPage({ result: {}, run: { plan: { answer_mode: 'explanation', steps: [] } } }).mainVisuals).toEqual([]);
 });
 
@@ -124,11 +122,11 @@ test('namespaced saved functional assets are available and never become an unava
   const result = {status:'ready',visual_material_kind:'functional_traces',source:{template_id:'functional_traces'},component_status:{resources:'available'},resources_tabs:{empirical_evidence:{title:'Selected cohort functional response',status:'available',image_url:'/pankgraph-vnext/api/resources/functionalplot',download_url:'/pankgraph-vnext/api/resources/functionalplot',link:'/pankgraph-vnext/api/resources/functionalplot'}}};
   const page = resolveResultPage({result});
   expect(page.mainVisuals).toEqual([]);
-  expect(page.supportingTabs.map(t=>t.id)).toEqual(['empirical_evidence']);
-  expect(page.resourceTabs.empirical_evidence.image_url).toBe(result.resources_tabs.empirical_evidence.image_url);
+  expect(page.supportingTabs.map(t=>t.id)).toEqual([]);
+  expect(page.resourceTabs.empirical_evidence).toBeUndefined();
   const independent = {title:'Independent source',image_url:'/pankgraph-vnext/api/resources/independent',download_url:'/pankgraph-vnext/api/resources/rawtable'};
   result.resources = {resource_groups:[{resources_tabs:{empirical_evidence:{...result.resources_tabs.empirical_evidence,image_url:'/api/resources/functionalplot'}}},{resources_tabs:{empirical_evidence:independent}}]};
-  expect(resolveResultPage({result}).resourceTabs.empirical_evidence_groups).toEqual(expect.arrayContaining([independent]));
+  expect(resolveResultPage({result}).resourceTabs.empirical_evidence_groups).toBeUndefined();
 });
 
 test('asset recognition permits only the two exact same-origin resource namespaces', () => {

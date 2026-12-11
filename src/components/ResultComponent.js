@@ -1,3 +1,4 @@
+import { visibleSupportingTabs } from '../utils/supportingTabs';
 import rehypeZeroPValues, {formatScientificProse} from '../vnext/pValueDisplay';
 // QuestionAnswerPage.jsx
 // Requires: @mui/material @mui/icons-material @emotion/react @emotion/styled @fontsource/open-sans
@@ -1033,14 +1034,17 @@ export default function QuestionAnswerPage({ data, contentAnchorPrefix }) {
         data?.visualMaterial?.onTabChange?.(newTab);
     };
 
+    const storedEvidenceTabs = data?.evidences?.tabs;
+    const evidenceTabs = React.useMemo(() => visibleSupportingTabs(storedEvidenceTabs), [storedEvidenceTabs]);
+
     const handleEvidenceTabChange = (newTab) => {
         setEvidenceTab(newTab);
-        data?.evidences?.onTabChange?.(newTab);
+        data?.evidences?.onTabChange?.(storedEvidenceTabs.indexOf(evidenceTabs[newTab]));
     };
 
     const referencesTabIndex = React.useMemo(
-        () => data?.evidences?.tabs?.findIndex(tab => tab.label?.toLowerCase() === "references") ?? -1,
-        [data?.evidences?.tabs]
+        () => evidenceTabs.findIndex(tab => tab.label?.toLowerCase() === "references"),
+        [evidenceTabs]
     );
 
     const handlePmidClick = React.useCallback((pmid) => {
@@ -1123,9 +1127,8 @@ export default function QuestionAnswerPage({ data, contentAnchorPrefix }) {
         };
     }, [activeReference, evidenceTab, referencesTabIndex]);
 
-    const evidenceTabs = data?.evidences?.tabs ?? [];
     const showVisualSection = Boolean(data?.visualMaterial);
-    const showEvidenceSection = Boolean(data?.evidences);
+    const showEvidenceSection = evidenceTabs.length > 0;
     const showFollowUpSection = Boolean(data?.followUp);
     const hasRenderableVisualTabs = visualTabs.length > 0;
     const preferFollowUpBeforeVisual = Boolean(

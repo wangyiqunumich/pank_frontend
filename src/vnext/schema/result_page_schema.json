@@ -724,11 +724,10 @@
   },
   "supporting_materials": {
     "title": "Supporting Material",
-    "format": "Keep existing reference cards, resource links and empirical-evidence panels.",
+    "format": "Display reference cards and resource links.",
     "order": [
       "references",
-      "links",
-      "empirical_evidence"
+      "links"
     ],
     "items": {
       "references": {
@@ -770,28 +769,6 @@
           }
         },
         "wording": "Label dataset, method, code, portal or entity record. A navigation link does not establish a measured finding."
-      },
-      "empirical_evidence": {
-        "title": "Empirical Evidence",
-        "renderer": "useResourcePanels",
-        "requires": [
-          "empirical_content_or_failure"
-        ],
-        "agent_keywords": [
-          "empirical_evidence",
-          "association_evidence",
-          "functional_evidence"
-        ],
-        "kg_relation_types": [
-          "part_of_QTL_signal",
-          "part_of_GWAS_signal",
-          "signal_COLOC_with"
-        ],
-        "data_binding": "resources_tabs.empirical_evidence and independent resources.resource_groups",
-        "tab_id": "empirical_evidence",
-        "format": "Source-scoped plot, description and download links; retain independent source groups.",
-        "wording": "Describe actual rendered measurements, source and context. Do not assume LD colors or tracks exist. Metadata-only indexes retain their metadata label.",
-        "deduplication": "Do not repeat the main functional plot asset here; preserve independent empirical sources and their availability states."
       }
     }
   },

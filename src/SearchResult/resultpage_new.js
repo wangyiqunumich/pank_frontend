@@ -53,11 +53,9 @@ import {
   STREAM_AGENT_BASE_URL,
 } from '../constants/apiEndpoints';
 import agentErrorImage from '../image/agent_error.png';
-import VisuImage from '../image/output.png';
 import { queryArticles } from '../redux/articlesSlice';
 import { queryQueryResultPage } from '../redux/queryResultPage';
 import { querySupportingMaterial } from '../redux/supportingMaterialSlice';
-import { queryImage } from '../redux/typeToImageSlice';
 import agentErrorSchema from '../schema/agent_error.json';
 import tooltipsSchema from '../schema/tool_tips_schema.json';
 import {
@@ -85,13 +83,11 @@ import {
 
 // const tabs = [
 //     { value: 'references', label: 'References' },
-//     { value: 'empirical_evidence', label: 'Empirical Evidence' },
 //     { value: 'pankbase_links', label: 'PanKbase Links' },
 //     { value: 'external_links', label: 'External Links' }
 // ];
 const tabLabels = {
     references: 'References',
-    empirical_evidence: 'Empirical Evidence',
     pankbase_links: 'PanKbase Links',
     external_links: 'External Links'
 };
@@ -548,7 +544,6 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
     const functionalAutoPromptRef = React.useRef(searchParams.get('prompt_source') === 'functional_data_auto');
 
     const { viewSchema } = useSelector((state) => state.viewSchema);
-    const { typeToImage } = useSelector((state) => state.typeToImage);
     const { agentRawResult } = useSelector((state) => state.aiAgent);
     const [aiAnswer, setAiAnswer] = useState('');
     // const [mainCypher, setMainCypher] = useState('');
@@ -560,7 +555,6 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
     const [articlesData, setArticlesData] = useState([]);
     const [referencesLoading, setReferencesLoading] = useState(false);
     const [literatureLoading, setLiteratureLoading] = useState(false);
-    const [imagePopupOpen, setImagePopupOpen] = useState(false);
     const [nextQuestions, setNextQuestions] = useState([]);
     const [allNextQuestions, setAllNextQuestions] = useState(null);
     const [agentErrorType, setAgentErrorType] = useState(null);
@@ -1365,16 +1359,6 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
             dispatch(querySupportingMaterial({
                 "query_result": graphData
             })).then((response) => {
-                const emp_evidence = response.payload?.resources_tabs?.empirical_evidence || {};
-                if (emp_evidence.lambda_function == "type_to_image") {
-                    console.log('Fetching image for empirical evidence:', emp_evidence);
-                    dispatch(queryImage({
-                        imageType: 'manhattan',
-                        link: `${emp_evidence.folder}/${emp_evidence.credible_set}`
-                    })).catch((error) => {
-                        console.log('[WARNING] Error fetching image:', error);
-                    });
-                }
                 setReferenceData(response.payload?.resources_tabs || {});
             });
         }
@@ -3476,98 +3460,6 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
         <AnswerMarkdown answer={overviewSummary} referenceAnchors={mainReferenceAnchorByPmid} legacyHtmlPlugin={rehypeRaw} />
     );
 
-    const empiricalEvidenceContent = referenceData?.empirical_evidence ? (
-        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 4, alignItems: 'center' }}>
-            {referenceData.empirical_evidence.lambda_function && !(typeToImage?.length) ? (
-                <Box sx={{
-                    backgroundColor: '#F2FAFB',
-                    borderRadius: 2,
-                    width: '100%',
-                    maxWidth: { xs: '100%', md: 520 },
-                    minHeight: 200,
-                    maxHeight: 260,
-                    height: 260,
-                    minWidth: 200,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                }}>
-                    <CircularProgress size={28} />
-                </Box>
-            ) : (
-                <Box sx={{ position: 'relative', width: '100%', maxWidth: { xs: '100%', md: 520 }, minHeight: 200, maxHeight: 260 }}>
-                    <Box
-                        component="img"
-                        src={referenceData.empirical_evidence.lambda_function ?
-                            (typeToImage?.length ? `data:image/jpeg;base64,${typeToImage}` : "")
-                            : VisuImage}
-                        alt="Empirical Evidence"
-                        sx={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: 2, cursor: 'pointer' }}
-                        onClick={() => {
-                            trackResultNewEvent('agent_result_image_popup_open_click', { source: 'empirical_evidence' });
-                            setImagePopupOpen(true);
-                        }}
-                    />
-                    <Typography
-                        onClick={() => {
-                            trackResultNewEvent('agent_result_image_popup_open_click', { source: 'empirical_evidence_label' });
-                            setImagePopupOpen(true);
-                        }}
-                        sx={{
-                            position: 'absolute',
-                            top: 12,
-                            left: 12,
-                            borderRadius: '6px',
-                            padding: '4px 10px',
-                            background: 'rgba(74, 74, 75, 0.7)',
-                            fontFamily: 'Open Sans',
-                            fontSize: '13px',
-                            fontWeight: 600,
-                            color: 'white',
-                            transition: 'background 0.2s ease',
-                            cursor: 'pointer',
-                            '&:hover': {
-                                background: 'rgba(74, 74, 75, 0.4)',
-                            },
-                        }}
-                    >
-                        View
-                    </Typography>
-                </Box>
-            )}
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <Typography sx={{ fontFamily: 'Open Sans', fontSize: 16, fontWeight: 700 }}>
-                    {referenceData.empirical_evidence.title}
-                </Typography>
-                <Typography sx={{ fontFamily: 'Open Sans', fontSize: 14, fontWeight: 400, color: '#263238' }}>
-                    {referenceData.empirical_evidence.description}
-                </Typography>
-                {referenceData.empirical_evidence.link_text ? (
-                    <Link
-                        href={referenceData.empirical_evidence.link || handleDownload2(referenceData.empirical_evidence.folder, referenceData.empirical_evidence.credible_set)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        sx={{ textDecoration: 'none' }}
-                    >
-                        <Typography sx={{
-                            cursor: 'pointer',
-                            fontFamily: 'Open Sans',
-                            fontSize: 14,
-                            paddingY: 1,
-                            paddingX: 2,
-                            backgroundColor: '#219197',
-                            textAlign: 'center',
-                            borderRadius: 2,
-                            color: 'white',
-                            fontWeight: 600,
-                            width: 'fit-content',
-                        }}>{referenceData.empirical_evidence.link_text}
-                        </Typography>
-                    </Link>
-                ) : null}
-            </Box>
-        </Box>
-    ) : null;
 
     const pankbaseItems = (referenceData?.pankbase_links || []).map((link, index) => ({
         id: index + 1,
@@ -3585,7 +3477,6 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
 
     const evidenceTabs = [
         (referencesItems.length || referencesLoading || debug) ? { label: 'References', items: referencesItems } : null,
-        empiricalEvidenceContent ? { label: 'Empirical Evidence', content: empiricalEvidenceContent } : null,
         pankbaseItems.length ? { label: 'Pankbase Links', items: pankbaseItems } : null,
         externalItems.length ? { label: 'External Links', items: externalItems } : null,
     ].filter(Boolean);
@@ -4206,26 +4097,6 @@ Please review this plan and provide edits if needed.`,
                     </Typography>
                 </Box>
             </Backdrop>
-            {referenceData?.empirical_evidence ? (
-                <Backdrop
-                    sx={(theme) => ({ color: '#fff', zIndex: theme.zIndex.drawer + 1 })}
-                    open={imagePopupOpen}
-                    onClick={() => {
-                        trackResultNewEvent('agent_result_image_popup_close_click');
-                        setImagePopupOpen(false);
-                    }}
-                >
-                    <Box
-                        component="img"
-                        src={referenceData.empirical_evidence?.lambda_function ? (typeToImage?.length && `data:image/jpeg;base64,${typeToImage}`) : VisuImage}
-                        alt="Empirical Evidence"
-                        sx={{
-                            maxWidth: '100%',
-                            maxHeight: '100%',
-                        }}
-                    />
-                </Backdrop>
-            ) : null}
             <Box sx={{ width: '100%', display: 'flex', justifyContent: 'center', px: { xs: 2, md: 3 }, py: 3 }}>
                 <Box sx={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 3 }}>
                     <Box id={`${anchorPrefix}-question-1`}>

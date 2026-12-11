@@ -57,7 +57,7 @@ Result page sections can include:
 - **Evidence tables**: structured records used in the answer, with options such as download and full-screen viewing.
 - **Interactive graph viewer**: the KG context used to support the answer.
 - **References**: supporting publications when available. In the example shown, the graph answer and evidence table were available while both literature services reported that they were unavailable.
-- **Empirical Evidence**: statistical or data-derived evidence from PanKgraph resources.
+- **QTL Browser**: when a result includes a supported QTL signal, select this tab in the visualization area to explore its credible set.
 - **PanKbase Links**: direct links back to relevant PanKbase records.
 - **External Links**: provenance links to outside databases and resources.
 - **Follow Up**: related questions you can ask next.

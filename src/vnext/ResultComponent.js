@@ -1,3 +1,4 @@
+import { visibleSupportingTabs } from '../utils/supportingTabs';
 import rehypeZeroPValues, {formatScientificProse} from './pValueDisplay';
 import {DEV_MODULES} from './hosting';
 import {setGuideActiveModule} from './moduleGuide/bridge';
@@ -1052,7 +1053,8 @@ export default function QuestionAnswerPage({ data, contentAnchorPrefix }) {
     const pageRootRef = React.useRef(null);
     const isSingleColumn = useMediaQuery("(max-width:1199.95px)");
     const visualTabs = data?.visualMaterial?.tabs ?? [];
-    const evidenceTabs = data?.evidences?.tabs ?? [];
+    const storedEvidenceTabs = data?.evidences?.tabs;
+    const evidenceTabs = React.useMemo(() => visibleSupportingTabs(storedEvidenceTabs), [storedEvidenceTabs]);
     const tabScope = data?.visualMaterial?.scopeKey ?? contentAnchorPrefix ?? data?.questionId;
     const [visualTab, setVisualTab] = useContentTab(visualTabs, tabScope, data?.visualMaterial?.requestedTab);
     const [evidenceTab, setEvidenceTab] = useContentTab(evidenceTabs, tabScope);
@@ -1079,12 +1081,12 @@ export default function QuestionAnswerPage({ data, contentAnchorPrefix }) {
 
     const handleEvidenceTabChange = (newTab) => {
         setEvidenceTab(newTab);
-        data?.evidences?.onTabChange?.(newTab);
+        data?.evidences?.onTabChange?.(storedEvidenceTabs.indexOf(evidenceTabs[newTab]));
     };
 
     const referencesTabIndex = React.useMemo(
-        () => data?.evidences?.tabs?.findIndex(tab => tab.label?.toLowerCase() === "references") ?? -1,
-        [data?.evidences?.tabs]
+        () => evidenceTabs.findIndex(tab => tab.label?.toLowerCase() === "references"),
+        [evidenceTabs]
     );
 
     const handlePmidClick = React.useCallback((pmid) => {
@@ -1168,7 +1170,7 @@ export default function QuestionAnswerPage({ data, contentAnchorPrefix }) {
     }, [activeReference, evidenceTab, referencesTabIndex]);
 
     const showVisualSection = Boolean(data?.visualMaterial);
-    const showEvidenceSection = Boolean(data?.evidences);
+    const showEvidenceSection = evidenceTabs.length > 0;
     const showFollowUpSection = Boolean(data?.followUp);
     const hasRenderableVisualTabs = visualTabs.length > 0;
     const preferFollowUpBeforeVisual = Boolean(

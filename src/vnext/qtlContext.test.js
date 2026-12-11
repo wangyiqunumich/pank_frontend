@@ -25,15 +25,15 @@ test('deduplicate source/set pairs without collapsing distinct sources or invent
   expect(qtlContexts(changed)).toHaveLength(2);
   expect(resolveResultPage({ result: { combined_query_result: { nodes: [], edges: [] } }, agentKeywords: ['qtl_browser'], state: { main_visual: 'qtl' } }).mainVisuals.map(view => view.id)).not.toContain('qtl_browser');
 });
-test('promotes only the matching QTL plot and preserves independent empirical content and raw assets', () => {
+test('legacy plot payloads never restore the retired tab or hide raw assets', () => {
   const empirical = { title: 'Old generated plot', data_source: 'PanKbase', data_source_url:'https://data.pankbase.org/curated-sets/PKBDS2105PCON/', credible_set: set, folder: '1_sQTL-gtex-susie', image_url: '/api/resources/oldplot' };
   const independent = { title: 'Independent source', image_url: '/api/resources/otherplot' };
   const changed = { ...result, resources_tabs: { empirical_evidence: empirical, empirical_evidence_groups: [empirical, independent] }, resources: { assets: [{ asset_id: 'raw', kind: 'association_tsv', media_type: 'text/tab-separated-values', url: '/api/resources/raw' }] } };
   const page = resolveResultPage({ result: changed });
-  expect(page.resourceTabs.empirical_evidence_groups).toEqual([independent]);
+  expect(page.resourceTabs.empirical_evidence_groups).toBeUndefined();
   expect(page.insertions[0].links[0].url).toBe('/api/resources/raw');
   schema.main_visuals.items.qtl_browser.enabled = false;
-  expect(resolveResultPage({ result: changed }).resourceTabs.empirical_evidence_groups).toEqual([empirical, independent]);
+  expect(resolveResultPage({ result: changed }).resourceTabs.empirical_evidence_groups).toBeUndefined();
   schema.main_visuals.items.qtl_browser.enabled = true;
 });
 

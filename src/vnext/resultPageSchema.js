@@ -1,4 +1,4 @@
-import { qtlContexts, qtlEdges, isQtlEmpirical, QTL_CONFIG } from './qtlContext';
+import { qtlContexts, qtlEdges } from './qtlContext';
 import { firstAvailableExpression } from './singleCellContext';
 import { normalizeExternalLinks, normalizeInternalLinks } from './externalLinks';
 import schema from './schema/activeResultPage';
@@ -14,7 +14,6 @@ const failure = value => ['partial', 'unavailable', 'failed', 'interrupted', 'ca
 const token = value => typeof value === 'string' && value.length <= 80 ? value.trim().toLowerCase() : '';
 const safeWebUrl = value => typeof value === 'string' && /^https?:\/\/[^\s]+$/i.test(value);
 export const isResultAssetUrl = value => typeof value === 'string' && /^\/(?:pankgraph-vnext\/)?api\/resources\/[a-zA-Z0-9_-]+$/.test(value);
-const assetIdentity = value => isResultAssetUrl(value) ? value.replace(/^\/pankgraph-vnext/, '') : '';
 
 function getGraphTypes(evidence, projection) {
   const steps = values(evidence?.steps);
@@ -66,29 +65,6 @@ function cleanResources(input) {
   return tabs;
 }
 
-function independentEmpirical(tabs, groups, functionalUrl) {
-  const candidates = [tabs.empirical_evidence, ...list(tabs.empirical_evidence_groups),
-    ...groups.map(group => group?.resources_tabs?.empirical_evidence || (failure(group?.status) ? {
-      id: group.source_key || group.asset_id,
-      status: 'unavailable', title: 'Source evidence unavailable',
-      description: `Could not retrieve source material for ${group.data_source || group.credible_set || 'one of the requested sources'}. Available evidence from other sources is preserved.`,
-    } : null))].filter(object);
-  const seen = new Set();
-  return candidates.filter(item => {
-    // Only the exact primary functional asset is removed; another source remains.
-    if (functionalUrl && assetIdentity(item.image_url) === assetIdentity(functionalUrl)) return false;
-    const key = [item.id, item.image_url, item.download_url || item.link, item.data_source, item.credible_set,
-      item.title, item.status].filter(Boolean).join('|');
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  }).map(item => ({ ...item,
-    image_url: isResultAssetUrl(item.image_url) ? item.image_url : undefined,
-    download_url: isResultAssetUrl(item.download_url) ? item.download_url : undefined,
-    link: isResultAssetUrl(item.link) ? item.link : undefined,
-  }));
-}
-
 export function resolveResultPage({ result, run, state, agentKeywords, resourceTabs } = {}) {
   const projection = result?.combined_query_result;
   const evidence = result?.evidence || run?.evidence || run?.preview?.evidence || {};
@@ -120,12 +96,8 @@ export function resolveResultPage({ result, run, state, agentKeywords, resourceT
   const graphExpected = projectionExists || (!functionalContext && !noGraphPlan
     && (!result || object(projection) || Boolean(evidence.graph_version) || Boolean(result?.component_status?.graph) || Boolean(run?.plan)));
   const qtl = qtlContexts(result);
-  const qtlSelected = schema.main_visuals.items.qtl_browser.enabled && qtl.some(c => c.available);
-  let empirical = independentEmpirical(tabs, groups, null).filter(entry => !(qtlSelected && QTL_CONFIG.supporting_material === 'main_visual_only' && isQtlEmpirical(entry, qtl)));
   const referencesPending = !functionalContext && pending(resourceStatus);
   const empiricalFailure = !functionalContext && failure(resourceStatus);
-  if (!empirical.length && empiricalFailure) empirical.push({ status: 'unavailable',
-    title: 'Supplementary resources unavailable', description: 'Some source files or plots could not be retrieved. This is a resource-availability limit, not evidence of biological absence.' });
   const moduleContexts = pankbaseContexts(projection);
   if (result?.source?.template_id === 'functional_traces') {
     const parameters = evidence.functional_filters || result.source.parameters;
@@ -138,9 +110,6 @@ export function resolveResultPage({ result, run, state, agentKeywords, resourceT
     }
   }
 
-  if (moduleContexts.functional_browser && functionalTyped) {
-    empirical = empirical.filter(entry => !(isResultAssetUrl(functionalImage) && assetIdentity(entry.image_url) === assetIdentity(functionalImage)));
-  }
   const facts = {
     ...Object.fromEntries(Object.keys(moduleContexts).map(id => [id + '_context', true])),
     downloadable_data_assets: rawLinks.length > 0,
@@ -154,7 +123,6 @@ export function resolveResultPage({ result, run, state, agentKeywords, resourceT
     genome_runtime_ready: false, verified_genome_tracks: false,
     references_or_pending: Object.keys(tabs.references).length > 0 || referencesPending,
     registered_links: tabs.pankbase_links.length > 0 || tabs.external_link_groups.length > 0,
-    empirical_content_or_failure: empirical.length > 0,
   };
   function select(id, definition) {
     const selected = definition.enabled !== false && !definition.hidden && definition.requires.every(name => facts[name] === true);
@@ -192,8 +160,8 @@ export function resolveResultPage({ result, run, state, agentKeywords, resourceT
   }
   if (!selectedSupporting.has('references')) tabs.references = {};
   if (!selectedSupporting.has('links')) { tabs.pankbase_links = []; tabs.external_links = []; tabs.external_link_groups = []; }
-  tabs.empirical_evidence = selectedSupporting.has('empirical_evidence') ? empirical[0] : undefined;
-  tabs.empirical_evidence_groups = selectedSupporting.has('empirical_evidence') ? empirical : [];
+  delete tabs.empirical_evidence;
+  delete tabs.empirical_evidence_groups;
   return { schemaVersion: schema.schema.version,
     summaryTitle: schema.ai_summary.title, mainVisualTitle: schema.main_visuals.title, supportingTitle: schema.supporting_materials.title,
     insertions, mainVisuals, pankbaseContexts: moduleContexts, qtlContexts: qtl, scBrowser: schema.main_visuals.items.single_cell_browser, resourceTabs: tabs,
