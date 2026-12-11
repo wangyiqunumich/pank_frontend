@@ -40,9 +40,20 @@
   },
   "scripts": {
     "start": "react-scripts start",
+    "start:hirn-demo": "bash scripts/start-hirn-demo.sh",
+    "start:hirn-standalone": "bash scripts/start-hirn-standalone.sh",
     "build": "react-scripts build",
     "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "eject": "react-scripts eject",
+    "build:scbrowser": "npm --prefix single-cell-browser ci --no-audit --no-fund && npm --prefix single-cell-browser run build",
+    "prebuild": "npm run build:scbrowser && npm run build:pankbase",
+    "prestart": "npm run build:scbrowser && npm run build:pankbase",
+    "build:pankbase": "npm --prefix pankbase-browser ci --no-audit --no-fund && npm --prefix pankbase-browser run build",
+    "prepare:pankbase": "python3 pankbase-browser/prepare-data.py",
+    "postbuild": "node scripts/write-module-release.cjs && node scripts/build-techdemo.cjs"
+  },
+  "jest": {
+    "transformIgnorePatterns": []
   },
   "eslintConfig": {
     "extends": [
@@ -63,6 +74,7 @@
     ]
   },
   "devDependencies": {
+    "http-proxy-middleware": "^2.0.7",
     "raw-loader": "^4.0.2",
     "raw.macro": "^0.7.0"
   }

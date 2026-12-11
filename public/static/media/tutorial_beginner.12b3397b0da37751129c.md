@@ -1,0 +1,1 @@
+../../../src/schema/doc/tutorial_beginner.md

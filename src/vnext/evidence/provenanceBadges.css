@@ -1,0 +1,15 @@
+/* Figma 2838:172: two linked chips; allow full content to wrap on small cards. */
+.xe-linked-badges.xe-record-footer .xe-footer-group { flex:0 1 auto; max-width:100%; }
+.xe-linked-badges.xe-record-footer :is(.xe-footer-source,.xe-footer-license) {
+  min-width:0; max-width:100%; padding:3px 10px; line-height:16px;
+  text-decoration:none; overflow-wrap:anywhere;
+}
+.xe-linked-badges.xe-record-footer .xe-footer-source { padding-left:8px; color:#4e7b7f; }
+.xe-linked-badges.xe-record-footer .xe-footer-license { color:#64748b; }
+.xe-linked-badges.xe-record-footer .xe-footer-version { min-width:0; }
+.xe-linked-badges.xe-record-footer .graph-panel-symbol { width:12px; height:12px; font-size:12px; color:inherit; }
+.xe-linked-badges.xe-record-footer .xe-footer-source > .graph-panel-symbol:first-child { width:14px; height:14px; color:#0f5f5b; }
+.xe-linked-badges.xe-record-footer .xe-footer-license .graph-panel-symbol { color:#94a3b8; }
+.xe-linked-badges.xe-record-footer a { display:inline-flex; align-items:center; gap:4px; color:inherit; }
+.xe-linked-badges.xe-record-footer a:hover { text-decoration:underline; }
+.xe-linked-badges.xe-record-footer a:focus-visible { outline:2px solid #0f766e; outline-offset:2px; }

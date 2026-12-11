@@ -1,3 +1,5 @@
+import { DEV_MODULES } from '../vnext/hosting';
+import '../components/floatingAction.css';
 import React, {
   useCallback,
   useEffect,
@@ -11,12 +13,10 @@ import { useLocation } from 'react-router-dom';
 
 import ChatBubbleOutlineRoundedIcon
   from '@mui/icons-material/ChatBubbleOutlineRounded';
-import ArrowDownwardRoundedIcon from '@mui/icons-material/ArrowDownwardRounded';
 import {
   Box,
   Container,
   FormControl,
-    IconButton,
   MenuItem,
   Select,
   useMediaQuery,
@@ -30,10 +30,12 @@ import starFilledIcon from '../image/star-filled.svg';
 import starIcon from '../image/star.svg';
 import { readConversationHistory } from '../utils/chatSessionStorage';
 import { trackGtagEvent } from '../utils/gtag';
+import { safeLocalStorage } from '../utils/safeStorage';
 import SearchResult from './result';
 
 const FEEDBACK_AUTO_PROMPT_DISABLED_KEY = 'pank_feedback_auto_prompt_disabled_v1';
 const FEEDBACK_AUTO_PROMPT_DELAY_MS = 30 * 1000;
+const AGENT_SIDEBAR_COLLAPSED_WIDTH = 80;
 
 const decodeBase64Utf8 = (value) => {
     if (!value) return '';
@@ -470,6 +472,7 @@ export function AgentResultLayout({
     getResultViewProps = (result, index) => ({ demoIndex: index + 1, result }),
     allowSearch = false,
     showFloatingSearchBar = false,
+    questionCharacterLimit = null,
 }) {
     const location = useLocation();
     const isResultNewRoute = location.pathname === '/result-new';
@@ -481,6 +484,7 @@ export function AgentResultLayout({
         }
     ]);
     const [searchQuery, setSearchQuery] = useState("");
+    const [followUpSubmitPending, setFollowUpSubmitPending] = useState(false);
     const [activeResultIndex, setActiveResultIndex] = useState(0);
     const [activeQuestionIndex, setActiveQuestionIndex] = useState(0);
     const [hoveredResultIndex, setHoveredResultIndex] = useState(null);
@@ -501,10 +505,7 @@ export function AgentResultLayout({
     const [feedbackError, setFeedbackError] = useState('');
     const [feedbackSuccessOpen, setFeedbackSuccessOpen] = useState(false);
     const [feedbackPromptOpen, setFeedbackPromptOpen] = useState(false);
-    const [feedbackAutoPromptDisabled, setFeedbackAutoPromptDisabled] = useState(() => {
-        if (typeof window === 'undefined') return false;
-        return window.localStorage.getItem(FEEDBACK_AUTO_PROMPT_DISABLED_KEY) === '1';
-    });
+    const [feedbackAutoPromptDisabled, setFeedbackAutoPromptDisabled] = useState(() => safeLocalStorage.getItem(FEEDBACK_AUTO_PROMPT_DISABLED_KEY) === '1');
     const [showScrollToPlanConfirmButton, setShowScrollToPlanConfirmButton] = useState(false);
     const menuTimersRef = useRef({ open: null, close: null });
     const feedbackPromptTimerRef = useRef(null);
@@ -516,11 +517,15 @@ export function AgentResultLayout({
     const scrollRafRef = useRef(null);
     const routeScrollResetRef = useRef({ frameIds: [], timeoutIds: [] });
     const scrollLockRef = useRef({ active: false, until: 0, index: null });
-    const activeMeta = contentMetaByIndex[activeResultIndex];
+    const currentLocationRef = useRef(location);
+    currentLocationRef.current = location;
+    const routeMetaKey = `${location.pathname}${location.search}`;
+    const resultMeta = contentMetaByIndex[activeResultIndex];
+    const activeMeta = !resultMeta?.metaRouteKey || resultMeta.metaRouteKey === routeMetaKey ? resultMeta : undefined;
     const routeQuestionKey = useMemo(() => {
         const params = new URLSearchParams(location.search || '');
         const decodedQuestion = decodeQuestionFromQueryParam(params.get('question'));
-        return `${location.pathname}::${decodedQuestion}`;
+        return JSON.stringify([location.pathname, decodedQuestion, params.get('session_id'), params.get('run_id'), params.get('result_id')]);
     }, [location.pathname, location.search]);
     const urlSessionId = useMemo(() => {
         const urlSessionId = new URLSearchParams(location.search).get('session_id') || '';
@@ -534,12 +539,16 @@ export function AgentResultLayout({
     const feedbackSessionId = activeMeta?.feedbackSessionId || urlSessionId || '';
     const activeQuestionComplete = activeMeta?.isQuestionComplete ?? false;
     const hideFloatingSearchBarByPhase = Boolean(activeMeta?.hideFloatingSearchBar);
-    const hasFloatingInputBar = Boolean(showFloatingSearchBar && !hideFloatingSearchBarByPhase);
+    const hasFloatingInputBar = Boolean(showFloatingSearchBar && activeMeta && !hideFloatingSearchBarByPhase && !followUpSubmitPending);
+    const inputError = questionCharacterLimit && Array.from(searchQuery).length > questionCharacterLimit
+        ? `Please shorten your question to ${questionCharacterLimit.toLocaleString('en-US')} characters or fewer. Your text has not been changed.` : '';
     const canSearch = allowSearch
         && (effectiveAllowMulti || showFloatingSearchBar)
         && !Boolean(activeMeta?.isPlanning)
         && (effectiveAllowMulti || activeQuestionComplete);
+    const isMobile = useMediaQuery('(max-width:599.95px), (max-width:999.95px) and (pointer:coarse)');
     const isSingleColumn = useMediaQuery("(max-width:1199.95px)");
+    const isDesktopSidebarVisible = useMediaQuery("(min-width:1000px)");
     const navigatorMenuVisible = isSingleColumn || menuOpen;
 
     const trackAgentEvent = (eventName, params = {}) => {
@@ -638,7 +647,7 @@ export function AgentResultLayout({
         let bestDistance = Number.POSITIVE_INFINITY;
 
         for (let i = 0; i < normalizedCount; i += 1) {
-            const target = document.getElementById(`${activeAnchorPrefix}-question-${i + 1}`);
+            const target = document.getElementById(feedbackQuestionsRef.current[i]?.anchorId || `${activeAnchorPrefix}-question-${i + 1}`);
             if (!target) continue;
             const rect = target.getBoundingClientRect();
             const inView = rect.top <= anchorY && rect.bottom >= anchorY;
@@ -656,6 +665,7 @@ export function AgentResultLayout({
     }, [primaryAnchorPrefix]);
 
     const buildFeedbackQuestionsFromContext = useCallback(() => {
+        if (Array.isArray(activeMeta?.questions) && activeMeta.questions.length) return activeMeta.questions;
         const params = new URLSearchParams(location.search || '');
         const nextSessionId = String(params.get('session_id') || '').trim();
         const urlQuestion = decodeQuestionFromQueryParam(params.get('question'));
@@ -689,7 +699,7 @@ export function AgentResultLayout({
         });
 
         return dedupedQuestions.map((query, index) => ({ id: index + 1, query }));
-    }, [location.search]);
+    }, [location.search, activeMeta?.questions]);
 
     const refreshFeedbackQuestions = useCallback(({ closePanel = false, resetMeta = false } = {}) => {
         const rebuiltResults = buildFeedbackQuestionsFromContext();
@@ -732,6 +742,7 @@ export function AgentResultLayout({
 
     const handleContentMeta = (index) => (meta) => {
         if (!meta) return;
+        if (index === activeResultIndex && meta.hideFloatingSearchBar) setFollowUpSubmitPending(false);
         setContentMetaByIndex((prev) => ({
             ...prev,
             [index]: {
@@ -759,7 +770,7 @@ export function AgentResultLayout({
 
         const anchorIds = Array.from(
             { length: navQuestions.length },
-            (_, index) => `${primaryAnchorPrefix}-question-${index + 1}`
+            (_, index) => navQuestions[index]?.anchorId || `${primaryAnchorPrefix}-question-${index + 1}`
         );
 
         const commitActiveQuestionIndex = (nextIndex) => {
@@ -864,10 +875,10 @@ export function AgentResultLayout({
                 scrollRafRef.current = null;
             }
         };
-    }, [navQuestions.length, primaryAnchorPrefix]);
+    }, [navQuestions, primaryAnchorPrefix]);
 
-    const handleSearch = () => {
-        if (!canSearch) return;
+    const handleSearch = async () => {
+        if (!canSearch || inputError) return;
         const trimmed = searchQuery.trim();
         if (!trimmed) return;
         trackAgentEvent('agent_result_search_submit_click', {
@@ -879,8 +890,15 @@ export function AgentResultLayout({
         // so /chat/message is called on the existing session instead of mounting a new component.
         const followUpHandler = activeMeta?.followUpHandler;
         if (followUpHandler) {
-            followUpHandler(trimmed);
-            setSearchQuery("");
+            const submittedLocation = location;
+            setFollowUpSubmitPending(true);
+            try {
+                const submitted = await followUpHandler(trimmed);
+                if (currentLocationRef.current === submittedLocation && submitted !== false) setSearchQuery(value => value.trim() === trimmed ? "" : value);
+            } catch (_) { /* Preserve the draft on submission failure. */ }
+            finally {
+                if (currentLocationRef.current === submittedLocation) setFollowUpSubmitPending(false);
+            }
             return;
         }
 
@@ -919,6 +937,7 @@ export function AgentResultLayout({
         trackAgentEvent('agent_result_feedback_close_click');
         setFeedbackOpen(false);
         setFeedbackError('');
+        document.querySelector('[data-pank-feedback-launcher]')?.focus({ preventScroll: true });
     };
 
     const clearFeedbackPromptTimer = () => {
@@ -930,9 +949,7 @@ export function AgentResultLayout({
     const disableAutoFeedbackPrompt = () => {
         trackAgentEvent('agent_result_feedback_prompt_dismiss_click');
         setFeedbackAutoPromptDisabled(true);
-        if (typeof window !== 'undefined') {
-            window.localStorage.setItem(FEEDBACK_AUTO_PROMPT_DISABLED_KEY, '1');
-        }
+        safeLocalStorage.setItem(FEEDBACK_AUTO_PROMPT_DISABLED_KEY, '1');
         clearFeedbackPromptTimer();
     };
 
@@ -995,7 +1012,7 @@ export function AgentResultLayout({
 
     const handleKeyPress = (e) => {
         if (!canSearch) return;
-        if (e.key === "Enter") {
+        if (e.key === "Enter" && !e.nativeEvent.isComposing) {
             trackAgentEvent('agent_result_search_submit_enter', {
                 query_length: String(searchQuery || '').trim().length,
                 active_result_index: activeResultIndex + 1,
@@ -1012,7 +1029,7 @@ export function AgentResultLayout({
             until: Date.now() + 600,
             index,
         };
-        const target = document.getElementById(`${primaryAnchorPrefix}-question-${index + 1}`);
+        const target = document.getElementById(navQuestions[index]?.anchorId || `${primaryAnchorPrefix}-question-${index + 1}`);
         target?.scrollIntoView({ behavior: "smooth", block: "start" });
     };
 
@@ -1106,6 +1123,8 @@ export function AgentResultLayout({
         });
 
         setContentMetaByIndex({});
+        setSearchQuery('');
+        setFollowUpSubmitPending(false);
         setActiveResultIndex(0);
         setActiveQuestionIndex(0);
         setFeedbackQuestionIndex(0);
@@ -1304,7 +1323,7 @@ export function AgentResultLayout({
                             {navQuestions.map((result, index) => {
                                 const isActive = activeQuestionIndex === index;
                                 const meta = contentMetaByIndex[index];
-                                const anchorPrefix = meta?.anchorPrefix || primaryAnchorPrefix;
+                                const anchorPrefix = result.anchorPrefix || meta?.anchorPrefix || primaryAnchorPrefix;
                                 const aiHeadings = meta?.aiHeadings || [];
                                 const showVisual = meta?.hasVisual ?? true;
                                 const showEvidences = meta?.hasEvidences ?? true;
@@ -1357,7 +1376,7 @@ export function AgentResultLayout({
                                                         cursor: "pointer",
                                                     }}
                                                 >
-                                                    AI Overview
+                                                    Agent overview
                                                 </button>
                                                 {aiHeadings.map((heading) => (
                                                     <button
@@ -1450,35 +1469,41 @@ export function AgentResultLayout({
                 </>
             )}
 
+            {inputError && <div role="alert" id="agent-followup-error" style={{ color: "#B91C1C", maxWidth: 1200, margin: "8px auto" }}>{inputError}</div>}
             {/* Floating search bar at bottom */}
-            {showFloatingSearchBar && !hideFloatingSearchBarByPhase ? (
+            <div className={`pank-result-footer${hasFloatingInputBar ? ' has-search' : ''}`}>
+            {hasFloatingInputBar ? (
                 <div
+                    className="pank-followup-bar"
                     style={{
-                        position: "sticky",
-                        bottom: 0,
                         backgroundColor: "#fff",
                         borderTop: "1px solid #e0e0e0",
                         boxShadow: "0 -2px 12px rgba(0,0,0,0.08)",
-                        padding: "16px",
-                        zIndex: 900,
                         marginTop: 8,
                         overflow: 'visible',
                     }}
                 >
-                    <div style={{ maxWidth: 1200, margin: "0 auto", display: "flex", gap: 12 }}>
+                    <div style={{ maxWidth: 1200, margin: "0 auto", display: "flex", alignItems: 'center', gap: isMobile ? 8 : 12 }}>
                         <input
                             type="text"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             onKeyPress={handleKeyPress}
+                            aria-label="Follow-up question"
+                            enterKeyHint="search"
+                            aria-invalid={Boolean(inputError)}
+                            aria-describedby={inputError ? 'agent-followup-error' : undefined}
                             placeholder="Enter your search query..."
                             disabled={!canSearch}
                             style={{
                                 flex: 1,
-                                padding: "12px 16px",
+                                minWidth: 0,
+                                boxSizing: 'border-box',
+                                height: isMobile ? 44 : undefined,
+                                padding: isMobile ? '10px 12px' : '12px 16px',
                                 borderRadius: 8,
                                 border: canSearch ? "1px solid #ddd" : "1px solid #C7DBDE",
-                                fontSize: 14,
+                                fontSize: isMobile ? 16 : 14,
                                 fontFamily: "inherit",
                                 outline: "none",
                                 transition: "border-color 0.2s ease",
@@ -1495,9 +1520,12 @@ export function AgentResultLayout({
                         />
                         <button
                             onClick={handleSearch}
-                            disabled={!canSearch}
+                            disabled={!canSearch || Boolean(inputError)}
                             style={{
-                                padding: "12px 24px",
+                                flexShrink: 0,
+                                height: isMobile ? 44 : undefined,
+                                padding: isMobile ? '10px 16px' : '12px 24px',
+                                whiteSpace: 'nowrap',
                                 borderRadius: 8,
                                 border: "none",
                                 backgroundColor: canSearch ? "#3A838B" : "#8EAEB3",
@@ -1518,86 +1546,130 @@ export function AgentResultLayout({
                         </button>
                     </div>
 
-                    <button
-                        type="button"
-                        onClick={openFeedbackModal}
-                        style={{
-                            position: 'absolute',
-                            right: 24,
-                            top: -60,
-                            zIndex: 1200,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 8,
-                            padding: '12px 24px',
-                            borderRadius: 10,
-                            border: 'none',
-                            backgroundColor: 'rgb(58, 131, 139)',
-                            color: '#FFFFFF',
-                            fontFamily: 'Open Sans, sans-serif',
-                            fontWeight: 600,
-                            fontSize: 16,
-                            cursor: 'pointer',
-                            boxShadow: '0 8px 20px rgba(77, 129, 138, 0.28)',
-                        }}
-                    >
-                        <ChatBubbleOutlineRoundedIcon sx={{ color: '#FFFFFF', fontSize: 20 }} />
-                        Give Feedback
-                    </button>
                 </div>
             ) : null}
 
-            {!hasFloatingInputBar ? (
+            <div className="pank-result-actions">
+
                 <button
                     type="button"
                     onClick={openFeedbackModal}
+                    data-pank-feedback-launcher
+                    aria-label="Give Feedback"
+                    className="pank-floating-action"
                     style={{
-                        position: 'fixed',
-                        right: 24,
-                        bottom: 24,
-                        zIndex: 1200,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 8,
-                        padding: '12px 24px',
-                        borderRadius: 10,
-                        border: 'none',
                         backgroundColor: 'rgb(58, 131, 139)',
                         color: '#FFFFFF',
-                        fontFamily: 'Open Sans, sans-serif',
-                        fontWeight: 600,
-                        fontSize: 16,
-                        cursor: 'pointer',
-                        boxShadow: '0 8px 20px rgba(77, 129, 138, 0.28)',
                     }}
                 >
-                    <ChatBubbleOutlineRoundedIcon sx={{ color: '#FFFFFF', fontSize: 20 }} />
-                    Give Feedback
+                    <ChatBubbleOutlineRoundedIcon sx={{ color: '#FFFFFF', fontSize: isMobile ? 16 : 20 }} />
+                    <span className="pank-floating-action-label">Give Feedback</span>
                 </button>
-            ) : null}
+            </div>
+            </div>
 
             {showScrollToPlanConfirmButton ? (
-                <IconButton
-                    aria-label="Scroll to bottom"
+                <Box
+                    aria-hidden="false"
                     onClick={scrollToPlanConfirmButton}
                     sx={{
                         position: 'fixed',
-                        left: '50%',
-                        transform: 'translateX(-50%)',
-                        bottom: 24,
+                        left: isDesktopSidebarVisible
+                            ? AGENT_SIDEBAR_COLLAPSED_WIDTH
+                            : 0,
+                        right: 0,
+                        bottom: 0,
                         zIndex: 1200,
-                        width: 48,
-                        height: 48,
-                        bgcolor: '#3A838B',
-                        color: '#FFFFFF',
-                        boxShadow: '0 8px 20px rgba(77, 129, 138, 0.28)',
-                        '&:hover': {
-                            bgcolor: '#2d6a70',
+                        display: 'flex',
+                        justifyContent: 'center',
+                        pt: 2.5,
+                        pb: 2,
+                        background: 'linear-gradient(to bottom, rgba(242, 247, 249, 0), rgba(242, 247, 249, 0.75) 42%, rgba(242, 247, 249, 0.9))',
+                        backdropFilter: 'blur(3px)',
+                        WebkitBackdropFilter: 'blur(3px)',
+                        pointerEvents: 'none',
+                        transition: 'left 220ms ease',
+                        '@keyframes scrollHintGlow': {
+                            '0%, 38%, 100%': { opacity: 0.28 },
+                            '16%': { opacity: 1 },
+                        },
+                        '@keyframes scrollHintSweep': {
+                            '0%': { backgroundPosition: '140% 0' },
+                            '100%': { backgroundPosition: '-40% 0' },
                         },
                     }}
                 >
-                    <ArrowDownwardRoundedIcon />
-                </IconButton>
+                    <Box
+                        component="button"
+                        type="button"
+                        aria-label="Scroll down and confirm"
+                        sx={{
+                            border: 0,
+                            p: 0,
+                            bgcolor: 'transparent',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            gap: 0.25,
+                            cursor: 'pointer',
+                            pointerEvents: 'auto',
+                            fontFamily: 'Open Sans, sans-serif',
+                        }}
+                    >
+                        <svg
+                            width="12"
+                            height="20"
+                            viewBox="0 0 12 20"
+                            fill="none"
+                            aria-hidden="true"
+                            style={{
+                                width: '12px',
+                                minWidth: '12px',
+                                maxWidth: '12px',
+                                height: '20px',
+                                minHeight: '20px',
+                                maxHeight: '20px',
+                                display: 'block',
+                                flex: '0 0 12px',
+                                color: '#219197',
+                                overflow: 'visible',
+                            }}
+                        >
+                            <path
+                                d="M1 3L6 8L11 3"
+                                stroke="currentColor"
+                                strokeWidth="1.5"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                style={{ animation: 'scrollHintGlow 2.2s ease-in-out infinite' }}
+                            />
+                            <path
+                                d="M1 11L6 16L11 11"
+                                stroke="currentColor"
+                                strokeWidth="1.5"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                style={{ animation: 'scrollHintGlow 2.2s ease-in-out 0.35s infinite' }}
+                            />
+                        </svg>
+                        <Box
+                            component="span"
+                            sx={{
+                                fontSize: 12,
+                                lineHeight: 1.3,
+                                fontWeight: 600,
+                                background: 'linear-gradient(90deg, #000 0%, #000 40%, #7BC9C9 50%, #000 60%, #000 100%)',
+                                backgroundSize: '220% 100%',
+                                backgroundClip: 'text',
+                                WebkitBackgroundClip: 'text',
+                                color: 'transparent',
+                                animation: 'scrollHintSweep 2.6s ease-in-out infinite',
+                            }}
+                        >
+                            Scroll down and confirm
+                        </Box>
+                    </Box>
+                </Box>
             ) : null}
 
             <AlertMessage
@@ -1624,21 +1696,31 @@ export function AgentResultLayout({
 
             {feedbackOpen ? (
                 <div
+                    role="dialog"
+                    aria-labelledby="feedback-dialog-title"
+                    onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); closeFeedbackModal(); } }}
                     style={{
                         position: 'fixed',
-                        zIndex: 1300,
-                        right: 24,
-                        bottom: 85,
-                        width: 480,
-                        maxWidth: 'calc(100vw - 24px)',
+                        zIndex: 1400,
+                        top: isMobile ? 12 : 16,
+                        right: isMobile ? 12 : 24,
+                        bottom: isMobile ? 62 : 85,
+                        left: isMobile ? 12 : 'auto',
+                        width: isMobile ? 'auto' : 480,
+                        maxWidth: isMobile ? 'none' : 'calc(100vw - 48px)',
+                        display: 'flex',
+                        alignItems: 'flex-end',
                     }}
                 >
                     <div
                         style={{
                             width: '100%',
+                            maxHeight: '100%',
+                            overflowY: 'auto',
+                            boxSizing: 'border-box',
                             backgroundColor: '#FFFFFF',
                             borderRadius: 14,
-                            padding: '24px',
+                            padding: isMobile ? '16px' : '24px',
                             fontFamily: 'Open Sans, sans-serif',
                             boxShadow: '0px 25px 50px -12px rgba(0, 0, 0, 0.25)',
                             position: 'relative',
@@ -1646,6 +1728,7 @@ export function AgentResultLayout({
                     >
                         <button
                             type="button"
+                            autoFocus
                             onClick={closeFeedbackModal}
                             aria-label="Close feedback dialog"
                             style={{
@@ -1683,11 +1766,11 @@ export function AgentResultLayout({
                             <ChatBubbleOutlineRoundedIcon sx={{ color: '#008C8C', fontSize: 48 }} />
                         </div>
 
-                        <div style={{ fontWeight: 700, fontSize: 20, color: '#000000', lineHeight: 1.35 }}>
+                        <div id="feedback-dialog-title" style={{ fontWeight: 700, fontSize: 20, color: '#000000', lineHeight: 1.35 }}>
                             Share your feedback
                         </div>
                         <div style={{ marginTop: 6, fontWeight: 400, fontSize: 15, color: '#6A7282' }}>
-                            Your feedback about the content and the reasoning process from AI will be in the PanKgraph Agentic Benchmark.
+                            Your feedback on the agent’s answer and its explanation will be included in the PanKgraph Agentic Benchmark.
                         </div>
 
                         <div style={{ height: 30 }} />
@@ -1797,7 +1880,7 @@ export function AgentResultLayout({
                         </FormControl>
 
                         <div style={{ fontWeight: 400, fontSize: 13, color: '#6A7282', marginBottom: 8 }}>
-                            How would you rate the accuracy of the content of AI?
+                            How would you rate the accuracy of the agent’s answer?
                         </div>
 
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -1839,6 +1922,7 @@ export function AgentResultLayout({
                             value={feedbackText}
                             onChange={(event) => setFeedbackText(event.target.value)}
                             placeholder="Share your thoughts..."
+                            aria-label="Feedback comments"
                             rows={4}
                             style={{
                                 width: '100%',
@@ -1846,7 +1930,7 @@ export function AgentResultLayout({
                                 borderRadius: 10,
                                 padding: '10px 12px',
                                 fontFamily: 'Open Sans, sans-serif',
-                                fontSize: 14,
+                                fontSize: isMobile ? 16 : 14,
                                 color: '#111827',
                                 outline: 'none',
                                 resize: 'vertical',
@@ -1861,6 +1945,8 @@ export function AgentResultLayout({
                         </div>
                         <input
                             type="email"
+                            autoComplete="email"
+                            aria-label="Feedback email"
                             placeholder="you@example.com"
                             value={feedbackEmail}
                             onChange={(event) => setFeedbackEmail(event.target.value)}
@@ -1871,7 +1957,7 @@ export function AgentResultLayout({
                                 borderRadius: 10,
                                 padding: '0 12px',
                                 fontFamily: 'Open Sans, sans-serif',
-                                fontSize: 14,
+                                fontSize: isMobile ? 16 : 14,
                                 color: '#111827',
                                 outline: 'none',
                                 boxSizing: 'border-box',

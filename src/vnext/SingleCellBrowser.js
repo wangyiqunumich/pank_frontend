@@ -1,0 +1,62 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Box, Button, Typography } from '@mui/material';
+import { SC_PROTOCOL } from './singleCellContext';
+import { SC_WORDING } from './scBrowserConfig';
+import { sitePath } from './api';
+import PersistentGraphViewport from '../components/PersistentGraphViewport';
+import { BROWSER_FILL_SX, BROWSER_IFRAME_STYLE } from './browserLayout';
+
+export default function SingleCellBrowser({ context, isVisible }) {
+  const frame = useRef(null);
+  const readyRef = useRef(false);
+  const contextRef = useRef(context);
+  contextRef.current = context;
+  const [started, setStarted] = useState(false);
+  const [status, setStatus] = useState('');
+  const [pageHtml, setPageHtml] = useState('');
+  const [fullscreen, setFullscreen] = useState(false);
+  const send = () => { const current = contextRef.current; if (current?.available) frame.current?.contentWindow?.postMessage({ protocol: SC_PROTOCOL, type: 'context', context: current }, window.location.origin); };
+  useEffect(() => {
+    if (context?.available && isVisible) setStarted(true);
+  }, [context, isVisible]);
+  useEffect(() => {
+    if (!started) return undefined;
+    let cancelled = false;
+    // The host rewrites HTML URLs. Load only our fixed same-origin build manifest.
+    Promise.resolve().then(() => fetch(sitePath('/scbrowser/embed.json'), { credentials: 'same-origin' }))
+      .then(response => { if (!response.ok) throw new Error('Browser entry is unavailable.'); return response.json(); })
+      .then(page => {
+        if (page.version !== 1 || typeof page.html !== 'string' || page.html.length > 8000 || !/^<!doctype html/i.test(page.html)) throw new Error('Invalid browser entry.');
+        const base = `${window.location.origin}${sitePath('/scbrowser/')}`;
+        const html = page.html.replace('<head>', `<head><base href="${base}">`);
+        if (!cancelled) setPageHtml(html);
+      }).catch(() => { if (!cancelled) setStatus(SC_WORDING.start_failed); });
+    return () => { cancelled = true; };
+  }, [started]);
+  useEffect(() => {
+    const receive = event => {
+      if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow || event.data?.protocol !== SC_PROTOCOL) return;
+      if (event.data.type === 'ready') { readyRef.current = true; setStatus(''); send(); }
+      if (event.data.type === 'toggle-fullscreen') setFullscreen(value => !value);
+      if (event.data.type === 'status' && event.data.edgeId === contextRef.current?.edgeId) setStatus(typeof event.data.message === 'string' ? event.data.message.slice(0, 500) : '');
+    };
+    window.addEventListener('message', receive);
+    return () => window.removeEventListener('message', receive);
+  }, []);
+  useEffect(() => { frame.current?.contentWindow?.postMessage({ protocol: SC_PROTOCOL, type: 'fullscreen-state', fullscreen }, window.location.origin); }, [fullscreen]);
+  useEffect(() => {
+    if (!started) return undefined;
+    const timer = setTimeout(() => { if (!readyRef.current) setStatus(SC_WORDING.start_failed); }, 12000);
+    return () => clearTimeout(timer);
+  }, [started]);
+  useEffect(() => { setStatus(''); send(); }, [context]);
+  useEffect(() => { if (isVisible) frame.current?.contentWindow?.postMessage({ protocol: SC_PROTOCOL, type: 'resize' }, window.location.origin); }, [isVisible]);
+  return <PersistentGraphViewport fullscreen={fullscreen} label={SC_WORDING.fullscreen_title} onExit={() => setFullscreen(false)}><Box sx={BROWSER_FILL_SX}>
+    {(!context ? <Typography sx={{ p: 2 }}>{SC_WORDING.no_resource}</Typography> : <>
+      {!context.available ? <Typography sx={{ p: 2 }}>{context.reason}</Typography> : null}
+      <span role="status" style={{ padding: status ? 8 : 0, fontSize: 12 }}>{status}</span>
+      {status && context.available && <Button component="a" href={context.browserUrl} target="_blank" rel="noopener noreferrer">{SC_WORDING.external_browser}</Button>}
+    </>)}
+    {started && <iframe ref={frame} title="PanKgraph single-cell browser" srcDoc={pageHtml || undefined} onLoad={send} style={{ ...BROWSER_IFRAME_STYLE, display: context?.available ? 'block' : 'none' }} />}
+  </Box></PersistentGraphViewport>;
+}

@@ -1,5 +1,8 @@
+import { newIntent } from '../utils/agentIdentity';
 import React, {
+  useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -23,6 +26,7 @@ import {
   Paper,
   TextField,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
 
 import landingPageLogo from '../image/landing image cropped.png';
@@ -30,15 +34,100 @@ import landingSendIcon from '../image/landing_send.svg';
 import ExampleQueries from '../schema/landing_sample_questions.json';
 import { trackGtagEvent } from '../utils/gtag';
 import AgentSidebar from './AgentSidebar';
+import { getDevConfig } from '../vnext/runtimeConfig';
+import { questionInputError } from '../vnext/questionInput';
 
 export const utf8ToBase64 = (str) => btoa(unescape(encodeURIComponent(str)));
 
 function AgentLandingPage() {
     const navigate = useNavigate();
+    const isMobile = useMediaQuery('(max-width:599.95px), (max-width:999.95px) and (pointer:coarse)');
     const [query, setQuery] = useState('');
+    const inputError = getDevConfig().vnextEnabled ? questionInputError(query) : '';
     const [showLoading, setShowLoading] = useState(false);
     const [activeExampleGroup, setActiveExampleGroup] = useState(undefined);
     const examplesPanelRef = useRef(null);
+    const examplesTriggerRef = useRef(null);
+    const exampleButtonsRef = useRef(new Map());
+    const exampleOriginRef = useRef(null);
+    const exampleAnimationsRef = useRef([]);
+    const exampleTransitionRef = useRef(0);
+    const activeExampleRef = useRef(activeExampleGroup);
+    activeExampleRef.current = activeExampleGroup;
+
+    const cancelExampleAnimations = useCallback(() => {
+        exampleTransitionRef.current += 1;
+        exampleAnimationsRef.current.forEach(animation => animation.cancel());
+        exampleAnimationsRef.current = [];
+    }, []);
+
+    const closeExamples = useCallback((restoreFocus = true) => {
+        const panel = examplesPanelRef.current;
+        const trigger = examplesTriggerRef.current;
+        const button = exampleButtonsRef.current.get(activeExampleRef.current);
+        const focusTrigger = restoreFocus && panel?.contains(document.activeElement);
+        const current = panel && getComputedStyle(panel);
+        const from = current && { transform: current.transform, opacity: current.opacity, borderRadius: current.borderRadius };
+        cancelExampleAnimations();
+        const finish = () => {
+            setActiveExampleGroup(undefined);
+            if (focusTrigger) trigger?.focus({ preventScroll: true });
+        };
+        if (!panel?.animate || !button || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            finish();
+            return;
+        }
+        const target = button.getBoundingClientRect();
+        const bounds = panel.getBoundingClientRect();
+        const scaleX = target.width / bounds.width, scaleY = target.height / bounds.height;
+        const radius = parseFloat(getComputedStyle(button).borderTopLeftRadius);
+        const sequence = exampleTransitionRef.current;
+        const animation = panel.animate([from, {
+            transform: `translate(${target.left - bounds.left}px, ${target.top - bounds.top}px) scale(${scaleX}, ${scaleY})`,
+            borderRadius: `${radius / scaleX}px / ${radius / scaleY}px`,
+            opacity: 0,
+        }], { duration: 240, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
+        const contents = [...panel.children].map(element => element.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, fill: 'forwards' }));
+        exampleAnimationsRef.current = [animation, ...contents];
+        animation.finished.then(() => {
+            if (exampleTransitionRef.current !== sequence) return;
+            finish();
+        }).catch(() => {});
+    }, [cancelExampleAnimations]);
+
+    const openExamples = (group, button) => {
+        cancelExampleAnimations();
+        exampleOriginRef.current = button ? {
+            group,
+            bounds: button.getBoundingClientRect(),
+            radius: parseFloat(getComputedStyle(button).borderTopLeftRadius),
+        } : null;
+        setActiveExampleGroup(group);
+    };
+
+    useLayoutEffect(() => {
+        const origin = exampleOriginRef.current;
+        exampleOriginRef.current = null;
+        const panel = examplesPanelRef.current;
+        if (!panel?.animate || !origin || origin.group !== activeExampleGroup
+            || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const bounds = panel.getBoundingClientRect();
+        const scaleX = origin.bounds.width / bounds.width, scaleY = origin.bounds.height / bounds.height;
+        const animation = panel.animate([{
+            transform: `translate(${origin.bounds.left - bounds.left}px, ${origin.bounds.top - bounds.top}px) scale(${scaleX}, ${scaleY})`,
+            borderRadius: `${origin.radius / scaleX}px / ${origin.radius / scaleY}px`,
+            opacity: 0,
+        }, { transform: 'none', borderRadius: getComputedStyle(panel).borderRadius, opacity: 1 }], {
+            duration: 300,
+            easing: 'cubic-bezier(.22, 1, .36, 1)',
+        });
+        const contents = [...panel.children].map(element => element.animate([
+            { opacity: 0 }, { opacity: 0, offset: 0.25 }, { opacity: 1 },
+        ], { duration: 300, easing: 'ease-out' }));
+        exampleAnimationsRef.current = [animation, ...contents];
+    }, [activeExampleGroup]);
+
+    useEffect(() => cancelExampleAnimations, [cancelExampleAnimations]);
 
     const searchExampleGroup = useMemo(() => {
         const group = ExampleQueries?.search_examples;
@@ -135,12 +224,13 @@ function AgentLandingPage() {
 
     const handleSearch = (searchQuery, trigger = 'button') => {
         const normalized = (searchQuery || '').trim();
-        if (!normalized) return;
+        if (!normalized || (getDevConfig().vnextEnabled && questionInputError(normalized))) { setShowLoading(false); return; }
         trackLandingEvent(trigger === 'enter' ? 'landing_search_submit_enter' : 'landing_search_submit_click', {
             query_length: normalized.length,
         });
         const encodedQuery = encodeURIComponent(utf8ToBase64(normalized));
-        navigate(`/result-new2?question=${encodedQuery}`);
+        const intent = getDevConfig().vnextEnabled ? { provider: 'vnext', ...newIntent() } : {};
+        navigate(`/result-new2?question=${encodedQuery}&${new URLSearchParams(intent)}`);
     };
 
     const handleExampleClick = (example) => {
@@ -148,7 +238,7 @@ function AgentLandingPage() {
         if (nextQuery) {
             setQuery(nextQuery);
         }
-        setActiveExampleGroup(undefined);
+        closeExamples(false);
 
         const nextLink = (example?.link || '').trim();
         trackLandingEvent('landing_example_item_click', {
@@ -174,15 +264,20 @@ function AgentLandingPage() {
 
         const handleOutsideClick = (event) => {
             if (examplesPanelRef.current && !examplesPanelRef.current.contains(event.target)) {
-                setActiveExampleGroup(undefined);
+                closeExamples(false);
             }
+        };
+        const handleEscape = (event) => {
+            if (event.key === 'Escape') { event.preventDefault(); closeExamples(); }
         };
 
         document.addEventListener('mousedown', handleOutsideClick);
+        document.addEventListener('keydown', handleEscape);
         return () => {
             document.removeEventListener('mousedown', handleOutsideClick);
+            document.removeEventListener('keydown', handleEscape);
         };
-    }, [activeExampleGroup]);
+    }, [activeExampleGroup, closeExamples]);
 
     const renderButtonLabel = (card) => (
         <Typography sx={{ color: '#181C1D', fontSize: 13, fontFamily: 'Inter', fontWeight: 600, lineHeight: '18px', textAlign: 'left' }}>
@@ -198,8 +293,8 @@ function AgentLandingPage() {
                 sx={{
                     flex: 1,
                     px: { xs: 2, md: 4 },
-                    pt: { xs: 24, md: 20 },
-                    pb: { xs: 24, md: 20 },
+                    pt: { xs: 8, sm: 12, md: 20 },
+                    pb: { xs: 8, md: 20 },
                     position: 'relative',
                     overflow: 'visible',
                     display: 'flex',
@@ -253,7 +348,9 @@ function AgentLandingPage() {
                         />
                         <Box
                             sx={{
-                                height: '80px',
+                                height: isMobile ? 'auto' : '80px',
+                                minHeight: 80,
+                                py: isMobile ? 1 : 0,
                                 borderRadius: '40px',
                                 bgcolor: '#FFFFFF',
                                 border: '1px solid rgba(189,201,200,0.3)',
@@ -271,15 +368,22 @@ function AgentLandingPage() {
                             <TextField
                                 variant="standard"
                                 fullWidth
+                                multiline={isMobile}
+                                maxRows={isMobile ? 3 : undefined}
+                                inputProps={{ 'aria-label': 'Ask a question' }}
                                 value={query}
+                                error={Boolean(inputError)}
+                                helperText={inputError}
                                 onChange={(event) => setQuery(event.target.value || '')}
-                                onFocus={() => {
+                                onFocus={(event) => {
+                                    examplesTriggerRef.current = event.target;
+                                    if (examplesPanelRef.current?.contains(event.relatedTarget)) return;
                                     if (searchExampleGroup.entries.length > 0) {
-                                        setActiveExampleGroup('search');
+                                        openExamples('search');
                                     }
                                 }}
                                 onKeyDown={(event) => {
-                                    if (event.key === 'Enter') {
+                                    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                                         event.preventDefault();
                                         setShowLoading(true);
                                         handleSearch(query, 'enter');
@@ -288,9 +392,12 @@ function AgentLandingPage() {
                                 placeholder="Ask about GWAS signals, tissue-specific expression, or SNP impacts..."
                                 InputProps={{ disableUnderline: true }}
                                 sx={{
+                                    minWidth: 0,
+                                    flex: 1,
                                     '& .MuiInputBase-input': {
                                         fontFamily: 'Inter',
-                                        fontSize: { xs: 13, sm: 14 },
+                                        fontSize: isMobile ? 16 : 14,
+                                        lineHeight: isMobile ? '24px' : 'normal',
                                         color: '#181C1D',
                                         p: 0,
                                     },
@@ -299,6 +406,7 @@ function AgentLandingPage() {
                             {query.length > 0 && (
                                 <IconButton
                                     size="small"
+                                    aria-label="Clear question"
                                     onMouseDown={(event) => {
                                         event.preventDefault();
                                     }}
@@ -310,6 +418,7 @@ function AgentLandingPage() {
                                         color: '#98A1AE',
                                         width: 28,
                                         height: 28,
+                                        flexShrink: 0,
                                         mr: 0.25,
                                     }}
                                 >
@@ -322,9 +431,10 @@ function AgentLandingPage() {
                                     setShowLoading(true);
                                     handleSearch(query, 'button');
                                 }}
-                                disabled={!query.trim() || showLoading}
+                                disabled={!query.trim() || showLoading || Boolean(inputError)}
                                 sx={{
                                     height: 40,
+                                    flexShrink: 0,
                                     borderRadius: '24px',
                                     px: { xs: 2.25, sm: 2.5 },
                                     mr: 0.5,
@@ -337,7 +447,7 @@ function AgentLandingPage() {
                                     '&:hover': { bgcolor: '#1C7E83' },
                                     '&.Mui-disabled': { bgcolor: 'rgba(33,145,151,0.45)', color: '#FFFFFF' },
                                 }}
-                                endIcon={showLoading ? <CircularProgress size={14} sx={{ color: '#FFFFFF' }} /> : <Box component="img" src={landingSendIcon} alt="send" sx={{ width: 18, height: 18 }} />}
+                                endIcon={showLoading ? <CircularProgress size={14} sx={{ color: '#FFFFFF' }} /> : <Box component="img" src={landingSendIcon} alt="" aria-hidden="true" sx={{ width: 18, height: 18 }} />}
                             >
                                 Search
                             </Button>
@@ -349,12 +459,18 @@ function AgentLandingPage() {
                             {quickCards.map((card) => (
                                 <Button
                                     key={card.key}
-                                    onClick={() => {
+                                    ref={element => {
+                                        if (element) exampleButtonsRef.current.set(card.key, element);
+                                        else exampleButtonsRef.current.delete(card.key);
+                                    }}
+                                    onClick={(event) => {
+                                        examplesTriggerRef.current = event.currentTarget;
                                         trackLandingEvent('landing_quick_card_click', {
                                             card: card.key,
                                             will_open: activeExampleGroup !== card.key,
                                         });
-                                        setActiveExampleGroup((prev) => (prev === card.key ? undefined : card.key));
+                                        if (activeExampleGroup === card.key) closeExamples();
+                                        else openExamples(card.key, event.currentTarget);
                                     }}
                                     sx={{
                                         borderRadius: { xs: '16px', md: '32px' },
@@ -388,12 +504,16 @@ function AgentLandingPage() {
                             <Paper
                                 ref={examplesPanelRef}
                                 sx={{
+                                    transformOrigin: 'top left',
                                     position: 'absolute',
                                     top: 0,
                                     left: 0,
                                     right: 0,
                                     zIndex: 30,
                                     borderRadius: '32px',
+                                    maxHeight: { xs: 'min(360px, 50dvh)', sm: 'none' },
+                                    overflowY: { xs: 'auto', sm: 'visible' },
+                                    overscrollBehavior: 'contain',
                                     border: '1px solid #E7EBEF',
                                     boxShadow: '0 10px 20px rgba(0,103,102,0.08)',
                                     p: 2,
@@ -416,11 +536,12 @@ function AgentLandingPage() {
                                         </Typography>
                                     </Box>
                                     <Button
+                                        aria-label="Close examples"
                                         onClick={() => {
                                             trackLandingEvent('landing_examples_close_click', {
                                                 group: activeExampleGroup || 'unknown',
                                             });
-                                            setActiveExampleGroup(undefined);
+                                            closeExamples();
                                         }}
                                         sx={{ minWidth: 'auto', p: 0.5, color: '#64748B' }}
                                     >

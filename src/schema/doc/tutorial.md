@@ -14,55 +14,57 @@ You can ask your own question, such as:
 - *Which genes are linked to T1D risk through pancreatic islet QTL evidence?*
 - *What evidence connects a gene, variant, pathway, or cell type to T1D?*
 
-You can also start from one of the example question buttons, such as **Explore QTL**, **Gene expression**, **Important genes**, or **T1D Mechanism**.
+To follow the example in the screenshots, open **Explore QTL** and select the question about **ADCY3** and **rs13393590**. This fills the question box. Press **Enter** or click **Search** to submit it.
 
-![PanKgraph landing page](https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/tut/landing%20page.png)
+![The Explore QTL menu on the PanKgraph landing page, with the ADCY3 and rs13393590 example question.](https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/tut/dev-2026-12-11/landing-233c47df6dc0.png)
 
 #### Step 2: Wait for the Agent to Build a Plan
 
 After you submit the question, PanKagent interprets the request and searches the knowledge graph for the entities, relationships, and source evidence needed to answer it.
 
-This first step usually takes about **10-20 seconds**. When it finishes, PanKgraph opens the **Confirm Query & Execution Steps** page.
+Wait for the **Confirm Query & Execution Steps** page to appear, then review the plan.
 
 #### Step 3: Review the Plan and Explore the Graph
 
 On the plan confirmation page, you can review how PanKagent understood your question and what steps it proposes to run. The page shows:
 
-- **Original query**: the question you submitted.
-- **AI interpretation**: the agent's cleaned-up version of the question.
-- **Proposed execution**: the KG lookups and analysis steps the agent plans to run.
+- **Original Query**: the question you submitted.
+- **Agent interpretation**: how the agent understood your question.
+- **Proposed Execution**: the KG lookups and analysis steps the agent plans to run.
 - **Interactive graph viewer**: a preview of the KG query result found by the agent.
 
 You can already explore the graph viewer before running the final analysis. Use it to inspect the entities and relationships that PanKagent found, zoom in or out, open the legend, and confirm that the retrieved graph context matches your question.
 
 If the plan needs adjustment, use the chat box in the **Refine The Plan** panel to revise it. For example, you can ask the agent to add a gene, remove an evidence type, focus on QTL evidence, or include literature retrieval. If the plan looks correct, click **Run These Steps** to continue.
 
-![Plan confirmation page](https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/tut/plan%20confirm%20page.png)
+![Plan for the ADCY3 question, showing the agent’s interpretation, proposed execution and graph preview.](https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/tut/dev-2026-12-11/plan-512a165788bf.png)
 
 #### Step 4: Wait for the Final Analysis
 
 After you confirm the plan, PanKagent runs the selected graph queries and analyzes the raw results from different resources.
 
-This step may take about **30 seconds** while the model filters, organizes, and summarizes the evidence. PanKgraph then opens the final result page.
+The result page shows progress while the agent prepares the answer. When the **Agent overview** is ready, you can read the summary and inspect the supporting records.
 
 #### Step 5: Explore the Final Result
 
 The result page presents the final answer to your question, the supporting tables, the interactive graph, and provenance links.
 
-Key result page areas include:
+In the ADCY3 example, the comparison table reports the shared-signal probability (PP.H4). The answer distinguishes the queried SNP from the lead GWAS variant. Check the literature panels for their own availability and the graph records for evidence supporting the answer.
 
-- **AI Overview**: a concise answer written from the retrieved graph evidence.
+Result page sections can include:
+
+- **Agent overview**: a concise answer based on the retrieved graph evidence.
 - **Evidence tables**: structured records used in the answer, with options such as download and full-screen viewing.
 - **Interactive graph viewer**: the KG context used to support the answer.
-- **References**: supporting publications and literature evidence.
-- **Empirical Evidence**: statistical or data-derived evidence from PanKgraph resources.
+- **References**: supporting publications when available. In the example shown, the graph answer and evidence table were available while both literature services reported that they were unavailable.
+- **QTL Browser**: when a result includes a supported QTL signal, select this tab in the visualization area to explore its credible set.
 - **PanKbase Links**: direct links back to relevant PanKbase records.
 - **External Links**: provenance links to outside databases and resources.
 - **Follow Up**: related questions you can ask next.
 
-Use the references and links to trace the answer back to PanKbase and external sources. This provenance layer is central to PanKgraph's goal of reliable AI: the final response is not only generated by the model, but grounded in knowledge graph evidence.
+Use the references and links to trace the answer back to PanKbase and external sources. These sources let you verify the agent’s answer against the underlying graph evidence.
 
-![Result page](https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/tut/resut%20page.png)
+![The Agent overview and supporting evidence for the ADCY3 colocalization question.](https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/tut/dev-2026-12-11/result-fb1f532c83df.png)
 
 #### Step 6: Use Tools for Direct Queries
 
@@ -74,17 +76,18 @@ Available tools include:
 
 - **QTL Explorer Tool**: configure gene- and SNP-based QTL lookups and proceed to structured PanKgraph QTL results.
 - **GWAS Explorer Tool**: explore SNP-level GWAS evidence for T1D-focused cohorts and jump to result context in PanKgraph.
+- **Coloc Explorer**: open a recorded GWAS–QTL comparison to inspect the colocalization probabilities, credible-set members and sources.
 - **Pancreatic Islet Functional Data Tool**: quickly access HIPP pancreatic islet function data with interactive filtering and visualization.
 
-![Tool landing page](https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/tut/tool%20landing%20page.png)
+![The Tools page with QTL, GWAS, colocalization and pancreatic islet function tools.](https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/tut/dev-2026-12-11/tools-bdd54e8c0f2c.png)
 
 #### Step 7: Explore Pancreatic Islet Function Data
 
 The **Pancreatic Islet Functional Data Tool** gives quick access to HIPP pancreatic islet function data. You can filter donors and biological contexts, view functional feature plots, explore trait distributions, and review tool-level context about the data source.
 
-This tool also includes an agent-assisted interpretation action. Click **Interpret plot with AI** to ask PanKagent to explain the selected feature plot, summarize observed patterns, and connect the visualization to available metadata and evidence.
+This tool also includes an agent-assisted interpretation action. Click **“Ask the agent to interpret this plot”** to have PanKagent explain the selected plot, summarize the observed patterns, and relate them to the available metadata and evidence.
 
-![Pancreatic Islet Function Data Tool](https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/tut/Pancreatic%20Islet%20Function%20Data%20Tool.png)
+![A pancreatic islet function plot, cohort controls and the button to ask the agent to interpret the plot.](https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/tut/dev-2026-12-11/functional-7e3f5817d2a8.png)
 
 #### Tips for Best Results
 

@@ -1,0 +1,11 @@
+.xe-full-provenance{grid-column:1/-1;border:1px solid #dce8ea;border-radius:12px;padding:20px;min-width:0;background:#fbfdfd}.xe-full-provenance h3{margin:0 0 16px;font-size:13px;font-weight:700;color:#46656c}.xe-full-provenance dl{margin:0}.xe-full-provenance dl>div{display:grid;grid-template-columns:minmax(120px,1fr) minmax(0,3fr);gap:16px;padding:10px 0;border-top:1px solid #e6eef0}.xe-full-provenance dt{color:#64748b;font-size:12px}.xe-full-provenance dd{margin:0;font-size:13px;line-height:1.5;min-width:0;overflow-wrap:anywhere;white-space:normal}.xe-full-provenance dd>a,.xe-full-provenance dd>span{display:block}.xe-full-provenance a{color:#087c80;text-decoration:underline}@media(max-width:600px){.xe-full-provenance{padding:16px}.xe-full-provenance dl>div{grid-template-columns:1fr;gap:4px}}
+
+/* The full source record and its method links form one bordered card. */
+.xe-full-provenance--joined{padding:0;overflow:hidden}
+.xe-full-provenance--joined>.xe-provenance-content{padding:20px}
+.xe-full-provenance>.xe-source-and-pipeline,
+.graph-info-panel .xe-full-provenance>.xe-source-and-pipeline{margin:0;border:0;border-top:1px solid #dce8ea;border-radius:0;padding:14px 20px;background:#f3f9f9}
+.xe-full-provenance>.xe-source-and-pipeline .xe-document-groups{padding:0}
+.xe-full-provenance>.xe-source-and-pipeline :is([data-pipeline-field],[data-citation-field]),
+.graph-info-panel .xe-full-provenance>.xe-source-and-pipeline :is([data-pipeline-field],[data-citation-field]){border:0;padding-inline-start:0}
+@media(max-width:600px){.xe-full-provenance--joined{padding:0}.xe-full-provenance--joined>.xe-provenance-content{padding:16px}}

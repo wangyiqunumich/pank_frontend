@@ -1,18 +1,5 @@
 # THIS IS DEVLOPMENT BRANCH
 
-## Maintenance switch
-
-`src/config/maintenance.js` contains the frontend `MAINTENANCE_MODE` switch,
-currently set to `false` on the production branch (normal routes enabled).
-When set to `true`, every URL renders the same
-maintenance page, including nested routes, query links, and authentication
-callbacks. Normal pages, navigation, and authentication providers are not mounted
-while maintenance is enabled. The notice says the site will be back before
-October 14, 2026.
-
-Set `MAINTENANCE_MODE` to `false`, rebuild, and redeploy to restore all normal
-routes. The switch does not automatically expire on the announced date.
-
 # Getting Started with Create React App
 
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
@@ -29,6 +16,78 @@ Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
 The page will reload when you make changes.\
 You may also see any lint errors in the console.
 
+### Local HIRN Literature QA demo
+
+The `/hirn-literature` page implements the closed-corpus HIRN SSE contract in
+`docs/FRONTEND_HANDOFF.md` from the `hirn-agent` service. It deliberately treats
+an empty-reference `Complete` frame as a successful refusal, supports sources
+without PMIDs or URLs, and never renders `Processing` frames or verbatim evidence.
+
+The checked-in browser default targets the public published-literature endpoint:
+
+```text
+https://jieliulab3.dcmb.med.umich.edu/hirn-literature-api/published
+```
+
+For the local demo, `.env.local` points the browser to an SSH tunnel on port
+18100. Start the tunnel and the React development server together with:
+
+```bash
+npm run start:hirn-demo
+```
+
+Then open <http://localhost:3001/hirn-literature>. Override `HIRN_SSH_HOST`,
+`HIRN_LOCAL_PORT`, or `PORT` when needed.
+
+For an immediate zero-build demo with the same live SSE behavior, run:
+
+```bash
+npm run start:hirn-standalone
+```
+
+Open <http://localhost:3002>. This is useful when the legacy Create React App
+bundle is slow to compile; the integrated `/hirn-literature` implementation
+remains the production handoff target.
+
+The browser client intentionally sends no API key or authorization header. Do
+not place secrets in `REACT_APP_*` variables: Create React App embeds those
+values in the public JavaScript bundle. The current HIRN service has no API-key
+authentication and is exposed locally only through the SSH tunnel. If a future
+deployment adds authentication, put the credential in a server-side proxy.
+
+### Conversational and Agent search demo
+
+The local `/hirn-literature` page keeps Standard search selected by default and
+adds follow-up questions below completed answers. Follow-ups are converted into
+standalone contextual questions in the browser, so the HIRN backend contract is
+unchanged.
+
+Agent search uses the public orchestration endpoint:
+
+```text
+https://jieliulab3.dcmb.med.umich.edu/hirn-literature-api/agent
+```
+
+Claude Haiku plans and audits retrieval queries there, while every displayed
+scientific answer is the unchanged `Complete` result from the HIRN literature
+API. Agent mode runs four queries in parallel: two fact-check the main
+mechanism implied by the question and two independently search for competing
+mechanisms, limitations, or unresolved explanations. The best grounded raw
+HIRN result for each perspective is displayed in its own section; additional
+raw results remain expandable. This presents both evidence tracks without
+asking Claude to synthesize a biomedical answer or implying equal evidence.
+The Anthropic key and usage database stay on the server.
+
+The local vNext UI proxies only `/pankgraph-vnext/api/*` and
+`/pankgraph-vnext/access*` to `https://dev.pankgraph.org`, matching the
+authenticated API namespace used by the deployed dev site. Override the
+server-side proxy target with `PANKGRAPH_DEV_PROXY_TARGET` when testing against
+another compatible environment. This proxy does not add credentials or bypass
+authentication; protected endpoints still require the normal dev-site access.
+
+Run the integrated local page with `npm run start:hirn-demo` and open
+<http://localhost:3001/hirn-literature>.
+
 ### `npm test`
 
 Launches the test runner in the interactive watch mode.\
@@ -43,6 +102,25 @@ The build is minified and the filenames include the hashes.\
 Your app is ready to be deployed!
 
 See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+
+### GA4 environment configuration
+
+GA4 uses the fixed frontend measurement IDs `G-F1RRRLLMKP` (existing) and
+`G-BEWL9F8CW7` (new), configured through one Google tag loader. Only the existing
+site-stage variable is required before running `npm run build`:
+
+| Variable | dev | production |
+| --- | --- | --- |
+| `REACT_APP_API_GATEWAY_STAGE_NAME` | `development` | `production` |
+
+Both IDs receive development-site analytics. With the API stage `production`,
+only the existing ID `G-F1RRRLLMKP` is loaded and configured; the new dev ID is
+not used. Unknown or missing stages leave analytics disabled: no GA script is
+loaded and no GA events are sent.
+Site detection uses the API stage, not hostname or `NODE_ENV` (a dev deployment
+also runs `npm run build` in production mode). No separate GA environment variable
+is needed. Rebuild and redeploy after changing the stage; changing only the static
+web server's runtime environment does not modify an existing CRA build.
 
 ### `npm run eject`
 
@@ -83,3 +161,8 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/d
 ### `npm run build` fails to minify
 
 This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+
+
+## Designer reference
+
+The [PanKgraph designer atlas](design/pankgraph-atlas/README.md) contains 66 linked page/state snapshots and a source-backed error library. Download or clone the repository and open `design/pankgraph-atlas/START-HERE.html` to review it offline. Edit the HTML, metadata, styles or message catalog through normal Git commits; this reference does not change the running application.

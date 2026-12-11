@@ -1,8 +1,20 @@
 import './index.css';
+import ReleaseSurface from './vnext/ReleaseSurface';
+import { UI_BASE_PATH, TECH_DEMO } from './vnext/hosting';
+import './styles/designTokens.css';
+import './styles/messageStates.css';
+import AgentPage from './vnext/AgentPage';
+import AgentRoute from './vnext/AgentRoute';
+import AgentResultView from './vnext/ResultView';
+import ConventionalRoute from './vnext/ConventionalRoute';
+import { loadDevConfig, getDevConfig } from './vnext/runtimeConfig';
+import { initializeGtag } from './utils/gtag';
+import { safeLocalStorage, safeSessionStorage } from './utils/safeStorage';
 
 import React from 'react';
 
 import ReactDOM from 'react-dom/client';
+import { WebStorageStateStore } from 'oidc-client-ts';
 import { AuthProvider } from 'react-oidc-context';
 import { Provider } from 'react-redux';
 import {
@@ -15,21 +27,15 @@ import {
 import { Container } from '@mui/material';
 
 import AgentLandingPage from './components/AgentLandingPage';
-import DebugPage from './components/Debug';
-import IgvPage from './components/GeDebug';
 import IntermediatePage from './components/IntermediatePage';
-import LandingPage from './components/LandingPage';
 import MatchPage from './components/MatchPage';
-import MaintenanceGate from './components/MaintenanceGate';
 import PkbFooter from './Footer/footer';
 import NavBar from './NavBar';
 import DocPage from './pages/DocPage';
 import Ontology from './pages/Ontology';
 import Pipeline from './pages/Pipeline';
 import QTLDataSource from './pages/QTL_data_source';
-import ReviewPage from './pages/ReviewPage';
 import SkillsPage from './pages/SkillsPage';
-import StatPage from './pages/StatPage';
 import Tutorial from './pages/Tutorial';
 import UsecasesPage from './pages/UsecasePage';
 import { store } from './redux/store';
@@ -40,9 +46,10 @@ import ResultPageNew2 from './SearchResult/resultpage_new';
 import FunctionalDataPage from './skills/FunctionalDataPage';
 import GWASExplorerPage from './skills/GWASExplorerPage';
 import QTLExplorerPage from './skills/QTLExplorerPage';
+import ColocExplorerPage from './skills/ColocExplorerPage';
+import ColocDetailPage from './skills/ColocDetailPage';
 
-const isDevelopmentStage =
-  (process.env.REACT_APP_API_GATEWAY_STAGE_NAME || '').toLowerCase() === 'development';
+
 
 const runtimeOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://pankgraph.org';
 
@@ -52,6 +59,8 @@ const cognitoAuthConfig = {
   redirect_uri: process.env.REACT_APP_COGNITO_REDIRECT_URI || `${runtimeOrigin}/callback`,
   response_type: 'code',
   scope: process.env.REACT_APP_COGNITO_SCOPE || 'email openid phone',
+  stateStore: new WebStorageStateStore({ store: safeLocalStorage }),
+  userStore: new WebStorageStateStore({ store: safeSessionStorage }),
   onSigninCallback: (user) => {
     const nextPath =
       typeof user?.state === 'object'
@@ -65,55 +74,60 @@ const cognitoAuthConfig = {
   },
 };
 
+initializeGtag();
 const root = ReactDOM.createRoot(document.getElementById('root'));
-root.render(
-  <MaintenanceGate>
+loadDevConfig().then(() => root.render(
   <AuthProvider {...cognitoAuthConfig}>
     <Provider store={store}>
       <Container disableGutters maxWidth={false} sx={{
         padding: 0, margin: 0, minHeight: '100vh',
         display: 'flex', flexDirection: 'column'
       }}>
-        <BrowserRouter>
+        <BrowserRouter basename={UI_BASE_PATH || '/'}>
           <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
             <NavBar />
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-              <Routes>
+              <ReleaseSurface>{TECH_DEMO ? <Routes>
+                <Route path="/result-new2" element={<AgentResultLayout ResultView={AgentResultView} allowSearch={false} showFloatingSearchBar={false} />} />
+                <Route path="*" element={<Navigate to="/result-new2" replace />} />
+              </Routes> : <Routes>
+
+                <Route path="/agent-vnext" element={<AgentPage />} />
                 <Route path="/pipeline" element={<Pipeline />} />
                 <Route path="/qtldatasource" element={<QTLDataSource />} />
                 <Route path="/intermediate" element={<IntermediatePage />} />
                 <Route path="/ontology" element={<Ontology />} />
-                <Route path="/statistics" element={<StatPage />} />
+                <Route path="/statistics" element={<Navigate to="/docs/statistics" replace />} />
                 {/* <Route path="/api" element={<ApiPage />} /> */}
                 <Route path="/tutorial" element={<Tutorial />} />
                 <Route path="/result" element={<ResultPage />} />
                 <Route
                   path="/result-new"
-                  element={<AgentResultLayout ResultView={ResultPageNew} allowSearch={false} />}
+                  element={<ConventionalRoute><AgentResultLayout ResultView={ResultPageNew} allowSearch={false} /></ConventionalRoute>}
                 />
                 <Route
                   path="/result-new2"
-                  element={<AgentResultLayout ResultView={ResultPageNew2} allowSearch={true} showFloatingSearchBar={true} />}
+                  element={<AgentRoute><AgentResultLayout ResultView={ResultPageNew2} allowSearch showFloatingSearchBar /></AgentRoute>}
                 />
                 <Route path="/usecases" element={<UsecasesPage />} />
                 <Route path="/docs/*" element={<DocPage />} />
                 <Route path="/match" element={<MatchPage />} />
-                <Route path="/review/*" element={<ReviewPage />} />
+
                 <Route path="/skills" element={<SkillsPage />} />
+                <Route path="/coloc-explorer" element={getDevConfig().colocEnabled ? <ColocExplorerPage /> : <Navigate to="/skills" replace />} />
+                <Route path="/coloc-explorer/:recordId" element={getDevConfig().colocEnabled ? <ColocDetailPage /> : <Navigate to="/skills" replace />} />
                 <Route path="/qtl-explorer" element={<QTLExplorerPage />} />
                 <Route path="/gwas-explorer" element={<GWASExplorerPage />} />
                 <Route path="/functional-data" element={<FunctionalDataPage />} />
+
                 <Route path="/agent-landing" element={<Navigate to="/" replace />} />
-                <Route path="/old-landing" element={<LandingPage />} />
+
                 <Route path="/callback" element={<AgentLandingPage />} />
                 <Route path="/" element={<AgentLandingPage />} />
-                <Route
-                  path="/debug"
-                  element={isDevelopmentStage ? <DebugPage /> : <Navigate to="/" replace />}
-                />
-                <Route path="/igv" element={<IgvPage />} />
+
+
                 <Route path="*" element={<AgentLandingPage />} />
-              </Routes>
+              </Routes>}</ReleaseSurface>
             </div>
             <PkbFooter />
           </div>
@@ -122,5 +136,4 @@ root.render(
       </Container>
     </Provider>
   </AuthProvider>
-  </MaintenanceGate>
-);
+));

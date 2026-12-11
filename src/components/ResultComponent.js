@@ -1,3 +1,5 @@
+import { visibleSupportingTabs } from '../utils/supportingTabs';
+import rehypeZeroPValues, {formatScientificProse} from '../vnext/pValueDisplay';
 // QuestionAnswerPage.jsx
 // Requires: @mui/material @mui/icons-material @emotion/react @emotion/styled @fontsource/open-sans
 import * as React from 'react';
@@ -6,13 +8,11 @@ import ReactMarkdown from 'react-markdown';
 import rehypeRaw from 'rehype-raw';
 import remarkGfm from 'remark-gfm';
 
-import {
-  AutoAwesome as AutoAwesomeIcon,
-  ChatBubbleOutline as ChatBubbleOutlineIcon,
-  Check as CheckIcon,
-  Send as SendIcon,
-  Settings as SettingsIcon,
-} from '@mui/icons-material';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
+import CheckIcon from '@mui/icons-material/Check';
+import SendIcon from '@mui/icons-material/Send';
+import SettingsIcon from '@mui/icons-material/Settings';
 import {
   Box,
   Button,
@@ -260,7 +260,7 @@ function processTextLinks(text, graphData, onPmidClick) {
 
 function BodyText({ text, graphData, onPmidClick }) {
     const processedParts = React.useMemo(
-        () => processTextLinks(text, graphData, onPmidClick),
+        () => processTextLinks(formatScientificProse(text), graphData, onPmidClick),
         [text, graphData, onPmidClick]
     );
 
@@ -661,7 +661,7 @@ export function PlanConfirmationPage({ data, contentAnchorPrefix }) {
                         <Stack direction="row" alignItems="center" spacing={1}>
                             <AutoAwesomeIcon sx={{ color: '#3A838B', fontSize: 22 }} />
                             <Typography sx={{ fontFamily: 'Open Sans', fontSize: 20, fontWeight: 700, color: '#3A838B' }}>
-                                AI Interpretation
+                                Agent interpretation
                             </Typography>
                         </Stack>
                         <Typography
@@ -765,7 +765,7 @@ export function PlanConfirmationPage({ data, contentAnchorPrefix }) {
                                         >
                                             <ReactMarkdown
                                                 remarkPlugins={[remarkGfm]}
-                                                rehypePlugins={[rehypeRaw]}
+                                                rehypePlugins={[rehypeRaw, rehypeZeroPValues]}
                                                 components={{
                                                     p: ({ children }) => <Typography component="p" sx={{ fontSize: 16, fontWeight: 400, color: '#475569' }}>{children}</Typography>,
                                                     li: ({ children }) => <Typography component="li" sx={{ fontSize: 16, fontWeight: 400, color: '#475569' }}>{children}</Typography>,
@@ -1034,14 +1034,17 @@ export default function QuestionAnswerPage({ data, contentAnchorPrefix }) {
         data?.visualMaterial?.onTabChange?.(newTab);
     };
 
+    const storedEvidenceTabs = data?.evidences?.tabs;
+    const evidenceTabs = React.useMemo(() => visibleSupportingTabs(storedEvidenceTabs), [storedEvidenceTabs]);
+
     const handleEvidenceTabChange = (newTab) => {
         setEvidenceTab(newTab);
-        data?.evidences?.onTabChange?.(newTab);
+        data?.evidences?.onTabChange?.(storedEvidenceTabs.indexOf(evidenceTabs[newTab]));
     };
 
     const referencesTabIndex = React.useMemo(
-        () => data?.evidences?.tabs?.findIndex(tab => tab.label?.toLowerCase() === "references") ?? -1,
-        [data?.evidences?.tabs]
+        () => evidenceTabs.findIndex(tab => tab.label?.toLowerCase() === "references"),
+        [evidenceTabs]
     );
 
     const handlePmidClick = React.useCallback((pmid) => {
@@ -1124,9 +1127,8 @@ export default function QuestionAnswerPage({ data, contentAnchorPrefix }) {
         };
     }, [activeReference, evidenceTab, referencesTabIndex]);
 
-    const evidenceTabs = data?.evidences?.tabs ?? [];
     const showVisualSection = Boolean(data?.visualMaterial);
-    const showEvidenceSection = Boolean(data?.evidences);
+    const showEvidenceSection = evidenceTabs.length > 0;
     const showFollowUpSection = Boolean(data?.followUp);
     const hasRenderableVisualTabs = visualTabs.length > 0;
     const preferFollowUpBeforeVisual = Boolean(
@@ -1207,7 +1209,12 @@ export default function QuestionAnswerPage({ data, contentAnchorPrefix }) {
 
             <Box ref={pageRootRef} sx={{ px: { xs: 2, md: 4 }, pt: { xs: 2.5, md: 3.5 }, pb: { xs: 0.5, md: 1 }, maxWidth: 1344, width: "100%", mx: "auto" }}>
                 {/* Header */}
-                <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: '62px', columnGap: '17px' }}>
+                <Stack
+                    direction={{ xs: "column", sm: "row" }}
+                    spacing={1.5}
+                    alignItems={{ xs: "flex-start", sm: "center" }}
+                    sx={{ mb: '62px', columnGap: '17px' }}
+                >
                     <Chip
                         label={data.questionId || "Q1"}
                         sx={{
@@ -1222,7 +1229,7 @@ export default function QuestionAnswerPage({ data, contentAnchorPrefix }) {
                     />
                     <Typography
                         sx={{
-                            fontSize: isPank1Style ? 24 : 32,
+                            fontSize: { xs: 24, sm: isPank1Style ? 24 : 32 },
                             fontWeight: 700,
                             letterSpacing: "-0.02em",
                             color: "#1E293B",
@@ -1238,7 +1245,7 @@ export default function QuestionAnswerPage({ data, contentAnchorPrefix }) {
                 <Grid container columnSpacing={4.5} rowSpacing={2.5} alignItems="stretch">
                     {/* AI Overview */}
                     <Grid item xs={12} md={12} lg={7} order={{ xs: 1, md: 1, lg: 1 }} id={buildAnchorId("ai-overview")}>
-                        <SectionCard title="AI Overview" variant={isPank1Style ? 'pank1' : 'default'}>
+                        <SectionCard title="Agent overview" variant={isPank1Style ? 'pank1' : 'default'}>
                             <Box
                                 sx={{
                                     height: 520,

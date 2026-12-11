@@ -2,26 +2,25 @@ import './styles.css';
 
 import React, {
   useEffect,
+  useMemo,
   useState,
 } from 'react';
 
 import DOMPurify from 'dompurify';
 import JSON5 from 'json5';
+import { useLocation } from 'react-router-dom';
 import {
   useDispatch,
   useSelector,
 } from 'react-redux';
 
-import {
-  Close as CloseIcon,
-  Download as DownloadIcon,
-  Info as InfoIcon,
-  InfoOutlined as InfoOutlineIcon,
-  Mail as MailIcon,
-  NotificationsNone as NotificationsNoneIcon,
-  Warning as WarningIcon,
-  WarningAmber as WarningAmberIcon,
-} from '@mui/icons-material';
+import CloseIcon from '@mui/icons-material/Close';
+import DownloadIcon from '@mui/icons-material/Download';
+import InfoIcon from '@mui/icons-material/Info';
+import InfoOutlineIcon from '@mui/icons-material/InfoOutlined';
+import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
+import WarningIcon from '@mui/icons-material/Warning';
+import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import {
   Alert,
   Box,
@@ -47,9 +46,13 @@ import {
   Typography,
 } from '@mui/material';
 
-import defaultErrorImage from '../image/datanotfound.png';
+import EmptyErrorState from './EmptyErrorState';
 import notRelevant from '../image/not_relevant.png';
 import { queryQueryResult } from '../redux/queryResultSlice';
+import { apiPath, conventionalDownloadUrl } from '../vnext/api';
+import { selectedResultParams, templateRequest } from '../vnext/contracts';
+import { getDevConfig } from '../vnext/runtimeConfig';
+import { toolSearchState, toolViewSchema } from '../vnext/toolSearch';
 import { setSearchTerms } from '../redux/searchSlice';
 import { queryViewSchema } from '../redux/viewSchemaSlice';
 import tooltipsSchema from '../schema/tool_tips_schema.json';
@@ -70,25 +73,34 @@ const getTotalCredibleSetCount = (results = []) => (
 export const tabsQTL = [
   {
     "label": "Pancreatic eQTL",
-    "data_source": "GTEx; SusieR",
+    "data_source": "GTEx; SusieR", "dataset_id": "PKBDS6689QROA",
     "folder": "1_eQTL-gtex-susie"
   },
   {
     "label": "Islet eQTL",
-    "data_source": "INSPIRE; SusieR",
+    "data_source": "INSPIRE; SusieR", "dataset_id": "PKBDS8062GYOQ",
     "folder": "1_eQTL-inspire-susie"
   },
   {
     "label": "Pancreatic splicing QTL",
-    "data_source": "splicing; GTEx",
+    "data_source": "splicing; GTEx", "dataset_id": "PKBDS2105PCON",
     "folder": "1_sQTL-gtex-susie"
   },
   {
     "label": "Islet exon QTL",
-    "data_source": "exon; INSPIRE",
+    "data_source": "exon; INSPIRE", "dataset_id": "PKBDS9837ORWK",
     "folder": "1_exonQTL-inspire-susie"
   }
 ];
+
+export const qtlGroupKey = (item) => {
+  const url = String(item.data_source_url || '').replace(/\/$/, '');
+  const source = tabsQTL.find(tab => url === `https://data.pankbase.org/curated-sets/${tab.dataset_id}` || (!url && item.source_id === tab.dataset_id));
+  if (source && (!item.source_id || item.source_id === source.dataset_id)) return source.data_source;
+  // Legacy fixtures may have only their old source label. New unknown sources
+  // must stay visible rather than disappear from every registered tab.
+  return url || item.source_id || item.data_source || 'Unclassified source';
+};
 
 const WarningSNP = (
   <Alert
@@ -112,149 +124,8 @@ const WarningSNP = (
   </Alert>
 );
 
-export function ErrorComponent({ errorTitle = "Data not found", errorMessage = "No answer for your question in PanKgraph", agent = true, log = undefined, errorImageSrc = undefined, homePath = '/' }) {
-  return (
-    <Container sx={{
-      padding: 0, display: 'flex',
-      justifyContent: 'space-evenly',
-      alignSelf: 'stretch',
-      width: '100%',
-      minWidth: 0,
-      maxWidth: '100%',
-      marginLeft: 0,
-      marginRight: 0,
-      flexDirection: 'column',
-      flexGrow: 1,
-      marginBottom: '-21px',
-    }} disableGutters maxWidth={false}>
-      <Box sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        minHeight: '700px',
-        height: '82.3%',
-        gap: 2,
-        backgroundColor: '#F2FAFB'
-      }}>
-        <Box sx={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '36px',
-          width: '460px',
-          paddingX: '75px',
-          paddingY: '75px',
-          borderRadius: '32px',
-          justifyContent: 'center',
-          backgroundColor: 'white',
-        }}>
-          <Box component="img" src={errorImageSrc || (agent ? notRelevant : defaultErrorImage)} alt="Error" sx={{ width: "200px", marginTop: "-20px", marginBottom: '-20px' }} />
-          <Typography sx={{ fontFamily: 'Open Sans', fontWeight: 600, fontSize: '36px', color: '#43AABA', marginBottom: '-12px', whiteSpace: 'nowrap' }}>
-            {errorTitle}
-          </Typography>
-          <Typography sx={{ fontFamily: 'Open Sans', fontWeight: 400, fontSize: '17px', color: '#6C6C6C' }}>
-            {errorMessage}
-          </Typography>
-          <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '24px' }}>
-            <Button
-              variant="contained"
-              onClick={() => window.location.href = homePath}
-              sx={{
-                backgroundColor: "#219197",
-                border: "1px solid #219197",
-                height: "50px",
-                borderRadius: "25px",
-                minWidth: "184px",
-                paddingX: "37px",
-                boxShadow: "none",
-                "&:hover": {
-                  backgroundColor: "#1A747A",
-                  boxShadow: "none",
-                },
-              }}
-            >
-              <Typography sx={{
-                color: "white",
-                fontFamily: 'Open Sans',
-                fontSize: "17px",
-                fontWeight: "600",
-                textTransform: "none",
-              }}>
-                Back to Home
-              </Typography>
-            </Button>
-            <Button
-              onClick={() => window.location.href = '/docs/tutorial'}
-              sx={{
-                backgroundColor: "white",
-                border: "1px solid #219197",
-                height: "50px",
-                borderRadius: "25px",
-                minWidth: "184px",
-                paddingX: "37px",
-                "&:hover": {
-                  backgroundColor: "#CAD4DA",
-                },
-              }}
-            >
-              <Typography sx={{
-                color: "#219197",
-                fontFamily: 'Open Sans',
-                fontSize: "17px",
-                fontWeight: "600",
-                textTransform: "none",
-              }}>
-                View Tutorial
-              </Typography>
-            </Button>
-          </Box>
-        </Box>
-      </Box>
-      <Box sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        minHeight: '150px',
-        height: '17.7%',
-        paddingY: '50px',
-        justifyContent: 'space-between',
-        backgroundColor: '#D4E9EA'
-      }}>
-        <Typography sx={{ fontFamily: 'Open Sans', fontWeight: 600, fontSize: '20px', color: 'black' }}>
-          Need Assistance?
-        </Typography>
-        <Typography sx={{ fontFamily: 'Open Sans', fontWeight: 400, fontSize: '20px', color: '#6C6C6C' }}>
-          Our support team is here to assist you with any questions or technical issues.
-        </Typography>
-        <Button
-          onClick={() => window.open('mailto:wyq@umich.edu, runbomao@umich.edu, drjieliu@umich.edu, fan.feng@vumc.org, help@pankbase.org' + (log ? ('?subject=PanKgraph Support Request&body=' + encodeURIComponent('Hello,\n\nI need assistance with PanKgraph.\n\nHere are the details:\n' + log)) : ''), '_blank')}
-          sx={{
-            backgroundColor: "white",
-            border: "1px solid #219197",
-            height: "50px",
-            borderRadius: "25px",
-            minWidth: "184px",
-            paddingX: "37px",
-            "&:hover": {
-              backgroundColor: "#CAD4DA",
-            },
-          }}
-          startIcon={<MailIcon sx={{ color: "#219197", }} />}
-        >
-          <Typography sx={{
-            color: "#219197",
-            fontFamily: 'Open Sans',
-            fontSize: "17px",
-            fontWeight: "600",
-            textTransform: "none",
-          }}>
-            Email Support
-          </Typography>
-        </Button>
-      </Box>
-    </Container>
-  );
+export function ErrorComponent(props) {
+  return <EmptyErrorState {...props} />;
 }
 
 function IntermediatePage({ onContinue }) {
@@ -262,8 +133,17 @@ function IntermediatePage({ onContinue }) {
   const [loading, setLoading] = useState(true);
   const dispatch = useDispatch();
 
-  const { viewSchema } = useSelector((state) => state.viewSchema);
-  const { queryResult } = useSelector((state) => state.queryResult);
+  const vnextEnabled = getDevConfig().vnextEnabled;
+  const location = useLocation();
+  const nativeSearchState = useMemo(() => toolSearchState(location.search), [location.search]);
+  const nativeViewSchema = useMemo(() => toolViewSchema(nativeSearchState), [nativeSearchState]);
+  const { viewSchema: legacyViewSchema } = useSelector((state) => state.viewSchema);
+  const { queryResult: legacyQueryResult } = useSelector((state) => state.queryResult);
+  const [nativeQueryResult, setNativeQueryResult] = useState(null);
+  const [nativeSearchError, setNativeSearchError] = useState(null);
+  const [searchAttempt, setSearchAttempt] = useState(0);
+  const viewSchema = vnextEnabled ? nativeViewSchema : legacyViewSchema;
+  const queryResult = vnextEnabled ? nativeQueryResult : legacyQueryResult;
   const [cleanedQueryResult, setCleanedQueryResult] = useState(null);
   const [isNeptune, setIsNeptune] = useState(false);
 
@@ -324,13 +204,15 @@ function IntermediatePage({ onContinue }) {
     }
   }, [queryResult]);
 
-  const searchState = useSelector((state) => state.search) || {
+  const legacySearchState = useSelector((state) => state.search) || {
     sourceTerm: '',
     relationship: '',
     targetTerm: '',
     targetTermSymbol: '',
     sourceTermSymbol: '',
   };
+
+  const searchState = vnextEnabled ? nativeSearchState : legacySearchState;
 
   const [selectedTab, setSelectedTab] = useState('Pancreatic eQTL');
   const [currPage, setCurrPage] = useState(1);
@@ -391,14 +273,15 @@ function IntermediatePage({ onContinue }) {
   const tableValue = (item, column) => {
     // replace parts of the column.key that are not '(', ')', or ' '
     if (!item || !column || !column.key) return "-";
+    const displayItem = vnextEnabled && item.searched_snp ? { ...item, snp: item.searched_snp, pip: item.searched_pip } : item;
     const resultText = column.key.replace(/([^(\s)]+)/g, (match) => (
-      item[match]
+      displayItem[match] !== undefined && displayItem[match] !== null
         ? (floatKeys.includes(match)
-          ? item[match].toFixed(2)
-          : item[match]
+          ? Number(displayItem[match]).toFixed(2)
+          : displayItem[match]
         ) : "-"
     ));
-    if (column.key === "snp (pip)" && item.lead_snp && item.lead_snp !== item.snp) {
+    if (column.key === "snp (pip)" && item.lead_snp && item.lead_snp !== displayItem.snp) {
       return (
         <Box sx={{
           display: 'flex', flexDirection: 'row', alignItems: 'center', color: '#E77C40'
@@ -434,21 +317,21 @@ function IntermediatePage({ onContinue }) {
     const allResults = cleanedQueryResult?.results?.flatMap(result =>
       (result?.credible_sets || []).map(cs => ({
         ...cs,
-        gene_symbol: getGeneSymbol(cs.credible_set_id),
+        gene_symbol: cs.gene_name || getGeneSymbol(cs.credible_set_id),
       }))
     ) || [];
     // Group by data_source
     const groupedResults = allResults.reduce((acc, item) => (
       {
         ...acc,
-        [item.data_source]: [
-          ...(acc[item.data_source] || []),
+        [vnextEnabled ? qtlGroupKey(item) : item.data_source]: [
+          ...(acc[vnextEnabled ? qtlGroupKey(item) : item.data_source] || []),
           item
         ]
       }
     ), {});
     // Map to tabs or single result
-    const mappedResult = tabsEnabled ? tabsQTL.map(({ label, data_source }) => (
+    const mappedResult = vnextEnabled && searchState.relationship === "GWAS" ? Object.entries(groupedResults).map(([label, result]) => ({ label, result })) : tabsEnabled ? tabsQTL.map(({ label, data_source }) => (
       {
         label,
         result: groupedResults[data_source] || []
@@ -459,6 +342,10 @@ function IntermediatePage({ onContinue }) {
         result: allResults
       }
     ];
+    if (vnextEnabled && searchState.relationship !== 'GWAS') {
+      Object.entries(groupedResults).filter(([key]) => !tabsQTL.some(tab => tab.data_source === key))
+        .forEach(([label, result]) => mappedResult.push({ label, result }));
+    }
     // deduplicate results within each group
     const deduplicatedResults = mappedResult.map(({ label, result }) => ({
       label,
@@ -466,7 +353,7 @@ function IntermediatePage({ onContinue }) {
         ...new Map(
           result.map(
             (cs, index) =>
-              [cs.credible_set_id,
+              [cs.edge_id || `${cs.data_source_url || cs.data_source}:${cs.credible_set_id}`,
               { ...cs, credible_set: getCredibleSetLabel(cs, index + 1) }
               ]
           )
@@ -491,6 +378,12 @@ function IntermediatePage({ onContinue }) {
 
   useEffect(() => {
     const hasAnyCredibleSets = getTotalCredibleSetCount(cleanedQueryResult?.results || []) > 0;
+    if (vnextEnabled) {
+      // The request has its own timeout. A slow or failed request is not an
+      // empty biological result, and only a received response can be empty.
+      if (cleanedQueryResult) { setError(!hasAnyCredibleSets); setLoading(false); }
+      return;
+    }
     const timer = setTimeout(() => {
       if (!hasAnyCredibleSets) {
         console.log("No results found within timeout period.");
@@ -553,14 +446,14 @@ function IntermediatePage({ onContinue }) {
         credible_set_id: item.credible_set_id,
       } : {};
 
-    const params = new URLSearchParams({
+    const params = vnextEnabled ? selectedResultParams(searchState, item) : new URLSearchParams({
       ...additionalParams,
       sourceTerm: sourceTerm.includes("@") ? sourceTerm : `${sourceTerm}@${item[sourceTerm]}`,
       targetTerm: targetTerm.includes("@") ? targetTerm : `${targetTerm}@${item[targetTerm]}`,
       relationship,
     });
     const resultLayout = new URLSearchParams(window.location.search).get('resultLayout');
-    const resultPath = resultLayout === 'old' ? '/result' : '/result-new';
+    const resultPath = !vnextEnabled && resultLayout === 'old' ? '/result' : '/result-new';
     window.location.href = `${resultPath}?${params.toString()}`;
   };
 
@@ -571,7 +464,7 @@ function IntermediatePage({ onContinue }) {
       "INSPIRE; SusieR": "B",
       "splicing; GTEx": "C",
       "exon; INSPIRE": "D",
-    }[credibleSet.data_source] || "";
+    }[vnextEnabled ? qtlGroupKey(credibleSet) : credibleSet.data_source] || "";
     if (!prefix) return credibleSet.credible_set_id;
     return `CredibleSet_${prefix}${num}`;
   };
@@ -580,13 +473,20 @@ function IntermediatePage({ onContinue }) {
     queryData.find(item => item.label === selectedTab)?.result || []
   );
 
-  const handleDownload = (category, credibleSet) => {
+  const handleDownload = (category, item) => {
+    const credibleSet = item.credible_set_id;
+    if (vnextEnabled && item.download_url?.startsWith('https://api-dev.pankgraph.org/api/conventional/download?')) {
+      window.open(conventionalDownloadUrl(item.download_url), '_blank', 'noopener');
+      return;
+    }
     trackIntermediateEvent('intermediate_credible_set_download_click', {
       category,
       credible_set_id: credibleSet,
     });
     const folder = tabsQTL.find(tab => tab.label === category)?.folder || "";
-    const url = `https://pank-s3-to-share.s3.us-east-1.amazonaws.com/${folder}/${credibleSet}.txt`;
+    const url = vnextEnabled
+      ? apiPath(`/resources/download?${new URLSearchParams({ source: folder, credible_set: credibleSet })}`)
+      : `https://pank-s3-to-share.s3.us-east-1.amazonaws.com/${folder}/${credibleSet}.txt`;
     window.open(url, "_blank");
     // fetch(url)
     //   .then(response => {
@@ -643,6 +543,24 @@ function IntermediatePage({ onContinue }) {
   }, []);
 
   useEffect(() => {
+    if (vnextEnabled) {
+      let active = true;
+      let task;
+      setLoading(true);
+      setError(false);
+      setNativeQueryResult(null);
+      setNativeSearchError(null);
+      setCleanedQueryResult(null);
+      try {
+        const request = templateRequest(searchState);
+        setIsNeptune(false);
+        task = dispatch(queryQueryResult({ kind: 'credible_set', term: request.parameters.gene_id || request.parameters.variant_id || '', template_id: request.template_id, ...request.parameters }));
+        task.unwrap().then(result => { if (active) setNativeQueryResult(result); }).catch(failure => {
+          if (active) { setNativeSearchError(failure); setError(true); setLoading(false); }
+        });
+      } catch (failure) { setNativeSearchError(failure); setError(true); setLoading(false); }
+      return () => { active = false; task?.abort(); };
+    }
     if (viewSchema?.cyper_for_intermediate_page) {
       const processedCypher = replaceVariables(
         viewSchema.cyper_for_intermediate_page,
@@ -654,14 +572,16 @@ function IntermediatePage({ onContinue }) {
 
       setIsNeptune(!searchState.sourceTerm.includes("snp@"));
 
-      dispatch(queryQueryResult({
+      const task = dispatch(queryQueryResult({
         query: processedCypher,
         // query rds if sourceTerm is a SNP
         // otherwise query neptune db
         isNeptune: !searchState.sourceTerm.includes("snp@"),
-      })).unwrap();
+      }));
+      task.unwrap().catch(() => {});
+      return () => { task?.abort(); };
     }
-  }, [viewSchema, searchState.sourceTerm, searchState.targetTerm]);
+  }, [viewSchema, searchState.sourceTerm, searchState.targetTerm, searchState.relationship, vnextEnabled, searchAttempt]);
 
   useEffect(() => {
     setTableColumns(
@@ -678,7 +598,33 @@ function IntermediatePage({ onContinue }) {
     }
   }, [queryData]);
 
-  // error component for no data found
+  if (error && vnextEnabled) {
+    const denied = ['401', '403'].includes(String(nativeSearchError?.code || nativeSearchError?.status || ''));
+    const partialCoverage = nativeQueryResult?.coverage?.complete === false;
+    const title = nativeSearchError
+      ? (denied ? 'Search access denied' : 'Search is unavailable')
+      : (partialCoverage ? 'No matching records in the indexed sources' : 'No matching records returned');
+    const message = nativeSearchError
+      ? (denied
+        ? 'The dev search could not authorize this request. Refresh the page to restore access, then retry the search.'
+        : 'The search could not be completed. Retry the search to check the available evidence; this failure does not indicate an absence of associations.')
+      : (partialCoverage
+        ? 'Only currently indexed source files were searched. Additional associations may not yet be indexed; this result does not establish that the association is absent.'
+        : 'The configured graph returned no matching records for this search. This result does not establish that the association is absent.');
+    return <Container disableGutters maxWidth={false} className="pk-search-state-wrap">
+      <Box className="pk-state-panel" role={nativeSearchError ? 'alert' : 'status'} aria-labelledby="pk-search-state-title" aria-describedby="pk-search-state-description">
+        <Box component="img" src={notRelevant} alt="" aria-hidden="true" sx={{ width: 160, height: 160, objectFit: 'contain' }} />
+        <Typography component="h1" id="pk-search-state-title" className="pk-state-title">{title}</Typography>
+        <Typography component="p" id="pk-search-state-description" className="pk-state-description">{message}</Typography>
+        <Box className="pk-state-panel__actions">
+          <Button variant="contained" onClick={() => setSearchAttempt(attempt => attempt + 1)}>Retry search</Button>
+          {denied && <Button variant="outlined" onClick={() => window.location.reload()}>Refresh page</Button>}
+        </Box>
+      </Box>
+    </Container>;
+  }
+
+  // Legacy no-data presentation remains unchanged.
   if (error) return <ErrorComponent errorTitle={viewSchema?.inter_error_title} errorMessage={viewSchema?.inter_error_message} />;
 
   return (<Container sx={{
@@ -796,7 +742,10 @@ function IntermediatePage({ onContinue }) {
               <div className="styled-paper" style={{ padding: '10px 32px' }}>
                 <div className="answer-content">
                   <Typography sx={{ mb: 2, fontSize: 16, fontFamily: 'Open Sans', fontWeight: "400" }}>
-                    Found <span style={{ color: "#3A838B", fontWeight: "700" }}>four</span> categories of Quantitative Trait Loci (QTL) data, derived from pancreatic and islet tissue samples.
+                    {vnextEnabled ? <>
+                      <span style={{ color: "#3A838B", fontWeight: "700" }}>{searchState.relationship === 'GWAS' ? 'Select a recorded T1D GWAS signal to inspect its evidence.' : 'Select a QTL record from the pancreatic and islet datasets below.'}</span>
+                      {queryResult?.coverage?.complete === false && ' These results cover currently indexed source files; additional associations may not yet be indexed.'}
+                    </> : <>Found <span style={{ color: "#3A838B", fontWeight: "700" }}>four</span> categories of Quantitative Trait Loci (QTL) data, derived from pancreatic and islet tissue samples.</>}
                   </Typography>
 
                   <Alert
@@ -989,13 +938,13 @@ function IntermediatePage({ onContinue }) {
                                     {index === 0
                                       ? (<Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
                                         {item[column.key]}
-                                        <IconButton
+                                        {(!vnextEnabled || Boolean(item.download_url) || tabsQTL.some(tab => tab.data_source === item.data_source)) && <IconButton
                                           aria-label="download"
                                           sx={{ color: '#3A838B', padding: '2px' }}
-                                          onClick={() => handleDownload(selectedTab, item.credible_set_id)}
+                                          onClick={() => handleDownload(selectedTab, item)}
                                         >
                                           <DownloadIcon />
-                                        </IconButton>
+                                        </IconButton>}
                                       </Box>)
                                       : tableValue(item, column, column)
                                     }
@@ -1077,7 +1026,7 @@ function IntermediatePage({ onContinue }) {
               </Typography>
               <IntermediateKG data={{
                 credible_sets: getFilteredResults().slice((currPage - 1) * 5, currPage * 5),
-                type: searchState.sourceTerm.includes("snp@") ? "qtl" : "qtl_lead",
+                type: vnextEnabled && searchState.relationship === 'GWAS' ? 'gwas' : searchState.sourceTerm.includes("snp@") ? "qtl" : "qtl_lead",
                 intersectPositions: [
                   searchState.sourceTerm.includes("@") ? ["right"] : [],
                   searchState.targetTerm.includes("@") ? ["left"] : []

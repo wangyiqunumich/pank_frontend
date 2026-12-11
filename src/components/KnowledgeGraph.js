@@ -1,4 +1,6 @@
 "use client";
+import {scientificNumber} from '../vnext/scientificDisplay';
+import {zeroPValue, ZERO_P_DISPLAY} from '../vnext/pValueDisplay';
 
 import './styles.css';
 
@@ -14,7 +16,7 @@ import {
   useDispatch,
   useSelector,
 } from 'react-redux';
-import { useLocation } from 'react-router-dom';
+import PersistentGraphViewport from './PersistentGraphViewport';
 
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowLeftIcon from '@mui/icons-material/KeyboardArrowLeft';
@@ -75,19 +77,7 @@ const toSuperscript = (value) => String(value || '')
   .map((char) => SUPERSCRIPT_MAP[char] || char)
   .join('');
 
-const formatScientificNotation = (rawValue, significanceNumber = 3) => {
-  const num = Number(rawValue);
-  if (!Number.isFinite(num)) return null;
-  if (num === 0) return '0';
-
-  const digits = Number.isFinite(Number(significanceNumber))
-    ? Math.max(1, parseInt(significanceNumber, 10))
-    : 3;
-  const [mantissa, exponent = '0'] = num.toExponential(digits - 1).split('e');
-  const normalizedExponent = exponent.startsWith('+') ? exponent.slice(1) : exponent;
-
-  return `${mantissa} × 10${toSuperscript(normalizedExponent)}`;
-};
+const formatScientificNotation = rawValue => Number.isFinite(Number(rawValue)) ? scientificNumber(rawValue) : null;
 
 const LegendItem = ({ label, color, sx }) => (
   <span
@@ -105,6 +95,7 @@ const LegendItem = ({ label, color, sx }) => (
 );
 
 const InfocardData = ({ value, config, dataKey }) => {
+  if (zeroPValue(value,dataKey)) return <span title={String(value)}>{ZERO_P_DISPLAY}</span>;
   // config can be either just a type or the form "type(setting)""
   const setting = config?.match(/\(([^)]+)\)/)?.[1];
   const type = setting ? config.split('(')[0] : config;
@@ -119,7 +110,7 @@ const InfocardData = ({ value, config, dataKey }) => {
           <>{value !== undefined ? parseInt(value).toLocaleString() : "No Data"}</>
         ) :
           type === "float" ? (
-            <>{value !== undefined ? parseFloat(value).toFixed(setting || 1) : "No Data"}</>
+            <>{value !== undefined ? scientificNumber(value) : "No Data"}</>
             ) :
               type === "scientific" ? (
                 <>{
@@ -150,7 +141,7 @@ const InfocardData = ({ value, config, dataKey }) => {
               fontWeight: "700",
               fontSize: "12px"
             }}>
-              {value ? (type === "label_chr" ? `Chr${value}` : `${parseFloat(value).toFixed(1)}%`) : "No Data"}
+              {value ? (type === "label_chr" ? `Chr${value}` : `${scientificNumber(value)}%`) : "No Data"}
             </div>
           ) : (
             <span>{value}</span>
@@ -222,7 +213,7 @@ const HirnEvidences = ({ evidence }) => {
             minWidth: "30px",
             marginTop: "-5px",
           }}>
-            {score.toFixed(4)}
+            {scientificNumber(score)}
           </Box>
         </Box>
         <Link href={`https://pubmed.ncbi.nlm.nih.gov/${pmid}/`} target="_blank" rel="noopener noreferrer" sx={{
@@ -485,7 +476,7 @@ const FreqList = ({ title, string, config }) => {
             lineHeight: "14px",
             marginTop: "-5px",
           }}>
-            {`${alleleLabels[0]} ${content.value[0] ? (content.value[0] * 100).toFixed(2) : "Nan"}%`}
+            {`${alleleLabels[0]} ${content.value[0] ? scientificNumber(content.value[0] * 100) : "Nan"}%`}
           </Typography>
           <Typography sx={{
             fontFamily: "Open Sans",
@@ -495,7 +486,7 @@ const FreqList = ({ title, string, config }) => {
             lineHeight: "14px",
             marginTop: "-5px",
           }}>
-            {`${alleleLabels[1]} ${content.value[1] ? (content.value[1] * 100).toFixed(2) : "Nan"}%`}
+            {`${alleleLabels[1]} ${content.value[1] ? scientificNumber(content.value[1] * 100) : "Nan"}%`}
           </Typography>
         </Box>
       </Box>
@@ -800,7 +791,7 @@ export default function KnowledgeGraph({ selectable = false, setSelectedNode = (
   const infocardRef = useRef(null);
   const activeNodeRef = useRef(null);
   const [activeNode, setActiveNode] = useState(null);
-  const location = useLocation();
+
 
   // hover functions
   const [hoveredId, setHoveredId] = useState(null);
@@ -981,67 +972,7 @@ export default function KnowledgeGraph({ selectable = false, setSelectedNode = (
     setInfocardPosition({ x: left, y: top });
   }, [hoveredId, nodeHovered, infocardEnabled, activeNode]);
 
-  const toggleExpand = () => {
-    const url = new URL(
-      window.location.origin + location.pathname + location.search + location.hash
-    );
-    if (expanded) {
-      url.searchParams.delete("fullscreen");
-    } else {
-      url.searchParams.set("fullscreen", "true");
-    }
-    window.history.pushState({}, '', url);
-    window.dispatchEvent(new PopStateEvent("popstate", { state: {} }));
-  }
-
-  // useEffect(() => {
-  //   // set overflow: clip for the html if expanded
-  //   if (expanded) {
-  //     document.documentElement.style.overflow = "clip";
-  //   } else {
-  //     document.documentElement.style.overflow = "auto";
-  //   }
-  //   const url = new URL(
-  //     window.location.origin + location.pathname + location.search + location.hash
-  //   );
-  //   const isFullscreen = url.searchParams.get("fullscreen") === "true";
-  //   if (isFullscreen !== expanded) {
-  //     if (expanded) {
-  //       url.searchParams.set("fullscreen", "true");
-  //     } else {
-  //       url.searchParams.delete("fullscreen");
-  //     }
-  //     window.history.pushState({}, '', url);
-  //   }
-  //   const timeoutId = setTimeout(() => {
-  //     if (cyRef.current) {
-  //       handleRecenter();
-  //     }
-  //   }, 200);
-  //   return () => clearTimeout(timeoutId);
-  // }, [expanded, location]);
-
-  // listen to url change for fullscreen parameter
-  useEffect(() => {
-    const previousHtmlOverflow = document.documentElement.style.overflow;
-    const params = new URLSearchParams(location.search);
-    const isFullscreen = params.get("fullscreen") === "true";
-    if (isFullscreen !== expanded) setExpanded(isFullscreen);
-    if (!expanded) {
-      document.documentElement.style.overflow = "auto";
-    } else {
-      document.documentElement.style.overflow = "clip";
-    }
-    const timeoutId = setTimeout(() => {
-      if (cyRef.current) {
-        handleRecenter();
-      }
-    }, 200);
-    return () => {
-      clearTimeout(timeoutId);
-      document.documentElement.style.overflow = previousHtmlOverflow || "auto";
-    };
-  }, [location, expanded]);
+  const toggleExpand = () => setExpanded(value => !value);
 
   const appearTimeoutRef = useRef(null);
   const appearNodeIdRef = useRef(null);
@@ -1307,12 +1238,8 @@ export default function KnowledgeGraph({ selectable = false, setSelectedNode = (
   }, [selectedID]);
 
   return (
-    <div style={
-      !expanded ?
-        { display: "flex", flexDirection: "column", position: "relative", justifyContent: "flex-start", width: "100%", height: "100%", ...sx }
-        // position whole page, on top
-        : { position: "fixed", top: 0, left: 0, width: "100vw", height: "100vh", backgroundColor: "white", display: "flex", flexDirection: "column", gap: "16px", padding: "0px", ...sx, zIndex: 9999 }
-    }>
+    <PersistentGraphViewport fullscreen={expanded} onExit={() => setExpanded(false)}>
+    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', ...sx, position: 'relative', width: '100%', height: '100%', minHeight: 0, background: 'white' }}>
       {expanded && <SearchBox />}
       <div
         ref={containerRef}
@@ -1516,6 +1443,7 @@ export default function KnowledgeGraph({ selectable = false, setSelectedNode = (
           </Collapse>
         </div>
       </div>
-    </div >
+    </div>
+    </PersistentGraphViewport>
   );
 }

@@ -22,8 +22,16 @@
             "title": "Explore QTL",
             "entries": [
                 {
-                    "question": "Which SNP serves as the lead QTL for CFTR?",
+                    "question": "Which variants are linked to CFTR splicing in the pancreas?",
                     "link": ""
+                },
+                {
+                    "question": "Which SNP serves as the lead QTL for [GENE]?",
+                    "link": "/match?qid=1"
+                },
+                {
+                    "question": "Which GENE is regulated by [SNP] as a QTL?",
+                    "link": "/match?qid=2"
                 },
                 {
                     "question": "For ADCY3, does the T1D-associated GWAS signal rs13393590 colocalize with ADCY3 molecular QTL evidence?",
@@ -35,11 +43,11 @@
             "title": "Gene expression",
             "entries": [
                 {
-                    "question": "Is CFTR specifically enriched in ductal cells?",
+                    "question": "Which pancreatic cell types express CFTR?",
                     "link": ""
                 },
                 {
-                    "question": "Is INS beta-cell restricted in the PanKgraph expression data?",
+                    "question": "How does INS expression differ between ND and T1D beta cells?",
                     "link": ""
                 },
                 {

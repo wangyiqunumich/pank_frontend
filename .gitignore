@@ -24,3 +24,20 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# local HIRN agent runtime
+__pycache__/
+*.py[cod]
+/hirn_agent_api/.venv/
+/hirn_agent_api/var/
+/hirn_agent_api/secrets/
+
+/single-cell-browser/node_modules
+/single-cell-browser/public/atlas/
+/public/scbrowser/
+
+# Disposable isolated Amplify fixed-demo build
+/.techdemo-work/
+
+/pankbase-browser/node_modules
+/public/pankbase-browser/

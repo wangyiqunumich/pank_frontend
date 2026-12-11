@@ -6,7 +6,7 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 
 export const pkbMenu = {
     highlightItems: [
-        { label: 'PanKgraph', path: 'https://dev.pankgraph.org/' },
+        { label: 'PanKgraph', path: 'https://pankgraph.org/' },
         { label: 'Data Library', path: 'https://data.pankbase.org' },
         { label: 'Integrated Cell Browser', path: 'https://pankbase.org:8000/single-cell.html' }
     ],

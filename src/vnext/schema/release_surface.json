@@ -1,0 +1,15 @@
+{
+  "demo_enabled": false,
+  "hidden_routes": [
+    "/techdemo",
+    "/hoverdev",
+    "/debug",
+    "/igv",
+    "/review",
+    "/old-landing",
+    "/hirn-literature",
+    "/tech_demo",
+    "/gpt6",
+    "/hirn-index.html"
+  ]
+}

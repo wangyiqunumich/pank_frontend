@@ -1,0 +1,9 @@
+/* Lucide SVG stays on the text baseline without enlarging the line box. */
+.xe-public-id > .graph-panel-symbol {
+  font: inherit;
+  width: .8em;
+  height: .8em;
+  margin-inline-start: .25em;
+  vertical-align: -.05em;
+  stroke-width: 1.75;
+}

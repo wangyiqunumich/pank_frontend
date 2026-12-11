@@ -1,0 +1,6 @@
+{
+  "Reactome_pathway": "reactome",
+  "KEGG_pathway": "kegg",
+  "GO_term": "gene_ontology",
+  "Pathway": "ontology"
+}

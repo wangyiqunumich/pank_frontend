@@ -1,3 +1,4 @@
+import QuestionAnswerPage from '../vnext/DevResultPage';
 import './scoped.css';
 
 import React, {
@@ -10,7 +11,7 @@ import React, {
 import { flushSync } from 'react-dom';
 
 import JSON5 from 'json5';
-import ReactMarkdown from 'react-markdown';
+import rehypeRaw from 'rehype-raw';
 import {
   useDispatch,
   useSelector,
@@ -19,17 +20,9 @@ import {
   useLocation,
   useNavigate,
 } from 'react-router-dom';
-import rehypeRaw from 'rehype-raw';
-import remarkGfm from 'remark-gfm';
 
-import {
-  Close as CloseIcon,
-  InfoOutlined as InfoOutlineIcon,
-  KeyboardArrowDown as KeyboardArrowDownIcon,
-  KeyboardArrowUp as KeyboardArrowUpIcon,
-  Mail as MailIcon,
-  OpenInFull as OpenInFullIcon,
-} from '@mui/icons-material';
+import InfoOutlineIcon from '@mui/icons-material/InfoOutlined';
+import MailIcon from '@mui/icons-material/Mail';
 import {
   Backdrop,
   Box,
@@ -49,7 +42,7 @@ import {
 import { flaskBackendAxiosInstanceNew } from '../axios/axios';
 import { ErrorComponent } from '../components/IntermediatePage';
 import KnowledgeGraph from '../components/KnowledgeGraph';
-import QuestionAnswerPage, {
+import {
   PlanConfirmationPage,
   ResultComponentSkeleton,
 } from '../components/ResultComponent';
@@ -60,11 +53,9 @@ import {
   STREAM_AGENT_BASE_URL,
 } from '../constants/apiEndpoints';
 import agentErrorImage from '../image/agent_error.png';
-import VisuImage from '../image/output.png';
 import { queryArticles } from '../redux/articlesSlice';
 import { queryQueryResultPage } from '../redux/queryResultPage';
 import { querySupportingMaterial } from '../redux/supportingMaterialSlice';
-import { queryImage } from '../redux/typeToImageSlice';
 import agentErrorSchema from '../schema/agent_error.json';
 import tooltipsSchema from '../schema/tool_tips_schema.json';
 import {
@@ -76,6 +67,7 @@ import {
 } from '../utils/chatSessionStorage';
 import { trackGtagEvent } from '../utils/gtag';
 import { addHighlight } from '../utils/textProcessing';
+import AnswerMarkdown from '../vnext/AnswerMarkdown';
 import {
   demoCoordData,
   demoGraphData,
@@ -91,13 +83,11 @@ import {
 
 // const tabs = [
 //     { value: 'references', label: 'References' },
-//     { value: 'empirical_evidence', label: 'Empirical Evidence' },
 //     { value: 'pankbase_links', label: 'PanKbase Links' },
 //     { value: 'external_links', label: 'External Links' }
 // ];
 const tabLabels = {
     references: 'References',
-    empirical_evidence: 'Empirical Evidence',
     pankbase_links: 'PanKbase Links',
     external_links: 'External Links'
 };
@@ -109,9 +99,6 @@ const PLAN_INACTIVITY_TIMEOUT_MS = 5 * 60 * 1000;
 const PMID_CITATION_PATTERN = /(\[\s*(?:pmid|pubmedid)\s*:\s*(\d{7,8})\s*\]|\(\s*(?:pmid|pubmedid)\s*:?\s*(\d{7,8})\s*\)|\[\s*(\d{7,8})\s*\]\(\s*https?:\/\/(?:www\.)?pubmed(?:\.ncbi\.nlm\.nih\.gov|\.gov)\/(\d{7,8})\/?[^)]*\))/gi;
 const GRAPH_QUERY_INFLIGHT = new Map();
 const FUNCTIONAL_DATA_BASE_URL = process.env.REACT_APP_FUNCTIONAL_DATA_API_URL || 'https://functional.pankgraph.org';
-const PMID_HOVER_EVENT = 'pank:pmid-hover';
-const PMID_HOVER_CLEAR_EVENT = 'pank:pmid-hover-clear';
-const PMID_CLICK_EVENT = 'pank:pmid-click';
 
 const isGetPrefixedQuery = (rawValue) => /^\s*GET\b/i.test(String(rawValue || ''));
 
@@ -557,7 +544,6 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
     const functionalAutoPromptRef = React.useRef(searchParams.get('prompt_source') === 'functional_data_auto');
 
     const { viewSchema } = useSelector((state) => state.viewSchema);
-    const { typeToImage } = useSelector((state) => state.typeToImage);
     const { agentRawResult } = useSelector((state) => state.aiAgent);
     const [aiAnswer, setAiAnswer] = useState('');
     // const [mainCypher, setMainCypher] = useState('');
@@ -569,7 +555,6 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
     const [articlesData, setArticlesData] = useState([]);
     const [referencesLoading, setReferencesLoading] = useState(false);
     const [literatureLoading, setLiteratureLoading] = useState(false);
-    const [imagePopupOpen, setImagePopupOpen] = useState(false);
     const [nextQuestions, setNextQuestions] = useState([]);
     const [allNextQuestions, setAllNextQuestions] = useState(null);
     const [agentErrorType, setAgentErrorType] = useState(null);
@@ -628,6 +613,7 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
     const followUpRequestRunIdRef = useRef(0);
     const followUpBlockSeqRef = useRef(0);
     const followUpUnmountedRef = useRef(false);
+    const activeCancelControllersRef = useRef(new Set());
     const planSummaryRef = useRef('');
     const aiAnswerRef = useRef('');
     const planFunctionalImagePreloadRef = useRef('');
@@ -942,9 +928,8 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
     );
 
     const buildFollowUpAnswerData = React.useCallback((block, index) => {
-        let followUpTableTitleIndex = 0;
         const title = block?.title || block?.question || `Follow-up ${index + 1}`;
-        const answerText = block?.summary || (block?.confirming ? 'AI summary is generating...' : '');
+        const answerText = block?.summary || (block?.confirming ? 'The agent is preparing the follow-up summary…' : '');
         const showGraphSection = String(block?.route || '') !== 'follow_up';
         const pmids = extractPmidsFromCitationText(getReferenceParsingBody(block?.summary), 30);
         const referencesData = Array.isArray(block?.referencesData) && block.referencesData.length
@@ -1008,6 +993,9 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
         return {
             styleVariant: 'pank1',
             questionId: `Q${index + 2}`,
+            graphData: block?.graphData,
+            moduleScope: block?.id,
+            guideEnabled: block === followUpBlocks[followUpBlocks.length - 1],
             title,
             aiOverview: {
                 sections: [
@@ -1017,114 +1005,13 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
                                 {block?.confirming ? (
                                     <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
                                         <Typography component="span" sx={{ fontSize: 16, color: '#475569' }}>
-                                            AI summary is generating...
+                                            The agent is preparing the follow-up summary…
                                         </Typography>
                                         <CircularProgress size={14} />
                                     </Box>
                                 ) : (
-                                    <Box sx={{
-                                        fontSize: 16,
-                                        fontWeight: 400,
-                                        color: '#475569',
-                                        lineHeight: 1.7,
-                                        '& p': { margin: '0 0 0.85em 0' },
-                                        '& ul, & ol': { margin: '0.2em 0 0.85em 1.4em', padding: 0 },
-                                        '& li': { marginBottom: '0.25em' },
-                                        '& h1, & h2, & h3, & h4': {
-                                            margin: '0.9em 0 0.45em 0',
-                                            color: '#0F172A',
-                                            fontWeight: 700,
-                                            lineHeight: 1.3,
-                                        },
-                                        '& :not(pre) > code': {
-                                            fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
-                                            backgroundColor: '#F1F5F9',
-                                            borderRadius: '4px',
-                                            padding: '0 4px',
-                                            fontSize: '0.92em',
-                                        },
-                                        '& pre': {
-                                            backgroundColor: '#F8FAFC',
-                                            border: '1px solid #E2E8F0',
-                                            borderRadius: '8px',
-                                            padding: '12px',
-                                            overflowX: 'hidden',
-                                            margin: '0.8em 0',
-                                            whiteSpace: 'pre-wrap',
-                                            wordBreak: 'break-word',
-                                            overflowWrap: 'anywhere',
-                                        },
-                                        '& pre code': {
-                                            backgroundColor: 'transparent',
-                                            padding: 0,
-                                            borderRadius: 0,
-                                            whiteSpace: 'inherit',
-                                            wordBreak: 'inherit',
-                                            overflowWrap: 'inherit',
-                                            fontSize: 'inherit',
-                                        },
-                                        '& table': {
-                                            width: '100%',
-                                            borderCollapse: 'collapse',
-                                            margin: '0.8em 0',
-                                            borderTop: '1px solid #CBD5E1',
-                                        },
-                                        '& thead tr': {
-                                            borderBottom: '1px solid #CBD5E1',
-                                        },
-                                        '& tbody tr': {
-                                            borderBottom: '1px solid #CBD5E1',
-                                        },
-                                        '& th, & td': {
-                                            textAlign: 'left',
-                                            padding: '8px 10px',
-                                            verticalAlign: 'top',
-                                        },
-                                    }}>
-                                        <ReactMarkdown
-                                            remarkPlugins={[remarkGfm]}
-                                            rehypePlugins={[rehypeRaw]}
-                                            components={{
-                                                p: ({ children }) => <Typography component="p" sx={{ fontSize: 16, fontWeight: 400, color: '#475569' }}>{renderChildrenWithPmids(children, `followup-p-${block?.id || index}`, false, followUpAnchorByPmid)}</Typography>,
-                                                li: ({ children }) => <Typography component="li" sx={{ fontSize: 16, fontWeight: 400, color: '#475569' }}>{renderChildrenWithPmids(children, `followup-li-${block?.id || index}`, false, followUpAnchorByPmid)}</Typography>,
-                                                a: ({ href, children }) => {
-                                                    const pmid = extractPubmedIdFromHref(href);
-                                                    if (pmid) {
-                                                        return renderPmidPill(pmid, `followup-a-${block?.id || index}`, followUpAnchorByPmid);
-                                                    }
-
-                                                    return (
-                                                        <Link
-                                                            href={href}
-                                                            target={href?.startsWith('#') ? undefined : '_blank'}
-                                                            rel={href?.startsWith('#') ? undefined : 'noreferrer'}
-                                                            sx={{ color: '#0069c2', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
-                                                            onClick={(event) => scrollToReferenceAnchor(href, event)}
-                                                        >
-                                                            {renderChildrenWithPmids(children, `followup-a-${block?.id || index}`, true, followUpAnchorByPmid)}
-                                                        </Link>
-                                                    );
-                                                },
-                                                strong: ({ children }) => <strong>{renderChildrenWithPmids(children, `followup-strong-${block?.id || index}`, false, followUpAnchorByPmid)}</strong>,
-                                                em: ({ children }) => <em>{renderChildrenWithPmids(children, `followup-em-${block?.id || index}`, false, followUpAnchorByPmid)}</em>,
-                                                h1: ({ children }) => <Typography component="h1" sx={{ fontSize: 26 }}>{renderChildrenWithPmids(children, `followup-h1-${block?.id || index}`, false, followUpAnchorByPmid)}</Typography>,
-                                                h2: ({ children }) => <Typography component="h2" sx={{ fontSize: 22 }}>{renderChildrenWithPmids(children, `followup-h2-${block?.id || index}`, false, followUpAnchorByPmid)}</Typography>,
-                                                h3: ({ children }) => <Typography component="h3" sx={{ fontSize: 18 }}>{renderChildrenWithPmids(children, `followup-h3-${block?.id || index}`, false, followUpAnchorByPmid)}</Typography>,
-                                                h4: ({ children }) => <Typography component="h4" sx={{ fontSize: 16 }}>{renderChildrenWithPmids(children, `followup-h4-${block?.id || index}`, false, followUpAnchorByPmid)}</Typography>,
-                                                th: ({ children }) => <th>{renderChildrenWithPmids(children, `followup-th-${block?.id || index}`, false, followUpAnchorByPmid)}</th>,
-                                                td: ({ children }) => <td>{renderChildrenWithPmids(children, `followup-td-${block?.id || index}`, false, followUpAnchorByPmid)}</td>,
-                                                table: ({ children }) => {
-                                                    const { header, bodyRows } = extractTableMatrix(children);
-                                                    const shouldNumberTable = !(header.length > 0 && bodyRows.length === 1);
-                                                    if (shouldNumberTable) {
-                                                        followUpTableTitleIndex += 1;
-                                                    }
-                                                    return <MarkdownTableWithTools title={shouldNumberTable ? `Table ${followUpTableTitleIndex}` : ''}>{children}</MarkdownTableWithTools>;
-                                                },
-                                            }}
-                                        >
-                                            {answerText}
-                                        </ReactMarkdown>
+                                    <Box>
+                                        <AnswerMarkdown answer={answerText} referenceAnchors={followUpAnchorByPmid} legacyHtmlPlugin={rehypeRaw} />
                                         {block?.literatureLoading ? (
                                             <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
                                                 <Typography component="span" sx={{ fontSize: 16, color: '#475569' }}>
@@ -1472,16 +1359,6 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
             dispatch(querySupportingMaterial({
                 "query_result": graphData
             })).then((response) => {
-                const emp_evidence = response.payload?.resources_tabs?.empirical_evidence || {};
-                if (emp_evidence.lambda_function == "type_to_image") {
-                    console.log('Fetching image for empirical evidence:', emp_evidence);
-                    dispatch(queryImage({
-                        imageType: 'manhattan',
-                        link: `${emp_evidence.folder}/${emp_evidence.credible_set}`
-                    })).catch((error) => {
-                        console.log('[WARNING] Error fetching image:', error);
-                    });
-                }
                 setReferenceData(response.payload?.resources_tabs || {});
             });
         }
@@ -1542,6 +1419,8 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
         }
 
         let chunkTimer = null;
+        const controller = new AbortController();
+        activeCancelControllersRef.current.add(controller);
         setStreamedEvents([]);
         setThinkingLines([]);
         setStreamAnswer('');
@@ -1561,6 +1440,7 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({ question: question || '', agent_name: 'pankbase' }),
+                    signal: controller.signal,
                 });
 
                 if (!response.ok) {
@@ -1617,10 +1497,14 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
                 }
 
                 // Mark stream as complete
-                setStreamComplete(true);
+                if (!controller.signal.aborted) setStreamComplete(true);
             } catch (error) {
-                console.error('[Stream API] Error:', error);
-                setStreamComplete(true);
+                if (!controller.signal.aborted) {
+                    console.error('[Stream API] Error:', error);
+                    setStreamComplete(true);
+                }
+            } finally {
+                activeCancelControllersRef.current.delete(controller);
             }
         };
 
@@ -1848,6 +1732,8 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
         callStreamingAPI();
 
         return () => {
+            controller.abort();
+            activeCancelControllersRef.current.delete(controller);
             if (chunkTimer) {
                 clearInterval(chunkTimer);
             }
@@ -2062,11 +1948,15 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
     }, [parseChatResponseContent, currentQuestion, question, chatSessionId, extractPayloadCypherQueries, fetchGraphFromCypher, fetchLiteratureMarkdown, appendLiteratureBlock]);
 
     const callChatStreamEndpoint = React.useCallback(async ({ path, body, requestLabel }) => {
+        const controller = new AbortController();
+        activeCancelControllersRef.current.add(controller);
+        try {
         await ensurePlannerAgentBaseUrl();
         const response = await fetch(`${PLANNER_AGENT_BASE_URL}${path}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body || {}),
+            signal: controller.signal,
         });
 
         if (!response.ok) {
@@ -2161,9 +2051,15 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
         }
 
         return resultPayload;
+        } finally {
+            activeCancelControllersRef.current.delete(controller);
+        }
     }, []);
 
     const confirmChatPlanStream = React.useCallback(async ({ chatSessionId: targetChatSessionId, planSessionId, revisionPrompt = null, onHeartbeat }) => {
+        const controller = new AbortController();
+        activeCancelControllersRef.current.add(controller);
+        try {
         await ensurePlannerAgentBaseUrl();
         const response = await fetch(`${PLANNER_AGENT_BASE_URL}/chat/plan/confirm/stream`, {
             method: 'POST',
@@ -2173,6 +2069,7 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
                 plan_session_id: planSessionId,
                 revision_prompt: revisionPrompt,
             }),
+            signal: controller.signal,
         });
 
         if (!response.ok) {
@@ -2257,6 +2154,9 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
         }
 
         return resultPayload;
+        } finally {
+            activeCancelControllersRef.current.delete(controller);
+        }
     }, []);
 
     const handleConfirmPendingPlan = React.useCallback(async (blockId) => {
@@ -3196,6 +3096,9 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
             planInactivityTimerRef.current = null;
         }
         chatBootstrapRunIdRef.current += 1;
+        followUpRequestRunIdRef.current += 1;
+        activeCancelControllersRef.current.forEach((controller) => controller.abort());
+        activeCancelControllersRef.current.clear();
         if (thunkref.current) thunkref.current.abort();
         navigate('/');
     }, [navigate, trackResultNewEvent, terminalPhase]);
@@ -3319,7 +3222,7 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
         </Box>
     );
 
-    const summaryPlaceholder = "AI summary is generating...";
+    const summaryPlaceholder = "The agent is preparing the summary…";
     const normalizedAnswer = typeof aiAnswer === "string" ? aiAnswer : "";
     const activeSummary = debug
         ? (streamComplete ? (streamAnswer || streamedSummary) : streamedSummary)
@@ -3358,701 +3261,6 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
         && terminalPhase === 'result';
 
     const overviewSummary = stripCypherQueriesSection(displaySummary);
-
-    const dispatchPmidReferenceEvent = (eventName, payload) => {
-        if (typeof window === 'undefined') return;
-        try {
-            window.dispatchEvent(new CustomEvent(eventName, { detail: payload }));
-        } catch (err) {
-            // Ignore browsers/environments that don't support CustomEvent construction.
-        }
-    };
-
-    const flashReferenceElement = (target) => {
-        if (!target) return;
-        const previousTransition = target.style.transition;
-        const previousBoxShadow = target.style.boxShadow;
-        const previousBorderColor = target.style.borderColor;
-        const previousBackground = target.style.backgroundColor;
-
-        target.style.transition = 'box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease';
-        target.style.boxShadow = '0 0 0 2px rgba(94, 169, 134, 0.38)';
-        target.style.borderColor = '#5EA986';
-        target.style.backgroundColor = '#E1F2E9';
-
-        window.setTimeout(() => {
-            target.style.transition = previousTransition;
-            target.style.boxShadow = previousBoxShadow;
-            target.style.borderColor = previousBorderColor;
-            target.style.backgroundColor = previousBackground;
-        }, 950);
-    };
-
-    const scrollToReferenceAnchor = (href, event, options = {}) => {
-        if (!href || !href.startsWith('#')) {
-            return;
-        }
-        if (event?.preventDefault) {
-            event.preventDefault();
-        }
-        const anchorId = href.slice(1);
-        let target = document.getElementById(anchorId);
-        if (!target) {
-            const pmidMatch = anchorId.match(/(\d{7,8})/);
-            if (pmidMatch?.[1]) {
-                target = document.querySelector(`[data-pmid="${pmidMatch[1]}"]`);
-            }
-        }
-        if (target) {
-            target.scrollIntoView({ behavior: 'smooth', block: options.block || 'center' });
-            if (options.flash) {
-                flashReferenceElement(target);
-            }
-        }
-    };
-
-    const extractPubmedIdFromHref = (href) => {
-        const hrefText = String(href || '').trim();
-        const match = hrefText.match(/^https?:\/\/(?:www\.)?pubmed(?:\.ncbi\.nlm\.nih\.gov|\.gov)\/(\d{7,8})\/?/i);
-        return match?.[1] || '';
-    };
-
-    const renderPmidPill = (pmid, keyPrefix, referenceAnchorByPmid = {}) => {
-        const anchorId = referenceAnchorByPmid?.[pmid] || `reference-item-${pmid}`;
-        const href = `#${anchorId}`;
-        const pmidText = String(pmid || '').trim();
-        return (
-            <Link
-                key={`${keyPrefix}-pmid-${pmid}`}
-                href={href}
-                sx={{
-                    textDecoration: 'none',
-                    display: 'inline-flex',
-                    verticalAlign: 'middle',
-                    mx: 0.25,
-                    '&:hover .pmid-pill': {
-                        backgroundColor: '#DCEFE6',
-                        borderColor: '#78B296',
-                    },
-                }}
-                onMouseEnter={() => {
-                    dispatchPmidReferenceEvent(PMID_HOVER_EVENT, { pmid: pmidText, anchorId });
-                }}
-                onMouseLeave={() => {
-                    dispatchPmidReferenceEvent(PMID_HOVER_CLEAR_EVENT, { pmid: pmidText, anchorId });
-                }}
-                onClick={(event) => {
-                    dispatchPmidReferenceEvent(PMID_CLICK_EVENT, { pmid: pmidText, anchorId });
-                    scrollToReferenceAnchor(href, event, { block: 'center', flash: true });
-                }}
-            >
-                <Box
-                    className="pmid-pill"
-                    component="span"
-                    sx={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        px: 1,
-                        py: '2px',
-                        borderRadius: '999px',
-                        border: '1px solid #8EC2A7',
-                        color: '#1F6B4B',
-                        backgroundColor: '#ECF7F1',
-                        fontSize: 12,
-                        fontWeight: 700,
-                        lineHeight: 1.6,
-                        whiteSpace: 'nowrap',
-                    }}
-                >
-                    {`PMID ${pmid}`}
-                </Box>
-            </Link>
-        );
-    };
-
-    const renderInlineWithPmids = (value, keyPrefix, referenceAnchorByPmid = {}) => {
-        if (typeof value !== 'string' || !value) {
-            return value;
-        }
-
-        const regex = new RegExp(PMID_CITATION_PATTERN.source, 'gi');
-        const nodes = [];
-        let cursor = 0;
-        let match;
-
-        while ((match = regex.exec(value)) !== null) {
-            const start = match.index;
-            const end = start + match[0].length;
-            const pmid = String(match[2] || match[3] || match[4] || match[5] || '').trim();
-
-            if (start > cursor) {
-                nodes.push(
-                    <React.Fragment key={`${keyPrefix}-text-${cursor}`}>
-                        {value.slice(cursor, start)}
-                    </React.Fragment>
-                );
-            }
-
-            if (pmid) {
-                nodes.push(renderPmidPill(pmid, `${keyPrefix}-${start}`, referenceAnchorByPmid));
-            }
-            cursor = end;
-        }
-
-        if (cursor < value.length) {
-            nodes.push(
-                <React.Fragment key={`${keyPrefix}-text-tail`}>
-                    {value.slice(cursor)}
-                </React.Fragment>
-            );
-        }
-
-        return nodes;
-    };
-
-    const renderChildrenWithPmids = (children, keyPrefix, skipStringLinkify = false, referenceAnchorByPmid = {}) =>
-        React.Children.toArray(children).map((child, childIndex) => {
-            const childKey = `${keyPrefix}-${childIndex}`;
-            const voidHtmlTags = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
-            if (typeof child === 'string') {
-                return skipStringLinkify
-                    ? <React.Fragment key={childKey}>{child}</React.Fragment>
-                    : renderInlineWithPmids(child, childKey, referenceAnchorByPmid);
-            }
-            if (!React.isValidElement(child)) {
-                return child;
-            }
-
-            const childType = typeof child.type === 'string' ? child.type : '';
-            if (childType === 'a') {
-                return React.cloneElement(child, {
-                    key: child.key || childKey,
-                    children: child.props.children,
-                });
-            }
-
-            if (childType && voidHtmlTags.has(childType.toLowerCase())) {
-                return React.cloneElement(child, {
-                    key: child.key || childKey,
-                });
-            }
-
-            if (child.props.children === null || child.props.children === undefined) {
-                return React.cloneElement(child, {
-                    key: child.key || childKey,
-                });
-            }
-
-            return React.cloneElement(child, {
-                key: child.key || childKey,
-                children: renderChildrenWithPmids(child.props.children, childKey, skipStringLinkify, referenceAnchorByPmid),
-            });
-        });
-
-    const extractTextFromNode = (node) => {
-        if (node === null || node === undefined || typeof node === 'boolean') return '';
-        if (typeof node === 'string' || typeof node === 'number') return String(node);
-        if (Array.isArray(node)) return node.map(extractTextFromNode).join('');
-        if (React.isValidElement(node)) return extractTextFromNode(node.props?.children);
-        return '';
-    };
-
-    const extractTableMatrix = (children) => {
-        const elements = React.Children.toArray(children).filter((child) => React.isValidElement(child));
-        const thead = elements.find((el) => el.type === 'thead');
-        const tbody = elements.find((el) => el.type === 'tbody');
-
-        const parseRows = (sectionEl) => {
-            if (!sectionEl || !React.isValidElement(sectionEl)) return [];
-
-            const rowEls = React.Children.toArray(sectionEl.props?.children).filter(
-                (child) => React.isValidElement(child) && child.type === 'tr'
-            );
-
-            return rowEls.map((rowEl) => {
-                const cellEls = React.Children.toArray(rowEl.props?.children).filter((child) => React.isValidElement(child));
-                return cellEls.map((cellEl) => extractTextFromNode(cellEl.props?.children).replace(/\s+/g, ' ').trim());
-            });
-        };
-
-        const headerRows = parseRows(thead);
-        const bodyRows = parseRows(tbody);
-
-        return {
-            header: headerRows[0] || [],
-            bodyRows,
-        };
-    };
-
-    const buildTableCsv = (header, bodyRows) => {
-        const escapeCsvCell = (value) => {
-            const raw = value === null || value === undefined ? '' : String(value);
-            if (raw.includes(',') || raw.includes('"') || raw.includes('\n')) {
-                return `"${raw.replaceAll('"', '""')}"`;
-            }
-            return raw;
-        };
-
-        const rows = [];
-        if (header.length) rows.push(header);
-        rows.push(...bodyRows);
-
-        return rows.map((row) => row.map(escapeCsvCell).join(',')).join('\n');
-    };
-
-    function MarkdownTableWithTools({ children, title = 'Table 1' }) {
-        const [expanded, setExpanded] = React.useState(false);
-        const [isTableOverlayOpen, setIsTableOverlayOpen] = React.useState(false);
-        const tableRootRef = React.useRef(null);
-        const { header, bodyRows } = React.useMemo(() => extractTableMatrix(children), [children]);
-        const shouldHideToolbar = header.length > 0 && bodyRows.length === 1;
-        const shouldShowToggle = bodyRows.length > 3;
-        const collapsedVisibleRowCount = Math.min(3, bodyRows.length);
-
-        const findScrollableAncestor = React.useCallback((node) => {
-            if (!node) return null;
-
-            let current = node.parentElement;
-            while (current) {
-                const style = window.getComputedStyle(current);
-                const canScrollY = /(auto|scroll)/.test(style.overflowY || '') || /(auto|scroll)/.test(style.overflow || '');
-                if (canScrollY && current.scrollHeight > current.clientHeight) {
-                    return current;
-                }
-                current = current.parentElement;
-            }
-
-            return null;
-        }, []);
-
-        const handleDownloadCsv = React.useCallback(() => {
-            const csvContent = buildTableCsv(header, bodyRows);
-            if (!csvContent) return;
-
-            trackResultNewEvent('agent_result_table_download_csv_click', {
-                title: title || 'table',
-                rows: bodyRows.length,
-                columns: header.length || (bodyRows[0]?.length || 0),
-            });
-
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = window.URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.setAttribute('download', 'ai-overview-table.csv');
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            window.URL.revokeObjectURL(url);
-        }, [header, bodyRows]);
-
-        const handleToggleExpanded = React.useCallback(() => {
-            setExpanded((prevExpanded) => {
-                const nextExpanded = !prevExpanded;
-                trackResultNewEvent('agent_result_table_expand_toggle_click', {
-                    title: title || 'table',
-                    expanded: nextExpanded,
-                });
-
-                if (!prevExpanded && nextExpanded) {
-                    requestAnimationFrame(() => {
-                        const tableRoot = tableRootRef.current;
-                        const scrollContainer = findScrollableAncestor(tableRoot);
-                        if (!tableRoot || !scrollContainer) return;
-
-                        const containerRect = scrollContainer.getBoundingClientRect();
-                        const tableRect = tableRoot.getBoundingClientRect();
-                        const delta = tableRect.top - containerRect.top;
-
-                        scrollContainer.scrollTo({
-                            top: scrollContainer.scrollTop + delta,
-                            behavior: 'smooth',
-                        });
-                    });
-                }
-
-                return nextExpanded;
-            });
-        }, [findScrollableAncestor, trackResultNewEvent, title]);
-
-        return (
-            <Box ref={tableRootRef} sx={{ my: 2.25 }}>
-                <Box
-                    sx={{
-                        border: '1px solid #DCE3EB',
-                        borderRadius: '12px',
-                        overflow: 'hidden',
-                        backgroundColor: '#FFFFFF',
-                    }}
-                >
-                    {!shouldHideToolbar ? (
-                        <Box
-                            sx={{
-                                px: 1.5,
-                                py: 1,
-                                backgroundColor: '#F1F5F9',
-                                borderBottom: '1px solid #DCE3EB',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                gap: 1,
-                            }}
-                        >
-                            <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#475569' }}>
-                                {title || ''}
-                            </Typography>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                <Button
-                                    size="small"
-                                    variant="outlined"
-                                    onClick={handleDownloadCsv}
-                                    disabled={!header.length && !bodyRows.length}
-                                    sx={{
-                                        textTransform: 'none',
-                                        fontSize: 12,
-                                        fontWeight: 600,
-                                        borderColor: '#CBD5E1',
-                                        color: '#475569',
-                                        minWidth: 0,
-                                        px: 1.25,
-                                        py: 0.4,
-                                        backgroundColor: '#FFFFFF',
-                                    }}
-                                >
-                                    Download CSV
-                                </Button>
-
-                                <Button
-                                    size="small"
-                                    variant="outlined"
-                                    onClick={() => {
-                                        trackResultNewEvent('agent_result_table_fullscreen_open_click', { title: title || 'table' });
-                                        setIsTableOverlayOpen(true);
-                                    }}
-                                    disabled={!header.length && !bodyRows.length}
-                                    startIcon={<OpenInFullIcon sx={{ fontSize: 14 }} />}
-                                    sx={{
-                                        textTransform: 'none',
-                                        fontSize: 12,
-                                        fontWeight: 600,
-                                        borderColor: '#CBD5E1',
-                                        color: '#475569',
-                                        minWidth: 0,
-                                        px: 1.25,
-                                        py: 0.4,
-                                        backgroundColor: '#FFFFFF',
-                                    }}
-                                >
-                                    Full Screen
-                                </Button>
-                            </Box>
-                        </Box>
-                    ) : null}
-
-                    <Box
-                        sx={{
-                            overflowX: 'auto',
-                            overflowY: expanded ? 'auto' : 'visible',
-                            maxHeight: expanded ? 420 : 'none',
-                            '& table': {
-                                width: '100%',
-                                borderCollapse: 'collapse',
-                                margin: 0,
-                                borderTop: 'none',
-                            },
-                            '& thead tr': {
-                                borderBottom: '1px solid #CBD5E1',
-                            },
-                            '& thead th': {
-                                position: 'sticky',
-                                top: 0,
-                                zIndex: 1,
-                                backgroundColor: '#F8FAFC',
-                            },
-                            '& tbody tr': {
-                                borderBottom: '1px solid #CBD5E1',
-                            },
-                            '& th, & td': {
-                                textAlign: 'left',
-                                padding: '8px 10px',
-                                verticalAlign: 'middle',
-                            },
-                            '& th': {
-                                height: 38,
-                            },
-                            '& tbody tr:nth-of-type(n+4)': expanded ? undefined : { display: 'none' },
-                            ...(expanded
-                                ? {
-                                    '& tbody tr:last-of-type': {
-                                        borderBottom: 'none',
-                                    },
-                                }
-                                : (collapsedVisibleRowCount > 0
-                                    ? {
-                                        [`& tbody tr:nth-of-type(${collapsedVisibleRowCount})`]: {
-                                            borderBottom: 'none',
-                                        },
-                                    }
-                                    : {})),
-                        }}
-                    >
-                        <table>{children}</table>
-                    </Box>
-
-                    {shouldShowToggle ? (
-                        <Box sx={{ display: 'flex', justifyContent: 'center', py: 0.75, borderTop: '1px solid #E2E8F0', backgroundColor: '#F8FAFC' }}>
-                            <Button
-                                size="small"
-                                onClick={handleToggleExpanded}
-                                startIcon={expanded ? <KeyboardArrowUpIcon fontSize="small" /> : <KeyboardArrowDownIcon fontSize="small" />}
-                                sx={{
-                                    textTransform: 'none',
-                                    fontSize: 12,
-                                    color: '#0F766E',
-                                    fontWeight: 700,
-                                }}
-                            >
-                                {expanded ? 'Collapse' : 'Show more'}
-                            </Button>
-                        </Box>
-                    ) : null}
-                </Box>
-
-                <Backdrop
-                    open={isTableOverlayOpen}
-                    sx={{ zIndex: 1300, bgcolor: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(2px)' }}
-                    onClick={() => {
-                        trackResultNewEvent('agent_result_table_fullscreen_backdrop_close_click', { title: title || 'table' });
-                        setIsTableOverlayOpen(false);
-                    }}
-                >
-                    <Box
-                        onClick={(event) => event.stopPropagation()}
-                        sx={{
-                            width: 'min(1200px, 96vw)',
-                            height: 'min(860px, 92vh)',
-                            borderRadius: '10px',
-                            border: '1px solid #E2E8F0',
-                            bgcolor: '#FFFFFF',
-                            overflow: 'hidden',
-                            display: 'flex',
-                            flexDirection: 'column',
-                        }}
-                    >
-                        <Box
-                            sx={{
-                                px: 2,
-                                py: 1.25,
-                                borderBottom: '1px solid #E2E8F0',
-                                bgcolor: '#FFFFFF',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                gap: 1,
-                            }}
-                        >
-                            <Typography sx={{ fontFamily: 'Inter', fontSize: 15, fontWeight: 700, color: '#0F172A' }}>
-                                {title}
-                            </Typography>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                <Button
-                                    size="small"
-                                    variant="outlined"
-                                    onClick={handleDownloadCsv}
-                                    disabled={!header.length && !bodyRows.length}
-                                    sx={{
-                                        textTransform: 'none',
-                                        fontSize: 12,
-                                        fontWeight: 600,
-                                        borderColor: '#CBD5E1',
-                                        color: '#475569',
-                                        minWidth: 0,
-                                        px: 1.25,
-                                        py: 0.4,
-                                        backgroundColor: '#FFFFFF',
-                                    }}
-                                >
-                                    Download CSV
-                                </Button>
-                                <Button
-                                    size="small"
-                                    variant="outlined"
-                                    onClick={() => {
-                                        trackResultNewEvent('agent_result_table_fullscreen_close_click', { title: title || 'table' });
-                                        setIsTableOverlayOpen(false);
-                                    }}
-                                    startIcon={<CloseIcon sx={{ fontSize: 14 }} />}
-                                    sx={{
-                                        textTransform: 'none',
-                                        fontSize: 12,
-                                        fontWeight: 600,
-                                        borderColor: '#CBD5E1',
-                                        color: '#475569',
-                                        minWidth: 0,
-                                        px: 1.25,
-                                        py: 0.4,
-                                        backgroundColor: '#FFFFFF',
-                                    }}
-                                >
-                                    Close
-                                </Button>
-                            </Box>
-                        </Box>
-
-                        <Box
-                            sx={{
-                                flex: 1,
-                                overflow: 'auto',
-                                '& table': {
-                                    width: '100%',
-                                    borderCollapse: 'collapse',
-                                    margin: 0,
-                                    borderTop: 'none',
-                                },
-                                '& thead tr': {
-                                    borderBottom: '1px solid #CBD5E1',
-                                    backgroundColor: '#F8FAFC',
-                                },
-                                '& thead th': {
-                                    position: 'sticky',
-                                    top: 0,
-                                    zIndex: 1,
-                                    backgroundColor: '#F8FAFC',
-                                },
-                                '& tbody tr': {
-                                    borderBottom: '1px solid #CBD5E1',
-                                },
-                                '& tbody tr:last-of-type': {
-                                    borderBottom: 'none',
-                                },
-                                '& th, & td': {
-                                    textAlign: 'left',
-                                    padding: '8px 10px',
-                                    verticalAlign: 'middle',
-                                },
-                                '& th': {
-                                    height: 38,
-                                },
-                            }}
-                        >
-                            <table>{children}</table>
-                        </Box>
-                    </Box>
-                </Backdrop>
-            </Box>
-        );
-    }
-
-    let mainTableTitleIndex = 0;
-
-    const markdownSummaryContent = (
-        <Box
-            sx={{
-                fontSize: 16,
-                fontWeight: 400,
-                color: '#475569',
-                lineHeight: 1.7,
-                '& p': { margin: '0 0 0.85em 0' },
-                '& ul, & ol': { margin: '0.2em 0 0.85em 1.4em', padding: 0 },
-                '& li': { marginBottom: '0.25em' },
-                '& h1, & h2, & h3, & h4': {
-                    margin: '0.9em 0 0.45em 0',
-                    color: '#0F172A',
-                    fontWeight: 700,
-                    lineHeight: 1.3,
-                },
-                '& :not(pre) > code': {
-                    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
-                    backgroundColor: '#F1F5F9',
-                    borderRadius: '4px',
-                    padding: '0 4px',
-                    fontSize: '0.92em',
-                },
-                '& pre': {
-                    backgroundColor: '#F8FAFC',
-                    border: '1px solid #E2E8F0',
-                    borderRadius: '8px',
-                    padding: '12px',
-                    overflowX: 'hidden',
-                    margin: '0.8em 0',
-                    whiteSpace: 'pre-wrap',
-                    wordBreak: 'break-word',
-                    overflowWrap: 'anywhere',
-                },
-                '& pre code': {
-                    backgroundColor: 'transparent',
-                    padding: 0,
-                    borderRadius: 0,
-                    whiteSpace: 'inherit',
-                    wordBreak: 'inherit',
-                    overflowWrap: 'inherit',
-                    fontSize: 'inherit',
-                },
-                '& table': {
-                    width: '100%',
-                    borderCollapse: 'collapse',
-                    margin: '0.8em 0',
-                    borderTop: '1px solid #CBD5E1',
-                },
-                '& thead tr': {
-                    borderBottom: '1px solid #CBD5E1',
-                },
-                '& tbody tr': {
-                    borderBottom: '1px solid #CBD5E1',
-                },
-                '& th, & td': {
-                    textAlign: 'left',
-                    padding: '8px 10px',
-                    verticalAlign: 'top',
-                },
-            }}
-        >
-            <ReactMarkdown
-                remarkPlugins={[remarkGfm]}
-                rehypePlugins={[rehypeRaw]}
-                components={{
-                    p: ({ children }) => <Typography component="p" sx={{ fontSize: 16, fontWeight: 400, color: '#475569' }}>{renderChildrenWithPmids(children, 'p', false, mainReferenceAnchorByPmid)}</Typography>,
-                    li: ({ children }) => <Typography component="li" sx={{ fontSize: 16, fontWeight: 400, color: '#475569' }}>{renderChildrenWithPmids(children, 'li', false, mainReferenceAnchorByPmid)}</Typography>,
-                    a: ({ href, children }) => {
-                        const pmid = extractPubmedIdFromHref(href);
-                        if (pmid) {
-                            return renderPmidPill(pmid, 'main-a', mainReferenceAnchorByPmid);
-                        }
-
-                        return (
-                            <Link
-                                href={href}
-                                target={href?.startsWith('#') ? undefined : '_blank'}
-                                rel={href?.startsWith('#') ? undefined : 'noreferrer'}
-                                sx={{ color: '#0069c2', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
-                                onClick={(event) => scrollToReferenceAnchor(href, event)}
-                            >
-                                {renderChildrenWithPmids(children, 'a', true, mainReferenceAnchorByPmid)}
-                            </Link>
-                        );
-                    },
-                    strong: ({ children }) => <strong>{renderChildrenWithPmids(children, 'strong', false, mainReferenceAnchorByPmid)}</strong>,
-                    em: ({ children }) => <em>{renderChildrenWithPmids(children, 'em', false, mainReferenceAnchorByPmid)}</em>,
-                    h1: ({ children }) => <Typography component="h1" sx={{ fontSize: 26 }}>{renderChildrenWithPmids(children, 'h1', false, mainReferenceAnchorByPmid)}</Typography>,
-                    h2: ({ children }) => <Typography component="h2" sx={{ fontSize: 22 }}>{renderChildrenWithPmids(children, 'h2', false, mainReferenceAnchorByPmid)}</Typography>,
-                    h3: ({ children }) => <Typography component="h3" sx={{ fontSize: 18 }}>{renderChildrenWithPmids(children, 'h3', false, mainReferenceAnchorByPmid)}</Typography>,
-                    h4: ({ children }) => <Typography component="h4" sx={{ fontSize: 16 }}>{renderChildrenWithPmids(children, 'h4', false, mainReferenceAnchorByPmid)}</Typography>,
-                    th: ({ children }) => <th>{renderChildrenWithPmids(children, 'th', false, mainReferenceAnchorByPmid)}</th>,
-                    td: ({ children }) => <td>{renderChildrenWithPmids(children, 'td', false, mainReferenceAnchorByPmid)}</td>,
-                    table: ({ children }) => {
-                        const { header, bodyRows } = extractTableMatrix(children);
-                        const shouldNumberTable = !(header.length > 0 && bodyRows.length === 1);
-                        if (shouldNumberTable) {
-                            mainTableTitleIndex += 1;
-                        }
-                        return <MarkdownTableWithTools title={shouldNumberTable ? `Table ${mainTableTitleIndex}` : ''}>{children}</MarkdownTableWithTools>;
-                    },
-                }}
-            >
-                {overviewSummary}
-            </ReactMarkdown>
-        </Box>
-    );
 
     const stripHtml = (value) => (value ? value.replace(/<[^>]*>/g, '') : '');
 
@@ -4124,7 +3332,7 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
         ));
 
     const debugMessage = (question, agentRawResult) => {
-        return "\n\n\n==LOG===========================\nQuestion:\n" + question + "\n\nRaw AI Agent Result:\n" + JSON.stringify(agentRawResult, null, 2);
+        return "\n\n\n==LOG===========================\nQuestion:\n" + question + "\n\nRaw agent result:\n" + JSON.stringify(agentRawResult, null, 2);
     }
 
     // Fetch articles data in PRODUCTION mode based on aiAnswer
@@ -4247,98 +3455,11 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
         [referencesItems]
     );
 
-    const empiricalEvidenceContent = referenceData?.empirical_evidence ? (
-        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 4, alignItems: 'center' }}>
-            {referenceData.empirical_evidence.lambda_function && !(typeToImage?.length) ? (
-                <Box sx={{
-                    backgroundColor: '#F2FAFB',
-                    borderRadius: 2,
-                    width: '100%',
-                    maxWidth: { xs: '100%', md: 520 },
-                    minHeight: 200,
-                    maxHeight: 260,
-                    height: 260,
-                    minWidth: 200,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                }}>
-                    <CircularProgress size={28} />
-                </Box>
-            ) : (
-                <Box sx={{ position: 'relative', width: '100%', maxWidth: { xs: '100%', md: 520 }, minHeight: 200, maxHeight: 260 }}>
-                    <Box
-                        component="img"
-                        src={referenceData.empirical_evidence.lambda_function ?
-                            (typeToImage?.length ? `data:image/jpeg;base64,${typeToImage}` : "")
-                            : VisuImage}
-                        alt="Empirical Evidence"
-                        sx={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: 2, cursor: 'pointer' }}
-                        onClick={() => {
-                            trackResultNewEvent('agent_result_image_popup_open_click', { source: 'empirical_evidence' });
-                            setImagePopupOpen(true);
-                        }}
-                    />
-                    <Typography
-                        onClick={() => {
-                            trackResultNewEvent('agent_result_image_popup_open_click', { source: 'empirical_evidence_label' });
-                            setImagePopupOpen(true);
-                        }}
-                        sx={{
-                            position: 'absolute',
-                            top: 12,
-                            left: 12,
-                            borderRadius: '6px',
-                            padding: '4px 10px',
-                            background: 'rgba(74, 74, 75, 0.7)',
-                            fontFamily: 'Open Sans',
-                            fontSize: '13px',
-                            fontWeight: 600,
-                            color: 'white',
-                            transition: 'background 0.2s ease',
-                            cursor: 'pointer',
-                            '&:hover': {
-                                background: 'rgba(74, 74, 75, 0.4)',
-                            },
-                        }}
-                    >
-                        View
-                    </Typography>
-                </Box>
-            )}
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <Typography sx={{ fontFamily: 'Open Sans', fontSize: 16, fontWeight: 700 }}>
-                    {referenceData.empirical_evidence.title}
-                </Typography>
-                <Typography sx={{ fontFamily: 'Open Sans', fontSize: 14, fontWeight: 400, color: '#263238' }}>
-                    {referenceData.empirical_evidence.description}
-                </Typography>
-                {referenceData.empirical_evidence.link_text ? (
-                    <Link
-                        href={referenceData.empirical_evidence.link || handleDownload2(referenceData.empirical_evidence.folder, referenceData.empirical_evidence.credible_set)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        sx={{ textDecoration: 'none' }}
-                    >
-                        <Typography sx={{
-                            cursor: 'pointer',
-                            fontFamily: 'Open Sans',
-                            fontSize: 14,
-                            paddingY: 1,
-                            paddingX: 2,
-                            backgroundColor: '#219197',
-                            textAlign: 'center',
-                            borderRadius: 2,
-                            color: 'white',
-                            fontWeight: 600,
-                            width: 'fit-content',
-                        }}>{referenceData.empirical_evidence.link_text}
-                        </Typography>
-                    </Link>
-                ) : null}
-            </Box>
-        </Box>
-    ) : null;
+    // Reference anchors are available before creating the shared answer element.
+    const markdownSummaryContent = (
+        <AnswerMarkdown answer={overviewSummary} referenceAnchors={mainReferenceAnchorByPmid} legacyHtmlPlugin={rehypeRaw} />
+    );
+
 
     const pankbaseItems = (referenceData?.pankbase_links || []).map((link, index) => ({
         id: index + 1,
@@ -4356,7 +3477,6 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
 
     const evidenceTabs = [
         (referencesItems.length || referencesLoading || debug) ? { label: 'References', items: referencesItems } : null,
-        empiricalEvidenceContent ? { label: 'Empirical Evidence', content: empiricalEvidenceContent } : null,
         pankbaseItems.length ? { label: 'Pankbase Links', items: pankbaseItems } : null,
         externalItems.length ? { label: 'External Links', items: externalItems } : null,
     ].filter(Boolean);
@@ -4571,7 +3691,7 @@ Please review this plan and provide edits if needed.`,
                             ? (
                                 <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
                                     <Typography component="span" sx={{ fontSize: 16, color: '#475569' }}>
-                                        AI summary is generating...
+                                        The agent is preparing the summary…
                                     </Typography>
                                     <CircularProgress size={14} />
                                 </Box>
@@ -4618,6 +3738,7 @@ Please review this plan and provide edits if needed.`,
             scrollToTop: streamComplete,
         },
         graphData: graphData,
+        guideEnabled: followUpBlocks.length === 0,
         visualMaterial: {
             title: "Visual Material",
             noGraph: noGraph && !functionalDataRequestPath,
@@ -4967,17 +4088,6 @@ Please review this plan and provide edits if needed.`,
             />
             <Backdrop
                 sx={(theme) => ({ color: '#fff', zIndex: Math.max(theme.zIndex.modal + 10, 2200) })}
-                open={followUpSubmitting}
-            >
-                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
-                    <CircularProgress size={32} sx={{ color: '#FFFFFF' }} />
-                    <Typography sx={{ color: '#FFFFFF', fontSize: 14, fontWeight: 600 }}>
-                        Analyzing your question...
-                    </Typography>
-                </Box>
-            </Backdrop>
-            <Backdrop
-                sx={(theme) => ({ color: '#fff', zIndex: Math.max(theme.zIndex.modal + 10, 2200) })}
                 open={isPlanRevisionInProgress || isFollowUpPlanRevisionInProgress}
             >
                 <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
@@ -4987,26 +4097,6 @@ Please review this plan and provide edits if needed.`,
                     </Typography>
                 </Box>
             </Backdrop>
-            {referenceData?.empirical_evidence ? (
-                <Backdrop
-                    sx={(theme) => ({ color: '#fff', zIndex: theme.zIndex.drawer + 1 })}
-                    open={imagePopupOpen}
-                    onClick={() => {
-                        trackResultNewEvent('agent_result_image_popup_close_click');
-                        setImagePopupOpen(false);
-                    }}
-                >
-                    <Box
-                        component="img"
-                        src={referenceData.empirical_evidence?.lambda_function ? (typeToImage?.length && `data:image/jpeg;base64,${typeToImage}`) : VisuImage}
-                        alt="Empirical Evidence"
-                        sx={{
-                            maxWidth: '100%',
-                            maxHeight: '100%',
-                        }}
-                    />
-                </Backdrop>
-            ) : null}
             <Box sx={{ width: '100%', display: 'flex', justifyContent: 'center', px: { xs: 2, md: 3 }, py: 3 }}>
                 <Box sx={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 3 }}>
                     <Box id={`${anchorPrefix}-question-1`}>
@@ -5021,7 +4111,26 @@ Please review this plan and provide edits if needed.`,
 
                     {isChatApiMode ? followUpBlocks.map((block, index) => {
                         if (block.type === 'loading') {
-                            return null;
+                            return (
+                                <Box key={block.id} id={`${anchorPrefix}-question-${index + 2}`}>
+                                    <Typography component="h2" sx={{ color: '#1E293B', fontSize: 24, fontWeight: 700, mb: 3 }}>
+                                        {`Q${index + 2}: ${block.question}`}
+                                    </Typography>
+                                    <Box role="status" aria-label="Analyzing your question" aria-busy="true" sx={{ position: 'relative', isolation: 'isolate', minHeight: 320 }}>
+                                        <Backdrop
+                                            sx={{ color: '#fff', position: 'absolute', zIndex: 1 }}
+                                            open
+                                        >
+                                            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
+                                                <CircularProgress size={32} sx={{ color: '#FFFFFF' }} />
+                                                <Typography sx={{ color: '#FFFFFF', fontSize: 14, fontWeight: 600 }}>
+                                                    Analyzing your question...
+                                                </Typography>
+                                            </Box>
+                                        </Backdrop>
+                                    </Box>
+                                </Box>
+                            );
                         }
 
                         if (block.type === 'plan') {
@@ -5252,7 +4361,7 @@ Please review this plan and provide edits if needed.`,
                                                                 cursor: 'pointer',
                                                             }}
                                                         >
-                                                            AI Overview
+                                                            Agent overview
                                                         </button>
                                                         {(item.aiHeadings || []).map((heading) => (
                                                             <button

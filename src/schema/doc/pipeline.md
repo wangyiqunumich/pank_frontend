@@ -64,3 +64,12 @@ This integrative approach enabled the identification of shared genetic factors i
 
 We extend our gratitude to Thi Hong Ha Vu and the Stephen C.J. Parker Lab for their invaluable contributions in analyzing the eQTL and GWAS datasets. Their expertise has been instrumental in advancing our understanding of the genetic architecture of complex traits and diseases.
 
+
+##### Cell-cell communication (CCC)
+
+PanKbase CCC records LIANA+ rank-aggregate predictions in non-diabetic, untreated islets. The graph contains 723 ligand–receptor relationships (561 gene-to-gene and 162 gene-to-complex), with 52,370 supporting evidence rows retaining sender/receiver cell types and donor support. These are computational predictions, not experimental confirmation of signaling.
+
+- **Source**: [PanKbase CCC collection](https://data.pankbase.org/search/?type=AnalysisSet&annotation_category=Cell-cell+communication).
+- **Upstream pipeline**: [LIANA CCC pipeline](https://github.com/kjgaulton/liana-ccc-pipeline).
+- **Downstream pipeline**: [CCC evidence preparation and donor-support methods](https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/pipelines/2026-12-08/ccc-jp-delivery-methods-20261103-29e164ef43cb.pdf).
+- **License / terms**: [PanKbase policy](https://pankbase.org/policies.html).

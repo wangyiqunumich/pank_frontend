@@ -65,7 +65,7 @@ For instance, you might see “Pancreatic eQTL (2)” indicating there are two S
 - When you expand a panel, you’ll see details about each SNP or QTL, including **Purity**, **Lead SNP**, **Posterior Inclusion Probability (PIP)**, and more.
 
 ##### **How to Use These Panels**
-- **Click a SNP Link**: Each SNP listed can be clicked to load the detailed **Result Page** where you’ll see a knowledge graph visualization and AI-generated interpretations.
+- **Click a SNP Link**: Each SNP listed can be clicked to load the detailed **Result Page** where you’ll see a knowledge graph visualization and interpretations from the agent.
 
 ##### **2.4 How to Use This Page**
 1. **Confirm Your Query**: Ensure the displayed question reflects exactly what you’re interested in.  
@@ -76,7 +76,7 @@ For instance, you might see “Pancreatic eQTL (2)” indicating there are two S
 
 #### **3. Result Page Overview**
 
-Once you click a specific SNP or QTL in the Intermediate Page, you arrive at the Result Page. Here, you’ll see a detailed breakdown of what PanKgraph found, including relationships in a visual knowledge graph and an AI-driven summary.
+Once you click a specific SNP or QTL in the Intermediate Page, you arrive at the Result Page. Here, you’ll see a detailed breakdown of what PanKgraph found, including relationships in a visual knowledge graph and a summary from the agent.
 
 ##### **3.1 Current Question**
 - **Locked & Visible**: At the top, the guiding question—like *“How does the SNP rs17510162 influence the eQTL of PTPN22 in pancreatic tissue?”*—is prominently displayed.  
@@ -90,15 +90,15 @@ Once you click a specific SNP or QTL in the Intermediate Page, you arrive at the
 
 ##### **3.2.2 Color Coding**
 - **Entities**: Genes, SNPs, and Pathways each have unique colors (e.g., *blue for genes, orange for SNPs*).  
-- **Contextual Highlights**: These colors match the text highlights in the AI summary, making it easier to cross-reference details.
+- **Contextual Highlights**: These colors match the text highlights in the agent’s summary, making it easier to cross-reference details.
 
 ##### **3.2.3 Extended Connections**
 - Sometimes you’ll see semi-transparent nodes. These represent additional relationships or relevant concepts not directly asked for in your initial query.  
 - If you’re curious, you can click on these to explore new questions like *“Is this SNP also associated with a different gene?”*
 
-##### **3.3 AI’s Overview**
+##### **3.3 Agent overview**
 
-In addition to the graph, an AI-powered text section helps you interpret the data:
+In addition to the graph, the agent’s overview helps you interpret the data:
 
 - **What You’ll See**:
   - **Biological Context**: For instance, if the SNP is linked to changes in gene expression that affect T1D risk.  
@@ -107,11 +107,11 @@ In addition to the graph, an AI-powered text section helps you interpret the dat
     - **Log Bayes Factor (LBF)**: The bigger the LBF, the stronger the support for a non-zero effect of that SNP.  
     - **Nominal p-value**: A measure of association between the SNP and the trait without correction for multiple testing.  
     - **Slope**: Indicates whether the SNP increases (+) or decreases (–) expression for the associated gene.  
-  - **References & Links**: AI may show PMIDs for literature, Ensembl links, or PanKbase pages for deeper background.
+  - **References & Links**: The agent may show PMIDs for literature, Ensembl links, or PanKbase pages for deeper background.
 
 ##### **3.4 You May Also Ask**
 
-Below the AI overview, you’ll often see suggestions for **related queries**, such as:
+Below the agent overview, you’ll often see suggestions for **related queries**, such as:
 - **Other eQTLs** for the same gene or SNP  
 - **Other Genes** regulated by the same variant  
 - **Pathways** or phenotypes that could be impacted  
@@ -137,7 +137,7 @@ Because PanKgraph focuses heavily on eQTL analysis and fine-mapping for T1D, her
 
 1. **Start with a Clear Query**: Select your **Source Term**, **Relationship**, and **Target Term** to craft a focused question about T1D genetics.  
 2. **Intermediate Page**: Get an **overview** of potential results—quickly see how many signals or SNPs match your question.  
-3. **Dive into the Result Page**: View the **Knowledge Graph**, read the **AI’s Overview**, and check **statistical details** (like PIP, LBF, slope) for each SNP.  
+3. **Dive into the Result Page**: View the **Knowledge Graph**, read the **Agent overview**, and check **statistical details** (like PIP, LBF, slope) for each SNP.
 4. **Explore Further**: Use **You May Also Ask** or the semi-transparent nodes in the Knowledge Graph to formulate new, deeper questions about T1D biology.
 
 We hope this beginner-friendly tutorial helps you navigate PanKgraph with confidence. Feel free to explore the references, investigate more SNPs, and continue refining your queries to advance your T1D research journey!

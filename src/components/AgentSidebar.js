@@ -1,6 +1,9 @@
+import { safeLocalStorage } from '../utils/safeStorage';
+import { recentChatPath, chatProvider } from '../utils/chatSessionStorage';
 import React, {
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 
@@ -31,7 +34,6 @@ import { ReactComponent as SidebarLeftIcon } from '../image/sidebar.left.svg';
 import { ReactComponent as SkillIcon } from '../image/skill.svg';
 import { readRecentChats } from '../utils/chatSessionStorage';
 
-const utf8ToBase64 = (str) => btoa(unescape(encodeURIComponent(str)));
 const SIDEBAR_EXPANDED_WIDTH = 264;
 const SIDEBAR_COLLAPSED_WIDTH = 80;
 const SIDEBAR_HOVER_BG = '#E3F0F1';
@@ -105,6 +107,7 @@ function SidebarButton({ active, icon, label, onClick, open }) {
 }
 
 export default function AgentSidebar({ activeNav = 'new-chat', forceFullHeight: _forceFullHeight = false }) {
+  const sidebarRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
   const auth = useAuth();
@@ -112,7 +115,7 @@ export default function AgentSidebar({ activeNav = 'new-chat', forceFullHeight: 
   const [userMenuAnchorEl, setUserMenuAnchorEl] = useState(null);
   const [open, setOpen] = useState(() => {
     if (typeof window === 'undefined') return true;
-    const stored = window.localStorage.getItem('pank-sidebar-open');
+    const stored = safeLocalStorage.getItem('pank-sidebar-open');
     if (stored === null) return true;
     return stored === 'true';
   });
@@ -134,18 +137,32 @@ export default function AgentSidebar({ activeNav = 'new-chat', forceFullHeight: 
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    window.localStorage.setItem('pank-sidebar-open', String(open));
+    safeLocalStorage.setItem('pank-sidebar-open', String(open));
     window.dispatchEvent(new CustomEvent('pank-sidebar-toggle', { detail: { open } }));
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return undefined;
+    const collapseOnContentClick = (event) => {
+      const sidebar = sidebarRef.current;
+      if (sidebar?.parentElement?.contains(event.target) && !sidebar.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('click', collapseOnContentClick, true);
+    return () => document.removeEventListener('click', collapseOnContentClick, true);
+  }, [open]);
+
   const isUserMenuOpen = Boolean(userMenuAnchorEl);
+  const routeParams = new URLSearchParams(location.search);
+  const currentProvider = location.pathname === '/agent-vnext' || routeParams.get('provider') === 'vnext' || routeParams.has('run_id') ? 'vnext' : 'legacy';
   const currentSessionId = useMemo(() => {
     const params = new URLSearchParams(location.search || '');
     return String(params.get('session_id') || '').trim();
   }, [location.search]);
   const hasActiveRecentChat = useMemo(
-    () => Boolean(currentSessionId && recentChats.some((chat) => String(chat?.sessionId || '') === currentSessionId)),
-    [currentSessionId, recentChats]
+    () => Boolean(currentSessionId && recentChats.some((chat) => String(chat?.sessionId || '') === currentSessionId && chatProvider(chat) === currentProvider)),
+    [currentSessionId, recentChats, currentProvider]
   );
   const isNewChatActive = activeNav === 'new-chat' && !hasActiveRecentChat;
   const userProfile = auth?.user?.profile || {};
@@ -186,6 +203,10 @@ export default function AgentSidebar({ activeNav = 'new-chat', forceFullHeight: 
 
   return (
     <Box
+      ref={sidebarRef}
+      component="aside"
+      aria-label="Main navigation"
+      data-expanded={open}
       sx={{
         position: 'relative',
         zIndex: 1100,
@@ -194,6 +215,11 @@ export default function AgentSidebar({ activeNav = 'new-chat', forceFullHeight: 
         minHeight: '100%',
         width: open ? SIDEBAR_EXPANDED_WIDTH : SIDEBAR_COLLAPSED_WIDTH,
         minWidth: open ? SIDEBAR_EXPANDED_WIDTH : SIDEBAR_COLLAPSED_WIDTH,
+        flexShrink: 0,
+        // Keep an 80px rail in the layout while the expanded panel covers content.
+        mr: open ? `${SIDEBAR_COLLAPSED_WIDTH - SIDEBAR_EXPANDED_WIDTH}px` : 0,
+        borderRadius: open ? '0 16px 16px 0' : 0,
+        boxShadow: open ? '0 4px 15px rgba(100, 100, 111, 0.25)' : 'none',
         bgcolor: '#F8FBFC',
         borderRight: '1px solid #E2E8F0',
         px: 1,
@@ -204,7 +230,7 @@ export default function AgentSidebar({ activeNav = 'new-chat', forceFullHeight: 
         flexDirection: 'column',
         overflow: 'hidden',
         boxSizing: 'border-box',
-        transition: 'width 220ms ease, min-width 220ms ease, padding 220ms ease',
+        transition: 'width 220ms ease, min-width 220ms ease, margin-right 220ms ease, padding 220ms ease, box-shadow 220ms ease',
       }}
     >
       <Box sx={{ pt: open ? 4.5 : 4, pb: 1, bgcolor: '#F8FBFC', zIndex: 1, display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
@@ -226,6 +252,8 @@ export default function AgentSidebar({ activeNav = 'new-chat', forceFullHeight: 
           ) : null}
           <Tooltip title={open ? 'Collapse sidebar' : 'Expand sidebar'} placement="right" arrow>
             <IconButton
+              aria-label={open ? 'Collapse sidebar' : 'Expand sidebar'}
+              aria-expanded={open}
               onClick={() => setOpen((v) => !v)}
               size="small"
               sx={{
@@ -296,12 +324,11 @@ export default function AgentSidebar({ activeNav = 'new-chat', forceFullHeight: 
               }}
             >
               {recentChats.length > 0 ? recentChats.map((chat) => {
-                const encodedQuestion = encodeURIComponent(utf8ToBase64(chat.firstQuestion || ''));
-                const target = `/result-new2?question=${encodedQuestion}&session_id=${encodeURIComponent(chat.sessionId)}`;
-                const isActiveRecent = String(chat?.sessionId || '') === currentSessionId;
+                const target = recentChatPath(chat);
+                const isActiveRecent = String(chat?.sessionId || '') === currentSessionId && currentProvider === chatProvider(chat);
                 return (
                   <Button
-                    key={chat.sessionId}
+                    key={`${chatProvider(chat)}:${chat.sessionId}`}
                     onClick={() => navigate(target)}
                     sx={{
                       justifyContent: 'flex-start',

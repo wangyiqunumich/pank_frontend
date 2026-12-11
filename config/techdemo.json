@@ -1,0 +1,7 @@
+{
+  "source_branch": "xuteng/react",
+  "path": "/techdemo",
+  "data_origin": "https://api-dev.pankgraph.org",
+  "fixed_result": true,
+  "agent_requests": false
+}

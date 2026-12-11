@@ -1,0 +1,119 @@
+{
+  "node:GO_term": {
+    "title": "Gene Ontology term"
+  },
+  "node:Gene": {
+    "title": "Gene"
+  },
+  "node:Reactome_pathway": {
+    "title": "Reactome Pathway"
+  },
+  "node:KEGG_pathway": {
+    "title": "KEGG Pathway"
+  },
+  "node:ocr_peak": {
+    "title": "Open chromatin region"
+  },
+  "node:disease": {
+    "title": "Disease"
+  },
+  "node:donor": {
+    "title": "Donor"
+  },
+  "node:Molecular_complex": {
+    "title": "Molecular complex"
+  },
+  "node:Variant": {
+    "title": "Variant / SNP"
+  },
+  "edge:FUNCTION_ANNOTATION__Gene__GO_term": {
+    "title": "GO annotation"
+  },
+  "edge:GENETIC_INTERACTION__Gene__Gene": {
+    "title": "BioGRID genetic interaction"
+  },
+  "edge:PHYSICAL_INTERACTION__Gene__Gene": {
+    "title": "BioGRID physical interaction"
+  },
+  "edge:GENE_DETECTED_IN__Gene__anatomical_structure": {
+    "title": "Gene detected in"
+  },
+  "edge:GENE_ENRICHED_IN__Gene__anatomical_structure": {
+    "title": "Gene enriched in"
+  },
+  "edge:PART_OF_GWAS_SIGNAL__Variant__disease": {
+    "title": "GWAS fine mapping"
+  },
+  "edge:SIGNAL_COLOC_WITH__Gene__disease": {
+    "title": "Colocalization"
+  },
+  "edge:PART_OF__anatomical_structure__anatomical_structure": {
+    "title": "Anatomical hierarchy"
+  },
+  "edge:HAS_CELL_TYPE__anatomical_structure__anatomical_structure": {
+    "title": "Cell type → anatomical context"
+  },
+  "edge:SUBCLASS_OF__anatomical_structure__anatomical_structure": {
+    "title": "Ontology subclass"
+  },
+  "edge:HAS_STATE__anatomical_structure__anatomical_structure": {
+    "title": "Cell state"
+  },
+  "edge:REPRESENTS_COMPOSITE_LABEL__anatomical_structure__anatomical_structure": {
+    "title": "Composite cell label"
+  },
+  "edge:LYMPH_FLOWS_TO__anatomical_structure__anatomical_structure": {
+    "title": "Lymphatic flow"
+  },
+  "edge:ADJACENT_TO__anatomical_structure__anatomical_structure": {
+    "title": "Anatomical adjacency"
+  },
+  "edge:FUNCTION_ANNOTATION__Gene__Reactome_pathway": {
+    "title": "Reactome membership"
+  },
+  "edge:HAS_SUBPATHWAY__Reactome_pathway__Reactome_pathway": {
+    "title": "Reactome hierarchy"
+  },
+  "edge:MARKER_GENE_OF__Gene__anatomical_structure": {
+    "title": "HuBMAP-curated marker"
+  },
+  "edge:T1D_DEG_IN__Gene__anatomical_structure": {
+    "title": "Disease differential expression"
+  },
+  "edge:FGSEA_ENRICHED_IN__Reactome_pathway__anatomical_structure": {
+    "title": "fGSEA enrichment"
+  },
+  "edge:OCR_PEAK_IN__ocr_peak__anatomical_structure": {
+    "title": "Open chromatin region in"
+  },
+  "edge:GENE_ACTIVITY_SCORE_IN__Gene__anatomical_structure": {
+    "title": "Gene activity score"
+  },
+  "edge:EFFECTOR_GENE_OF__Gene__disease": {
+    "title": "Candidate effector gene"
+  },
+  "edge:CELL_CELL_COMMUNICATION__Gene__Gene": {
+    "title": "CCC"
+  },
+  "edge:CELL_CELL_COMMUNICATION__Gene__Molecular_complex": {
+    "title": "CCC"
+  },
+  "edge:HAS_SUBUNIT__Molecular_complex__Gene": {
+    "title": "Complex subunit"
+  },
+  "edge:FUNCTION_ANNOTATION__Gene__KEGG_pathway": {
+    "title": "KEGG membership"
+  },
+  "edge:PART_OF_QTL_SIGNAL__Variant__Gene": {
+    "title": "QTL signal"
+  },
+  "node:Cell": {
+    "title": "Cell type"
+  },
+  "node:Tissue": {
+    "title": "Tissue"
+  },
+  "node:Region": {
+    "title": "Anatomical region"
+  }
+}

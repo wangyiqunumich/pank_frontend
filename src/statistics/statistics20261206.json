@@ -1,0 +1,1544 @@
+{
+  "version": "12/10/2026",
+  "release": "PanKgraph December symposium version",
+  "date": "2026-12-10",
+  "dateLabel": "December 10, 2026",
+  "inputManifestSha256": "c344e59b7ee0876da540afe293d39230a8123b71ad4b4be862ffd782e5d8b4cf",
+  "schemaSha256": "f033672f93df006a3369d402e02aece76f5838fda3d102fbd8c83c6c500d54b2",
+  "libraryCheckedOn": "2026-12-11",
+  "totals": {
+    "nodes": 5452455,
+    "edges": 7344281,
+    "sqlRows": 21405481,
+    "sqlTables": 7
+  },
+  "rows": [
+    {
+      "id": "GO_term",
+      "kind": "nodes",
+      "name": "Gene Ontology terms",
+      "type": "GO_term",
+      "count": 45266,
+      "sources": [
+        {
+          "name": "Ensembl Core",
+          "url": "https://ftp.ensembl.org/pub/release-116/mysql/homo_sapiens_core_116_38/"
+        },
+        {
+          "name": "Ensembl Ontology (GO)",
+          "url": "https://ftp.ensembl.org/pub/release-116/mysql/ensembl_ontology_116/"
+        }
+      ],
+      "licenses": [
+        "CC-BY-4.0"
+      ],
+      "versions": [
+        "116"
+      ],
+      "library": [],
+      "libraryStatus": "Related resource",
+      "libraryNote": "Current recorded sources are listed in the source column.",
+      "licenseLinks": [
+        {
+          "license": "CC-BY-4.0",
+          "url": "https://www.geneontology.org/docs/go-citation-policy/",
+          "label": "CC-BY-4.0"
+        }
+      ]
+    },
+    {
+      "id": "Gene",
+      "kind": "nodes",
+      "name": "Genes",
+      "type": "Gene",
+      "count": 87735,
+      "sources": [
+        {
+          "name": "Ensembl Core",
+          "url": "https://ftp.ensembl.org/pub/release-116/mysql/homo_sapiens_core_116_38/"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-Ensembl-Data-Use"
+      ],
+      "versions": [
+        "116"
+      ],
+      "library": [],
+      "libraryStatus": "Related resource",
+      "libraryNote": "Current recorded sources are listed in the source column.",
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-Ensembl-Data-Use",
+          "url": "https://www.ensembl.org/info/about/legal/disclaimer.html",
+          "label": "Ensembl data terms"
+        }
+      ]
+    },
+    {
+      "id": "Reactome_pathway",
+      "kind": "nodes",
+      "name": "Reactome pathways",
+      "type": "Reactome_pathway",
+      "count": 2889,
+      "sources": [
+        {
+          "name": "Reactome",
+          "url": "https://reactome.org/about/news/299-version-98-released"
+        }
+      ],
+      "licenses": [
+        "CC0-1.0"
+      ],
+      "versions": [
+        "98"
+      ],
+      "library": [],
+      "libraryStatus": "Related resource",
+      "libraryNote": "Current recorded sources are listed in the source column.",
+      "licenseLinks": [
+        {
+          "license": "CC0-1.0",
+          "url": "https://reactome.org/license",
+          "label": "CC0-1.0"
+        }
+      ]
+    },
+    {
+      "id": "donor",
+      "kind": "nodes",
+      "name": "Donors",
+      "type": "donor",
+      "count": 221,
+      "sources": [
+        {
+          "name": "HPAP/PANC-DB;PanKbase",
+          "url": "https://hpap.pmacs.upenn.edu/"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-HPAP-PanKbase-Authorized-Distribution"
+      ],
+      "versions": [
+        "2026-12-01 snapshot"
+      ],
+      "library": [],
+      "libraryStatus": "Source dataset",
+      "libraryNote": "Basic HPAP donor metadata; source page and applicable terms are listed separately.",
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-HPAP-PanKbase-Authorized-Distribution",
+          "url": "https://hpap.pmacs.upenn.edu/user-agreement",
+          "label": "Follow HPAP policy"
+        }
+      ]
+    },
+    {
+      "id": "Variant",
+      "kind": "nodes",
+      "name": "Sequence variants",
+      "type": "Variant",
+      "count": 21042,
+      "sources": [
+        {
+          "name": "dbSNP",
+          "url": "https://ncbiinsights.ncbi.nlm.nih.gov/2025/03/18/dbsnp-release-157/"
+        },
+        {
+          "name": "dbSNP",
+          "url": "https://www.ncbi.nlm.nih.gov/snp/"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-NCBI-Data-Usage"
+      ],
+      "versions": [
+        "157",
+        "2021-08-05 snapshot",
+        "2025-08-05 snapshot",
+        "2026-12-08 curation snapshot"
+      ],
+      "library": [],
+      "libraryStatus": "Not mapped",
+      "libraryNote": "No matched PanKbase download page is recorded for this data.",
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-NCBI-Data-Usage",
+          "url": "https://www.ncbi.nlm.nih.gov/home/about/policies/",
+          "label": "NCBI data terms"
+        }
+      ]
+    },
+    {
+      "id": "ocr_peak",
+      "kind": "nodes",
+      "name": "Open chromatin regions",
+      "type": "ocr_peak",
+      "count": 5294421,
+      "sources": [
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/analysis-sets/PKBDS0470WCHR/"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-PanKbase-Data-Use"
+      ],
+      "versions": [
+        "2026-12-08 curation snapshot"
+      ],
+      "library": [
+        {
+          "label": "PKBDS0470WCHR",
+          "url": "https://data.pankbase.org/analysis-sets/PKBDS0470WCHR/",
+          "description": "Reference map of islet cell type-specific chromatin accessibility from 97,659 cells derived from single cell ATAC-seq assays of 41 non-diabetic;T1D autoantibody positive (Aab+);T1D;and T2D donors from the Human Pancreas Analysis Program"
+        }
+      ],
+      "libraryStatus": "Related resource",
+      "libraryNote": "Current recorded sources are listed in the source column.",
+      "methods": [
+        {
+          "label": "Upstream pipeline",
+          "url": "https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/pipelines/2026-12-08/snatac-processing-methods-c601737a41cc.pdf"
+        },
+        {
+          "label": "Upstream pipeline",
+          "url": "https://github.com/PanKbase/HPAP-scATAC-seq"
+        },
+        {
+          "label": "Downstream pipeline",
+          "url": "https://github.com/PanKbase/HPAP-scATAC-seq/blob/main/clustering_notebooks/query_snatac.ipynb"
+        }
+      ],
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "url": "https://pankbase.org/policies.html",
+          "label": "Follow PanKbase policy"
+        }
+      ]
+    },
+    {
+      "id": "KEGG_pathway",
+      "kind": "nodes",
+      "name": "MSigDB KEGG MEDICUS pathways",
+      "type": "KEGG_pathway",
+      "count": 790,
+      "sources": [
+        {
+          "name": "MSigDB:KEGG MEDICUS",
+          "url": "https://docs.gsea-msigdb.org/MSigDB/Release_Notes/MSigDB_2026.2.Hs/"
+        }
+      ],
+      "licenses": [
+        "CC-BY-SA-4.0"
+      ],
+      "versions": [
+        "2026.2.Hs"
+      ],
+      "library": [],
+      "libraryStatus": "Related resource",
+      "libraryNote": "Current recorded sources are listed in the source column.",
+      "licenseLinks": [
+        {
+          "license": "CC-BY-SA-4.0",
+          "url": "https://www.gsea-msigdb.org/gsea/msigdb_license_terms.jsp",
+          "label": "CC-BY-SA-4.0"
+        }
+      ]
+    },
+    {
+      "id": "Molecular_complex",
+      "kind": "nodes",
+      "name": "Molecular complexes",
+      "type": "Molecular_complex",
+      "count": 24,
+      "sources": [
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/search/?type=AnalysisSet&annotation_category=Cell-cell+communication"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-PanKbase-Data-Use"
+      ],
+      "versions": [
+        "PanKbase CCC"
+      ],
+      "library": [
+        {
+          "label": "PanKbase CCC",
+          "url": "https://data.pankbase.org/search/?type=AnalysisSet&annotation_category=Cell-cell+communication",
+          "description": "Cell-cell communication analysis collection"
+        }
+      ],
+      "libraryStatus": "Source dataset",
+      "libraryNote": "Recorded source dataset for this graph category.",
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "url": "https://pankbase.org/policies.html",
+          "label": "Follow PanKbase policy"
+        }
+      ],
+      "methods": [
+        {
+          "label": "Upstream pipeline",
+          "url": "https://github.com/kjgaulton/liana-ccc-pipeline/blob/main/03_export_resource_pairs.py"
+        }
+      ]
+    },
+    {
+      "id": "disease",
+      "kind": "nodes",
+      "name": "Diseases",
+      "type": "disease",
+      "count": 3,
+      "sources": [
+        {
+          "name": "MONDO",
+          "url": "https://github.com/monarch-initiative/mondo/releases/tag/v2026-12-01"
+        },
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/"
+        }
+      ],
+      "licenses": [
+        "CC-BY-4.0",
+        "LicenseRef-PanKbase-Data-Use"
+      ],
+      "versions": [
+        "2025-04-29 snapshot",
+        "2026-12-01"
+      ],
+      "library": [],
+      "libraryStatus": "Not mapped",
+      "libraryNote": "No matched PanKbase download page is recorded for this data.",
+      "licenseLinks": [
+        {
+          "license": "CC-BY-4.0",
+          "url": "https://obofoundry.org/ontology/mondo.html",
+          "label": "CC-BY-4.0"
+        },
+        {
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "url": "https://pankbase.org/policies.html",
+          "label": "Follow PanKbase policy"
+        }
+      ]
+    },
+    {
+      "id": "anatomical_structure",
+      "kind": "nodes",
+      "name": "Anatomical structures",
+      "type": "anatomical_structure",
+      "count": 64,
+      "sources": [
+        {
+          "name": "CL",
+          "url": "https://github.com/obophenotype/cell-ontology/releases/tag/v2026-11-13"
+        },
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/"
+        },
+        {
+          "name": "UBERON",
+          "url": "https://github.com/obophenotype/uberon/releases/tag/v2026-11-05"
+        }
+      ],
+      "licenses": [
+        "CC-BY-3.0",
+        "CC-BY-4.0",
+        "LicenseRef-PanKbase-Data-Use"
+      ],
+      "versions": [
+        "2026-11-05",
+        "2026-11-13",
+        "2026-12-08 curation snapshot"
+      ],
+      "library": [],
+      "libraryStatus": "Not mapped",
+      "libraryNote": "No matched PanKbase download page is recorded for this data.",
+      "licenseLinks": [
+        {
+          "license": "CC-BY-3.0",
+          "url": "https://obofoundry.org/ontology/uberon.html",
+          "label": "CC-BY-3.0"
+        },
+        {
+          "license": "CC-BY-4.0",
+          "url": "https://obofoundry.org/ontology/cl.html",
+          "label": "CC-BY-4.0"
+        },
+        {
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "url": "https://pankbase.org/policies.html",
+          "label": "Follow PanKbase policy"
+        }
+      ]
+    },
+    {
+      "id": "FUNCTION_ANNOTATION__Gene__GO_term",
+      "kind": "edges",
+      "name": "GO functional annotation",
+      "type": "FUNCTION_ANNOTATION",
+      "count": 375758,
+      "sources": [
+        {
+          "name": "Ensembl Core",
+          "url": "https://ftp.ensembl.org/pub/release-116/mysql/homo_sapiens_core_116_38/"
+        }
+      ],
+      "licenses": [
+        "CC-BY-4.0"
+      ],
+      "versions": [
+        "116"
+      ],
+      "endpoints": "Gene \u2192 Gene Ontology term",
+      "library": [],
+      "libraryStatus": "Related resource",
+      "libraryNote": "Current recorded sources are listed in the source column.",
+      "licenseLinks": [
+        {
+          "license": "CC-BY-4.0",
+          "url": "https://www.geneontology.org/docs/go-citation-policy/",
+          "label": "CC-BY-4.0"
+        }
+      ]
+    },
+    {
+      "id": "FUNCTION_ANNOTATION__Gene__KEGG_pathway",
+      "kind": "edges",
+      "name": "MSigDB MEDICUS annotation",
+      "type": "FUNCTION_ANNOTATION",
+      "count": 10634,
+      "sources": [
+        {
+          "name": "MSigDB:KEGG MEDICUS",
+          "url": "https://docs.gsea-msigdb.org/MSigDB/Release_Notes/MSigDB_2026.2.Hs/"
+        }
+      ],
+      "licenses": [
+        "CC-BY-SA-4.0"
+      ],
+      "versions": [
+        "2026.2.Hs"
+      ],
+      "endpoints": "Gene \u2192 MSigDB KEGG MEDICUS pathway",
+      "library": [],
+      "libraryStatus": "Related resource",
+      "libraryNote": "Current recorded sources are listed in the source column.",
+      "licenseLinks": [
+        {
+          "license": "CC-BY-SA-4.0",
+          "url": "https://www.gsea-msigdb.org/gsea/msigdb_license_terms.jsp",
+          "label": "CC-BY-SA-4.0"
+        }
+      ]
+    },
+    {
+      "id": "GENETIC_INTERACTION__Gene__Gene",
+      "kind": "edges",
+      "name": "Genetic interaction",
+      "type": "GENETIC_INTERACTION",
+      "count": 95138,
+      "sources": [
+        {
+          "name": "BioGRID",
+          "url": "https://downloads.thebiogrid.org/BioGRID/Release-Archive/BIOGRID-5.0.264/"
+        }
+      ],
+      "licenses": [
+        "MIT"
+      ],
+      "versions": [
+        "5.0.264"
+      ],
+      "endpoints": "Gene \u2192 Gene",
+      "library": [],
+      "libraryStatus": "Not mapped",
+      "libraryNote": "No matched PanKbase download page is recorded for this data.",
+      "licenseLinks": [
+        {
+          "license": "MIT",
+          "url": "https://biogrid-downloads.nyc3.digitaloceanspaces.com/LICENSE.txt",
+          "label": "MIT"
+        }
+      ]
+    },
+    {
+      "id": "PHYSICAL_INTERACTION__Gene__Gene",
+      "kind": "edges",
+      "name": "Physical interaction",
+      "type": "PHYSICAL_INTERACTION",
+      "count": 1127543,
+      "sources": [
+        {
+          "name": "BioGRID",
+          "url": "https://downloads.thebiogrid.org/BioGRID/Release-Archive/BIOGRID-5.0.264/"
+        }
+      ],
+      "licenses": [
+        "MIT"
+      ],
+      "versions": [
+        "5.0.264"
+      ],
+      "endpoints": "Gene \u2192 Gene",
+      "library": [],
+      "libraryStatus": "Not mapped",
+      "libraryNote": "No matched PanKbase download page is recorded for this data.",
+      "licenseLinks": [
+        {
+          "license": "MIT",
+          "url": "https://biogrid-downloads.nyc3.digitaloceanspaces.com/LICENSE.txt",
+          "label": "MIT"
+        }
+      ]
+    },
+    {
+      "id": "FUNCTION_ANNOTATION__Gene__Reactome_pathway",
+      "kind": "edges",
+      "name": "Reactome pathway annotation",
+      "type": "FUNCTION_ANNOTATION",
+      "count": 160374,
+      "sources": [
+        {
+          "name": "Reactome",
+          "url": "https://reactome.org/about/news/299-version-98-released"
+        }
+      ],
+      "licenses": [
+        "CC0-1.0"
+      ],
+      "versions": [
+        "98"
+      ],
+      "endpoints": "Gene \u2192 Reactome pathway",
+      "library": [],
+      "libraryStatus": "Related resource",
+      "libraryNote": "Current recorded sources are listed in the source column.",
+      "licenseLinks": [
+        {
+          "license": "CC0-1.0",
+          "url": "https://reactome.org/license",
+          "label": "CC0-1.0"
+        }
+      ]
+    },
+    {
+      "id": "HAS_SUBPATHWAY__Reactome_pathway__Reactome_pathway",
+      "kind": "edges",
+      "name": "Pathway hierarchy",
+      "type": "HAS_SUBPATHWAY",
+      "count": 2905,
+      "sources": [
+        {
+          "name": "Reactome",
+          "url": "https://reactome.org/about/news/299-version-98-released"
+        }
+      ],
+      "licenses": [
+        "CC0-1.0"
+      ],
+      "versions": [
+        "98"
+      ],
+      "endpoints": "Reactome pathway \u2192 Reactome pathway",
+      "library": [],
+      "libraryStatus": "Related resource",
+      "libraryNote": "Current recorded sources are listed in the source column.",
+      "licenseLinks": [
+        {
+          "license": "CC0-1.0",
+          "url": "https://reactome.org/license",
+          "label": "CC0-1.0"
+        }
+      ]
+    },
+    {
+      "id": "PART_OF__anatomical_structure__anatomical_structure",
+      "kind": "edges",
+      "name": "Part of",
+      "type": "PART_OF",
+      "count": 19,
+      "sources": [
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-PanKbase-Data-Use"
+      ],
+      "versions": [
+        "2026-12-08 curation snapshot"
+      ],
+      "endpoints": "Anatomical structure \u2192 Anatomical structure",
+      "library": [],
+      "libraryStatus": "Not mapped",
+      "libraryNote": "No matched PanKbase download page is recorded for this data.",
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "url": "https://pankbase.org/policies.html",
+          "label": "Follow PanKbase policy"
+        }
+      ]
+    },
+    {
+      "id": "HAS_CELL_TYPE__anatomical_structure__anatomical_structure",
+      "kind": "edges",
+      "name": "Has cell type",
+      "type": "HAS_CELL_TYPE",
+      "count": 8,
+      "sources": [
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-PanKbase-Data-Use"
+      ],
+      "versions": [
+        "2026-12-08 curation snapshot"
+      ],
+      "endpoints": "Anatomical structure \u2192 Anatomical structure",
+      "library": [],
+      "libraryStatus": "Not mapped",
+      "libraryNote": "No matched PanKbase download page is recorded for this data.",
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "url": "https://pankbase.org/policies.html",
+          "label": "Follow PanKbase policy"
+        }
+      ]
+    },
+    {
+      "id": "SUBCLASS_OF__anatomical_structure__anatomical_structure",
+      "kind": "edges",
+      "name": "Subclass of",
+      "type": "SUBCLASS_OF",
+      "count": 23,
+      "sources": [
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-PanKbase-Data-Use"
+      ],
+      "versions": [
+        "2026-12-08 curation snapshot"
+      ],
+      "endpoints": "Anatomical structure \u2192 Anatomical structure",
+      "library": [],
+      "libraryStatus": "Not mapped",
+      "libraryNote": "No matched PanKbase download page is recorded for this data.",
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "url": "https://pankbase.org/policies.html",
+          "label": "Follow PanKbase policy"
+        }
+      ]
+    },
+    {
+      "id": "HAS_STATE__anatomical_structure__anatomical_structure",
+      "kind": "edges",
+      "name": "Has state",
+      "type": "HAS_STATE",
+      "count": 4,
+      "sources": [
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-PanKbase-Data-Use"
+      ],
+      "versions": [
+        "2026-12-08 curation snapshot"
+      ],
+      "endpoints": "Anatomical structure \u2192 Anatomical structure",
+      "library": [],
+      "libraryStatus": "Not mapped",
+      "libraryNote": "No matched PanKbase download page is recorded for this data.",
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "url": "https://pankbase.org/policies.html",
+          "label": "Follow PanKbase policy"
+        }
+      ]
+    },
+    {
+      "id": "REPRESENTS_COMPOSITE_LABEL__anatomical_structure__anatomical_structure",
+      "kind": "edges",
+      "name": "Represents composite label",
+      "type": "REPRESENTS_COMPOSITE_LABEL",
+      "count": 2,
+      "sources": [
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-PanKbase-Data-Use"
+      ],
+      "versions": [
+        "2026-12-08 curation snapshot"
+      ],
+      "endpoints": "Anatomical structure \u2192 Anatomical structure",
+      "library": [],
+      "libraryStatus": "Not mapped",
+      "libraryNote": "No matched PanKbase download page is recorded for this data.",
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "url": "https://pankbase.org/policies.html",
+          "label": "Follow PanKbase policy"
+        }
+      ]
+    },
+    {
+      "id": "LYMPH_FLOWS_TO__anatomical_structure__anatomical_structure",
+      "kind": "edges",
+      "name": "Lymph flows to",
+      "type": "LYMPH_FLOWS_TO",
+      "count": 2,
+      "sources": [
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-PanKbase-Data-Use"
+      ],
+      "versions": [
+        "2026-12-08 curation snapshot"
+      ],
+      "endpoints": "Anatomical structure \u2192 Anatomical structure",
+      "library": [],
+      "libraryStatus": "Not mapped",
+      "libraryNote": "No matched PanKbase download page is recorded for this data.",
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "url": "https://pankbase.org/policies.html",
+          "label": "Follow PanKbase policy"
+        }
+      ]
+    },
+    {
+      "id": "ADJACENT_TO__anatomical_structure__anatomical_structure",
+      "kind": "edges",
+      "name": "Adjacent to",
+      "type": "ADJACENT_TO",
+      "count": 3,
+      "sources": [
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-PanKbase-Data-Use"
+      ],
+      "versions": [
+        "2026-12-08 curation snapshot"
+      ],
+      "endpoints": "Anatomical structure \u2192 Anatomical structure",
+      "library": [],
+      "libraryStatus": "Not mapped",
+      "libraryNote": "No matched PanKbase download page is recorded for this data.",
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "url": "https://pankbase.org/policies.html",
+          "label": "Follow PanKbase policy"
+        }
+      ]
+    },
+    {
+      "id": "MARKER_GENE_OF__Gene__anatomical_structure",
+      "kind": "edges",
+      "name": "Cell-type marker gene",
+      "type": "MARKER_GENE_OF",
+      "count": 124,
+      "sources": [
+        {
+          "name": "HuBMAP HRA ASCT+B",
+          "url": "https://lod.humanatlas.io/asct-b/pancreas/v1.4/"
+        }
+      ],
+      "licenses": [
+        "CC-BY-4.0"
+      ],
+      "versions": [
+        "1.4"
+      ],
+      "endpoints": "Gene \u2192 Anatomical structure",
+      "library": [],
+      "libraryStatus": "Not mapped",
+      "libraryNote": "No matched PanKbase download page is recorded for this data.",
+      "licenseLinks": [
+        {
+          "license": "CC-BY-4.0",
+          "url": "https://creativecommons.org/licenses/by/4.0/",
+          "label": "CC-BY-4.0"
+        }
+      ]
+    },
+    {
+      "id": "EFFECTOR_GENE_OF__Gene__disease",
+      "kind": "edges",
+      "name": "Candidate effector gene",
+      "type": "EFFECTOR_GENE_OF",
+      "count": 256,
+      "sources": [
+        {
+          "name": "Atla et al. 2022",
+          "url": "https://t1d.hugeamp.org/research.html?pageid=Atla_T1D_568"
+        },
+        {
+          "name": "Gaulton KJ, 2021",
+          "url": "https://t1d.hugeamp.org/research.html?pageid=t1d_effector_genes"
+        },
+        {
+          "name": "Onengut-Gumuscu S and Rich SS, 2022",
+          "url": "https://t1d.hugeamp.org/research.html?pageid=T1D_UVa_168"
+        }
+      ],
+      "licenses": [
+        "Refer to source"
+      ],
+      "versions": [
+        "2025-10-24 snapshot"
+      ],
+      "endpoints": "Gene \u2192 Disease",
+      "library": [],
+      "libraryStatus": "Not mapped",
+      "libraryNote": "No matched PanKbase download page is recorded for this data.",
+      "licenseLinks": [
+        {
+          "license": "Refer to source",
+          "url": "https://t1d.hugeamp.org/research.html?pageid=Atla_T1D_568",
+          "label": "See source terms"
+        },
+        {
+          "license": "Refer to source",
+          "url": "https://t1d.hugeamp.org/research.html?pageid=T1D_UVa_168",
+          "label": "See source terms"
+        },
+        {
+          "license": "Refer to source",
+          "url": "https://t1d.hugeamp.org/research.html?pageid=t1d_effector_genes",
+          "label": "See source terms"
+        }
+      ]
+    },
+    {
+      "id": "SIGNAL_COLOC_WITH__Gene__disease",
+      "kind": "edges",
+      "name": "Colocalization",
+      "type": "SIGNAL_COLOC_WITH",
+      "count": 23,
+      "sources": [
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/curated-sets/PKBDS2020YBLW/"
+        },
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/curated-sets/PKBDS2517QKPR/"
+        },
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/curated-sets/PKBDS6036YASR/"
+        },
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/curated-sets/PKBDS8554CPWF/"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-PanKbase-Data-Use"
+      ],
+      "versions": [
+        "1.0"
+      ],
+      "endpoints": "Gene \u2192 Disease",
+      "library": [
+        {
+          "label": "PKBDS2020YBLW",
+          "url": "https://data.pankbase.org/curated-sets/PKBDS2020YBLW/",
+          "description": "coloc results of T1D GWAS and eQTL analyses from pancreatic dataset, analysis level: gene"
+        },
+        {
+          "label": "PKBDS8554CPWF",
+          "url": "https://data.pankbase.org/curated-sets/PKBDS8554CPWF/",
+          "description": "Colocalization results of T1D GWAS and expression QTL analyses from islets, analysis level: gene"
+        },
+        {
+          "label": "PKBDS6036YASR",
+          "url": "https://data.pankbase.org/curated-sets/PKBDS6036YASR/",
+          "description": "coloc results of T1D GWAS and eQTL analyses from islet dataset, analysis level: exon"
+        },
+        {
+          "label": "PKBDS2517QKPR",
+          "url": "https://data.pankbase.org/curated-sets/PKBDS2517QKPR/",
+          "description": "coloc results of T1D GWAS and eQTL analyses from pancreatic dataset, analysis level: splicing"
+        }
+      ],
+      "libraryStatus": "Source dataset",
+      "libraryNote": "Recorded source dataset for this graph category.",
+      "methods": [
+        {
+          "label": "Upstream pipeline",
+          "url": "https://github.com/PanKbase/PanKgraph-finemap-coloc/tree/main/1_eQTL-gtex-susie"
+        },
+        {
+          "label": "Upstream pipeline",
+          "url": "https://github.com/PanKbase/PanKgraph-finemap-coloc/tree/main/1_t1d-susie"
+        },
+        {
+          "label": "Downstream pipeline",
+          "url": "https://github.com/PanKbase/PanKgraph-finemap-coloc/tree/main/2_coloc"
+        },
+        {
+          "label": "Downstream pipeline",
+          "url": "https://pankgraph.org/pipeline"
+        }
+      ],
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "url": "https://pankbase.org/policies.html",
+          "label": "Follow PanKbase policy"
+        }
+      ]
+    },
+    {
+      "id": "PART_OF_QTL_SIGNAL__Variant__Gene",
+      "kind": "edges",
+      "name": "QTL association",
+      "type": "PART_OF_QTL_SIGNAL",
+      "count": 23254,
+      "sources": [
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/curated-sets/PKBDS2105PCON/"
+        },
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/curated-sets/PKBDS6689QROA/"
+        },
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/curated-sets/PKBDS8062GYOQ/"
+        },
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/curated-sets/PKBDS9837ORWK/"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-PanKbase-Data-Use"
+      ],
+      "versions": [
+        "1.0"
+      ],
+      "endpoints": "Sequence variant \u2192 Gene",
+      "library": [
+        {
+          "label": "PKBDS8062GYOQ",
+          "url": "https://data.pankbase.org/curated-sets/PKBDS8062GYOQ/",
+          "description": "Fine-mapping expression QTL SNPs in set and metrics using InsPIRE data (islet tissue) as source, analysis level: gene"
+        },
+        {
+          "label": "PKBDS6689QROA",
+          "url": "https://data.pankbase.org/curated-sets/PKBDS6689QROA/",
+          "description": "Fine-mapping expression QTL SNPs in set and metrics using GTEx data (pancreas tissue) as source, analysis level: gene"
+        },
+        {
+          "label": "PKBDS9837ORWK",
+          "url": "https://data.pankbase.org/curated-sets/PKBDS9837ORWK/",
+          "description": "Fine-mapping expression QTL SNPs in set and metrics using InsPIRE data (islet tissue) as source, analysis level: exon"
+        },
+        {
+          "label": "PKBDS2105PCON",
+          "url": "https://data.pankbase.org/curated-sets/PKBDS2105PCON/",
+          "description": "Fine-mapping expression QTL SNPs in set and metrics using GTEx data (pancreas tissue) as source, analysis level: splicing"
+        }
+      ],
+      "libraryStatus": "Source dataset",
+      "libraryNote": "Recorded source dataset for this graph category.",
+      "methods": [
+        {
+          "label": "Downstream pipeline",
+          "url": "https://github.com/PanKbase/PanKgraph-finemap-coloc/tree/main/1_eQTL-inspire-susie"
+        },
+        {
+          "label": "Downstream pipeline",
+          "url": "https://pankgraph.org/pipeline"
+        }
+      ],
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "url": "https://pankbase.org/policies.html",
+          "label": "Follow PanKbase policy"
+        }
+      ]
+    },
+    {
+      "id": "PART_OF_GWAS_SIGNAL__Variant__disease",
+      "kind": "edges",
+      "name": "GWAS association",
+      "type": "PART_OF_GWAS_SIGNAL",
+      "count": 1608,
+      "sources": [
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/curated-sets/PKBDS3281XEGX/"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-PanKbase-Data-Use"
+      ],
+      "versions": [
+        "1.0"
+      ],
+      "endpoints": "Sequence variant \u2192 Disease",
+      "library": [
+        {
+          "label": "PKBDS4689SZBR",
+          "url": "https://data.pankbase.org/curated-sets/PKBDS4689SZBR/",
+          "description": "Summary statistics from T1D GWAS in Europeans"
+        }
+      ],
+      "libraryStatus": "Source dataset",
+      "libraryNote": "Dataset pages recorded in this build; open the Files section for available downloads. The linked summary statistics are related to the analysis; an exact fine-mapping input match is not established.",
+      "methods": [
+        {
+          "label": "Downstream pipeline",
+          "url": "https://github.com/PanKbase/PanKgraph-finemap-coloc/tree/main/1_t1d-susie"
+        },
+        {
+          "label": "Downstream pipeline",
+          "url": "https://pankgraph.org/pipeline"
+        }
+      ],
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "url": "https://pankbase.org/policies.html",
+          "label": "Follow PanKbase policy"
+        }
+      ]
+    },
+    {
+      "id": "OCR_PEAK_IN__ocr_peak__anatomical_structure",
+      "kind": "edges",
+      "name": "Chromatin accessibility",
+      "type": "OCR_PEAK_IN",
+      "count": 5294421,
+      "sources": [
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/analysis-sets/PKBDS0470WCHR/"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-PanKbase-Data-Use"
+      ],
+      "versions": [
+        "2026-12-08 curation snapshot"
+      ],
+      "endpoints": "Open chromatin region \u2192 Anatomical structure",
+      "library": [
+        {
+          "label": "PKBDS0470WCHR",
+          "url": "https://data.pankbase.org/analysis-sets/PKBDS0470WCHR/",
+          "description": "Reference map of islet cell type-specific chromatin accessibility from 97,659 cells derived from single cell ATAC-seq assays of 41 non-diabetic;T1D autoantibody positive (Aab+);T1D;and T2D donors from the Human Pancreas Analysis Program"
+        }
+      ],
+      "libraryStatus": "Related resource",
+      "libraryNote": "Current recorded sources are listed in the source column.",
+      "methods": [
+        {
+          "label": "Upstream pipeline",
+          "url": "https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/pipelines/2026-12-08/snatac-processing-methods-c601737a41cc.pdf"
+        },
+        {
+          "label": "Upstream pipeline",
+          "url": "https://github.com/PanKbase/HPAP-scATAC-seq"
+        },
+        {
+          "label": "Downstream pipeline",
+          "url": "https://github.com/PanKbase/HPAP-scATAC-seq/blob/main/clustering_notebooks/query_snatac.ipynb"
+        }
+      ],
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "url": "https://pankbase.org/policies.html",
+          "label": "Follow PanKbase policy"
+        }
+      ]
+    },
+    {
+      "id": "GENE_ACTIVITY_SCORE_IN__Gene__anatomical_structure",
+      "kind": "edges",
+      "name": "Gene activity score",
+      "type": "GENE_ACTIVITY_SCORE_IN",
+      "count": 126077,
+      "sources": [
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/analysis-sets/PKBDS0470WCHR/"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-PanKbase-Data-Use"
+      ],
+      "versions": [
+        "2025-05-28"
+      ],
+      "endpoints": "Gene \u2192 Anatomical structure",
+      "library": [],
+      "libraryStatus": "Not mapped",
+      "libraryNote": "No matched PanKbase download page is recorded for this data.",
+      "methods": [
+        {
+          "label": "Upstream pipeline",
+          "url": "https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/pipelines/2026-12-08/snatac-processing-methods-c601737a41cc.pdf"
+        },
+        {
+          "label": "Upstream pipeline",
+          "url": "https://github.com/PanKbase/HPAP-scATAC-seq"
+        },
+        {
+          "label": "Downstream pipeline",
+          "url": "https://github.com/PanKbase/HPAP-scATAC-seq/blob/main/clustering_notebooks/03_Seurat_snATAC_peaks_Harmony_reducePCs_all_samples_final.ipynb"
+        },
+        {
+          "label": "Downstream pipeline",
+          "url": "https://github.com/PanKbase/HPAP-scATAC-seq/blob/main/clustering_notebooks/query_snatac.ipynb"
+        }
+      ],
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "url": "https://pankbase.org/policies.html",
+          "label": "Follow PanKbase policy"
+        }
+      ]
+    },
+    {
+      "id": "HAS_SUBUNIT__Molecular_complex__Gene",
+      "kind": "edges",
+      "name": "Complex subunit",
+      "type": "HAS_SUBUNIT",
+      "count": 48,
+      "sources": [
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/search/?type=AnalysisSet&annotation_category=Cell-cell+communication"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-PanKbase-Data-Use"
+      ],
+      "versions": [
+        "PanKbase CCC"
+      ],
+      "endpoints": "Molecular complex \u2192 Gene",
+      "library": [
+        {
+          "label": "PanKbase CCC",
+          "url": "https://data.pankbase.org/search/?type=AnalysisSet&annotation_category=Cell-cell+communication",
+          "description": "Cell-cell communication analysis collection"
+        }
+      ],
+      "libraryStatus": "Source dataset",
+      "libraryNote": "Recorded source dataset for this graph category.",
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "url": "https://pankbase.org/policies.html",
+          "label": "Follow PanKbase policy"
+        }
+      ],
+      "methods": [
+        {
+          "label": "Upstream pipeline",
+          "url": "https://github.com/kjgaulton/liana-ccc-pipeline/blob/main/03_export_resource_pairs.py"
+        }
+      ]
+    },
+    {
+      "id": "GENE_DETECTED_IN__Gene__anatomical_structure",
+      "kind": "edges",
+      "name": "Detected gene expression",
+      "type": "GENE_DETECTED_IN",
+      "count": 111672,
+      "sources": [
+        {
+          "name": "PanKbase",
+          "url": "https://zenodo.org/records/23745703"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-PanKbase-Data-Use"
+      ],
+      "versions": [
+        "3.5"
+      ],
+      "endpoints": "Gene \u2192 Anatomical structure",
+      "library": [],
+      "libraryStatus": "Related resource",
+      "libraryNote": "Current recorded sources are listed in the source column.",
+      "methods": [
+        {
+          "label": "Upstream pipeline",
+          "url": "https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/pipelines/2026-12-08/scrna-v3-freeze-methods-1b5fc9a2fd55.pdf"
+        },
+        {
+          "label": "Upstream pipeline",
+          "url": "https://github.com/PanKbase/PanKbase-scRNA-seq"
+        },
+        {
+          "label": "Upstream pipeline",
+          "url": "https://github.com/PanKbase/snRNAseq-NextFlow"
+        }
+      ],
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "url": "https://pankbase.org/policies.html",
+          "label": "Follow PanKbase policy"
+        }
+      ]
+    },
+    {
+      "id": "GENE_ENRICHED_IN__Gene__anatomical_structure",
+      "kind": "edges",
+      "name": "Enriched gene expression",
+      "type": "GENE_ENRICHED_IN",
+      "count": 11622,
+      "sources": [
+        {
+          "name": "PanKbase",
+          "url": "https://zenodo.org/records/23745703"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-PanKbase-Data-Use"
+      ],
+      "versions": [
+        "3.5"
+      ],
+      "endpoints": "Gene \u2192 Anatomical structure",
+      "library": [],
+      "libraryStatus": "Related resource",
+      "libraryNote": "Current recorded sources are listed in the source column.",
+      "methods": [
+        {
+          "label": "Upstream pipeline",
+          "url": "https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/pipelines/2026-12-08/scrna-v3-freeze-methods-1b5fc9a2fd55.pdf"
+        },
+        {
+          "label": "Upstream pipeline",
+          "url": "https://github.com/PanKbase/PanKbase-scRNA-seq"
+        },
+        {
+          "label": "Upstream pipeline",
+          "url": "https://github.com/PanKbase/snRNAseq-NextFlow"
+        }
+      ],
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "url": "https://pankbase.org/policies.html",
+          "label": "Follow PanKbase policy"
+        }
+      ]
+    },
+    {
+      "id": "T1D_DEG_IN__Gene__anatomical_structure",
+      "kind": "edges",
+      "name": "T1D differential expression",
+      "type": "T1D_DEG_IN",
+      "count": 1971,
+      "sources": [
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/analysis-sets/PKBDS3483TGEQ/"
+        },
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/analysis-sets/PKBDS3519RAFX/"
+        },
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/analysis-sets/PKBDS5505XMWS/"
+        },
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/analysis-sets/PKBDS6610NSWK/"
+        },
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/analysis-sets/PKBDS8497JAAX/"
+        },
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/analysis-sets/PKBDS9343POSP/"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-PanKbase-Data-Use"
+      ],
+      "versions": [
+        "2025-05-22"
+      ],
+      "endpoints": "Gene \u2192 Anatomical structure",
+      "library": [
+        {
+          "label": "PKBDS5505XMWS",
+          "url": "https://data.pankbase.org/analysis-sets/PKBDS5505XMWS/",
+          "description": "Recorded source dataset"
+        },
+        {
+          "label": "PKBDS9343POSP",
+          "url": "https://data.pankbase.org/analysis-sets/PKBDS9343POSP/",
+          "description": "Recorded source dataset"
+        },
+        {
+          "label": "PKBDS3483TGEQ",
+          "url": "https://data.pankbase.org/analysis-sets/PKBDS3483TGEQ/",
+          "description": "Recorded source dataset"
+        },
+        {
+          "label": "PKBDS3519RAFX",
+          "url": "https://data.pankbase.org/analysis-sets/PKBDS3519RAFX/",
+          "description": "Recorded source dataset"
+        },
+        {
+          "label": "PKBDS8497JAAX",
+          "url": "https://data.pankbase.org/analysis-sets/PKBDS8497JAAX/",
+          "description": "Recorded source dataset"
+        },
+        {
+          "label": "PKBDS6610NSWK",
+          "url": "https://data.pankbase.org/analysis-sets/PKBDS6610NSWK/",
+          "description": "Recorded source dataset"
+        }
+      ],
+      "libraryStatus": "Source dataset",
+      "libraryNote": "Recorded source dataset for this graph category.",
+      "methods": [
+        {
+          "label": "Upstream pipeline",
+          "url": "https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/pipelines/2026-12-08/scrna-v3-freeze-methods-1b5fc9a2fd55.pdf"
+        },
+        {
+          "label": "Upstream pipeline",
+          "url": "https://github.com/PanKbase/PanKbase-scRNA-seq"
+        },
+        {
+          "label": "Upstream pipeline",
+          "url": "https://github.com/PanKbase/snRNAseq-NextFlow"
+        },
+        {
+          "label": "Downstream pipeline",
+          "url": "https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/pipelines/2026-12-08/deg-ruvseq-methods-20250602-9ffa66e62d60.pdf"
+        },
+        {
+          "label": "Downstream pipeline",
+          "url": "https://github.com/PanKbase/PanKbase-DEG-analysis"
+        }
+      ],
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "url": "https://pankbase.org/policies.html",
+          "label": "Follow PanKbase policy"
+        }
+      ]
+    },
+    {
+      "id": "FGSEA_ENRICHED_IN__Reactome_pathway__anatomical_structure",
+      "kind": "edges",
+      "name": "Pathway enrichment (fGSEA)",
+      "type": "FGSEA_ENRICHED_IN",
+      "count": 69,
+      "sources": [
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-PanKbase-Data-Use"
+      ],
+      "versions": [
+        "2025-09-30"
+      ],
+      "endpoints": "Reactome pathway \u2192 Anatomical structure",
+      "library": [
+        {
+          "label": "PKBDS1047JQCX",
+          "url": "https://data.pankbase.org/curated-sets/PKBDS1047JQCX/",
+          "description": "Genes in biological pathways in KEGG Medicus database"
+        },
+        {
+          "label": "PKBDS1413YNPJ",
+          "url": "https://data.pankbase.org/curated-sets/PKBDS1413YNPJ/",
+          "description": "Genes in biological pathways in REACTOME database"
+        },
+        {
+          "label": "PKBDS0775JNIV",
+          "url": "https://data.pankbase.org/curated-sets/PKBDS0775JNIV/",
+          "description": "Genes in biological pathways in Hallmark database"
+        },
+        {
+          "label": "PKBDS1041SZAV",
+          "url": "https://data.pankbase.org/curated-sets/PKBDS1041SZAV/",
+          "description": "Genes in biological processes in GO database"
+        }
+      ],
+      "libraryStatus": "Related resource",
+      "libraryNote": "Library gene-set resources only; no exact fGSEA score/result export found. Original scores do not become MEDICUS scores.",
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "url": "https://pankbase.org/policies.html",
+          "label": "Follow PanKbase policy"
+        }
+      ],
+      "methods": [
+        {
+          "label": "Upstream pipeline",
+          "url": "https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/pipelines/2026-12-08/scrna-v3-freeze-methods-1b5fc9a2fd55.pdf"
+        },
+        {
+          "label": "Upstream pipeline",
+          "url": "https://github.com/PanKbase/PanKbase-scRNA-seq"
+        },
+        {
+          "label": "Upstream pipeline",
+          "url": "https://github.com/PanKbase/snRNAseq-NextFlow"
+        },
+        {
+          "label": "Downstream pipeline",
+          "url": "https://github.com/lbrusman/PanKbase_celltype_DE"
+        }
+      ]
+    },
+    {
+      "id": "CELL_CELL_COMMUNICATION__Gene__Gene",
+      "kind": "edges",
+      "name": "Cell-cell communication",
+      "type": "CELL_CELL_COMMUNICATION",
+      "count": 561,
+      "sources": [
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/search/?type=AnalysisSet&annotation_category=Cell-cell+communication"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-PanKbase-Data-Use"
+      ],
+      "versions": [
+        "PanKbase CCC"
+      ],
+      "endpoints": "Gene \u2192 Gene",
+      "library": [
+        {
+          "label": "PanKbase CCC",
+          "url": "https://data.pankbase.org/search/?type=AnalysisSet&annotation_category=Cell-cell+communication",
+          "description": "Cell-cell communication analysis collection"
+        }
+      ],
+      "libraryStatus": "Source dataset",
+      "libraryNote": "Recorded source dataset for this graph category.",
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "url": "https://pankbase.org/policies.html",
+          "label": "Follow PanKbase policy"
+        }
+      ],
+      "methods": [
+        {
+          "label": "Upstream pipeline",
+          "url": "https://github.com/kjgaulton/liana-ccc-pipeline"
+        },
+        {
+          "label": "Downstream pipeline",
+          "url": "https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/pipelines/2026-12-08/ccc-jp-delivery-methods-20261103-29e164ef43cb.pdf"
+        }
+      ]
+    },
+    {
+      "id": "CELL_CELL_COMMUNICATION__Gene__Molecular_complex",
+      "kind": "edges",
+      "name": "Cell-cell communication",
+      "type": "CELL_CELL_COMMUNICATION",
+      "count": 162,
+      "sources": [
+        {
+          "name": "PanKbase",
+          "url": "https://data.pankbase.org/search/?type=AnalysisSet&annotation_category=Cell-cell+communication"
+        }
+      ],
+      "licenses": [
+        "LicenseRef-PanKbase-Data-Use"
+      ],
+      "versions": [
+        "PanKbase CCC"
+      ],
+      "endpoints": "Gene \u2192 Molecular complex",
+      "library": [
+        {
+          "label": "PanKbase CCC",
+          "url": "https://data.pankbase.org/search/?type=AnalysisSet&annotation_category=Cell-cell+communication",
+          "description": "Cell-cell communication analysis collection"
+        }
+      ],
+      "libraryStatus": "Source dataset",
+      "libraryNote": "Recorded source dataset for this graph category.",
+      "licenseLinks": [
+        {
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "url": "https://pankbase.org/policies.html",
+          "label": "Follow PanKbase policy"
+        }
+      ],
+      "methods": [
+        {
+          "label": "Upstream pipeline",
+          "url": "https://github.com/kjgaulton/liana-ccc-pipeline"
+        },
+        {
+          "label": "Downstream pipeline",
+          "url": "https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/pipelines/2026-12-08/ccc-jp-delivery-methods-20261103-29e164ef43cb.pdf"
+        }
+      ]
+    }
+  ],
+  "sqlScope": "Public evidence and lookup tables; restricted HPAP attributes are excluded."
+}
