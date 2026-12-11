@@ -87,11 +87,34 @@ def missing_config():
 
 # ------------------------------------------------------------------ HTTP helpers
 
-def http(method, url, step, body=None, headers=None, timeout=HTTP_TIMEOUT):
+def read_body(resp, reply_id=None):
+    """Reads a response body. For an event stream with a reply_id, stops as soon as the
+    event carrying that JSON-RPC id has arrived: a streamable-HTTP server may keep the
+    stream open after replying, so waiting for the end would only hit the timeout."""
+    if reply_id is None or "text/event-stream" not in (resp.headers.get("Content-Type") or ""):
+        return resp.read()
+    seen, data = [], []
+    for raw_line in iter(resp.readline, b""):
+        seen.append(raw_line)
+        line = raw_line.decode("utf-8", "replace").rstrip("\r\n")
+        if line.startswith("data:"):
+            data.append(line[5:].lstrip())
+        elif not line and data:
+            try:
+                message = json.loads("\n".join(data))
+            except ValueError:
+                message = None
+            data = []
+            if isinstance(message, dict) and message.get("id") == reply_id:
+                break
+    return b"".join(seen)
+
+
+def http(method, url, step, body=None, headers=None, timeout=HTTP_TIMEOUT, reply_id=None):
     request = urllib.request.Request(url, data=body, method=method, headers=headers or {})
     try:
         with urllib.request.urlopen(request, timeout=timeout) as resp:
-            return resp.status, resp.headers, resp.read()
+            return resp.status, resp.headers, read_body(resp, reply_id)
     except urllib.error.HTTPError as exc:
         return exc.code, exc.headers, exc.read()
     except (urllib.error.URLError, OSError) as exc:
@@ -183,7 +206,8 @@ def mcp_messages(content_type, raw):
 
 
 def rpc(url, headers, payload, step, timeout=HTTP_TIMEOUT):
-    status, resp_headers, raw = http("POST", url, step, json.dumps(payload).encode(), headers, timeout)
+    status, resp_headers, raw = http("POST", url, step, json.dumps(payload).encode(), headers, timeout,
+                                     reply_id=payload.get("id"))
     if "id" not in payload:  # a notification: no result expected
         if status not in (200, 202, 204):
             raise StepError(step, status, upstream_detail(resp_headers, raw))

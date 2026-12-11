@@ -42,7 +42,7 @@ class FakeNet:
         self.sse = sse
         self.tokens_issued = 0
 
-    def __call__(self, method, url, step, body=None, headers=None, timeout=None):
+    def __call__(self, method, url, step, body=None, headers=None, timeout=None, reply_id=None):
         self.calls.append({"method": method, "url": url, "step": step, "body": body, "headers": dict(headers or {})})
         if "login.microsoftonline.com" in url:
             if self.entra_status != 200:
@@ -170,6 +170,36 @@ class HandshakeTest(unittest.TestCase):
             out = handler.lambda_handler({"list_tools": True}, None)
         self.assertTrue(out["ok"])
         self.assertEqual(out["tools"][0]["name"], "semantic_handshake_summary")
+
+
+class OpenStream:
+    """An event-stream response that stays open after the reply, like a real gateway."""
+
+    def __init__(self, text):
+        self.headers = make_headers(Content_Type="text/event-stream")
+        self.lines = [line.encode() for line in text.splitlines(keepends=True)]
+
+    def readline(self):
+        if not self.lines:
+            raise TimeoutError("The read operation timed out")
+        return self.lines.pop(0)
+
+    def read(self):
+        raise TimeoutError("The read operation timed out")
+
+
+class ReadBodyTest(unittest.TestCase):
+    def test_stops_at_the_reply_without_waiting_for_the_stream_to_close(self):
+        other = {"jsonrpc": "2.0", "method": "notifications/message", "params": {}}
+        reply = {"jsonrpc": "2.0", "id": 1, "result": {"serverInfo": {"name": "consilience"}}}
+        resp = OpenStream(f": ping\n\ndata: {json.dumps(other)}\n\nevent: message\ndata: {json.dumps(reply)}\n\n")
+        raw = handler.read_body(resp, reply_id=1)
+        self.assertEqual(handler.mcp_messages("text/event-stream", raw)[-1], reply)
+
+    def test_reads_the_whole_body_when_no_reply_is_expected(self):
+        resp = mock.Mock(headers=make_headers(Content_Type="application/json"))
+        resp.read.return_value = b"{}"
+        self.assertEqual(handler.read_body(resp, reply_id=None), b"{}")
 
 
 if __name__ == "__main__":
