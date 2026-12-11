@@ -34,11 +34,13 @@ function Licenses({ row }) {
   return <div className="stats-licenses">{pankbase && <ExternalLink href={PANKBASE_POLICY_URL}>Follow PanKbase policy</ExternalLink>}{hpap && <ExternalLink href={HPAP_POLICY_URL}>Follow HPAP policy</ExternalLink>}{!pankbase && !hpap && row.licenses.includes('unknown') && <span className="stats-terms">See source terms</span>}{values.map(value =>
     <span className="stats-license" key={value}>{value.split(' AND ').map((part, index) => <React.Fragment key={part}>{index > 0 && <span> + </span>}{licenseUrls[part] ? <ExternalLink href={licenseUrls[part]} title={part}>{licenseLabel(part)}</ExternalLink> : part}</React.Fragment>)}</span>)}</div>;
 }
-function LibraryLinks({ row }) {
-  if (!row.library.length) return <span className="stats-muted">No mapped download</span>;
-  const [first, ...rest] = row.library;
-  const link = item => <ExternalLink key={item.url} href={item.url} title={item.description}>{item.label}</ExternalLink>;
-  return <div className="stats-library"><span className={`stats-link-kind ${row.libraryStatus === 'Source dataset' ? 'stats-link-source' : ''}`}>{row.libraryStatus}</span>{link(first)}<details><summary>{rest.length ? `View ${rest.length} more & provenance` : 'Link provenance'}</summary><p>{row.libraryNote}</p>{rest.map(item => <div className="stats-library-item" key={item.url}>{link(item)}<small>{item.description}</small></div>)}</details></div>;
+function SourceLinks({ row }) {
+  const accession = url => url.match(/\/(PKBDS[A-Z0-9]+)\//)?.[1];
+  const sourceUrls = new Set(row.sources.map(source => source.url));
+  return <>{row.sources.map(source => {
+    const id = accession(source.url || '');
+    return <span key={`${source.name}:${source.url || ''}`}>{source.url ? <ExternalLink href={source.url}>{source.name}{id ? ` · ${id}` : ''}</ExternalLink> : source.name}</span>;
+  })}{row.library.filter(item => !sourceUrls.has(item.url)).map(item => <ExternalLink key={item.url} href={item.url} title={[row.libraryStatus, item.description, row.libraryNote].filter(Boolean).join(' — ')}>{accession(item.url) || item.label}</ExternalLink>)}</>;
 }
 export default function StatPage() {
   const [kind, setKind] = useState('nodes');
@@ -74,12 +76,12 @@ export default function StatPage() {
       <div className="stats-results-line"><p role="status">{rows.length} of {data.rows.filter(row => row.kind === kind).length} {kind === 'nodes' ? 'node categories' : 'relationship groups'}</p><label><input type="checkbox" checked={linkedOnly} onChange={event => setLinkedOnly(event.target.checked)} /> With PanKbase links</label><button type="button" onClick={reset}>Reset filters</button></div>
       <div className="stats-table-scroll" role="region" aria-label="Data statistics table" tabIndex="0"><table className="stats-table">
         <caption className="stats-sr-only">{data.release} {kind === 'nodes' ? 'node categories' : 'relationship groups'}, counts, sources, licenses and PanKbase resources</caption>
-        <thead><tr><th scope="col">{kind === 'nodes' ? 'Entity type' : 'Relationship / endpoints'}</th><th scope="col" className="stats-count">Records</th><th scope="col">Source</th><th scope="col">License / usage policy</th><th scope="col">PanKbase downloads</th></tr></thead>
+        <thead><tr><th scope="col">{kind === 'nodes' ? 'Entity type' : 'Relationship / endpoints'}</th><th scope="col" className="stats-count">Records</th><th scope="col">Source</th><th scope="col">License / usage policy</th></tr></thead>
         <tbody>{rows.map(row => <tr key={row.id}>
           <th scope="row"><span className="stats-row-name">{row.name}</span>{row.endpoints && <small className="stats-endpoints">{row.endpoints}</small>}<details className="stats-record-details"><summary>Type & version</summary><code>{row.type}</code>{row.versions.map(version => <small key={version}>{version}</small>)}</details></th>
           <td className="stats-count">{number(row.count)}</td>
-          <td><div className="stats-sources">{row.sources.map(source => <span key={`${source.name}:${source.url || ''}`}>{source.url ? <ExternalLink href={source.url}>{source.name}</ExternalLink> : source.name}</span>)}{row.methods && <details><summary>Methods & code</summary>{row.methods.map(method => <div key={method.url}><ExternalLink href={method.url}>{method.label}</ExternalLink></div>)}</details>}</div></td>
-          <td><Licenses row={row} /></td><td><LibraryLinks row={row} /></td>
+          <td><div className="stats-sources"><SourceLinks row={row} />{row.methods && <details><summary>Methods & code</summary>{row.methods.map(method => <div key={method.url}><ExternalLink href={method.url}>{method.label}</ExternalLink></div>)}</details>}</div></td>
+          <td><Licenses row={row} /></td>
         </tr>)}</tbody>
       </table>{!rows.length && <div className="stats-empty"><strong>No matching data types</strong><p>Try a different source or clear the filters.</p><button type="button" onClick={reset}>Clear filters</button></div>}</div>
       <p className="stats-table-note">Relationships are grouped by type and endpoint categories. Counts include individual source records; repeated gene pairs may represent distinct experimental evidence.</p>

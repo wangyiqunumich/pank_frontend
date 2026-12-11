@@ -45,9 +45,8 @@
 .stats-table thead th { font-weight: 600; font-size: 11px; color: #49616a; padding-top: 12px; padding-bottom: 12px; }
 .stats-table th:first-child { width: 27%; }
 .stats-table th:nth-child(2) { width: 12%; }
-.stats-table th:nth-child(3) { width: 18%; }
-.stats-table th:nth-child(4) { width: 20%; }
-.stats-table th:nth-child(5) { width: 23%; }
+.stats-table th:nth-child(3) { width: 38%; }
+.stats-table th:nth-child(4) { width: 23%; }
 .stats-table tbody th { font-weight: 400; }
 .stats-table tr:last-child > * { border-bottom: none; }
 .stats-table tbody tr:hover { background: #fafcfc; }

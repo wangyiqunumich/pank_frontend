@@ -54,3 +54,14 @@ test('researchers can search relationships, inspect terms and distinguish relate
   fireEvent.change(screen.getByLabelText('Usage terms'), { target: { value: 'hpap' } });
   expect(screen.getByRole('status').textContent).toBe('1 of 10 node categories');
 });
+
+
+test('library accessions appear in Source without a separate downloads column', () => {
+  render(<StatPage />);
+  expect(screen.getAllByRole('columnheader')).toHaveLength(4);
+  expect(screen.queryByRole('columnheader', { name: 'PanKbase downloads' })).toBeNull();
+  const row = screen.getByRole('row', { name: /Open chromatin regions/ });
+  const source = within(row).getAllByRole('cell')[1];
+  expect(within(source).getByRole('link', { name: /PanKbase · PKBDS0470WCHR/ }).getAttribute('href')).toBe('https://data.pankbase.org/analysis-sets/PKBDS0470WCHR/');
+  expect(screen.queryByText('No mapped download')).toBeNull();
+});
