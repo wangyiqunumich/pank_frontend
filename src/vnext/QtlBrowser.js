@@ -45,6 +45,8 @@ export default function QtlBrowser({isVisible=false,contexts=[]}) {
   },[isVisible,tab]);
   if(!isVisible)return null;
   const current=catalog?.items.find(item=>item.key===selected);
+  const selectedContext=contexts.find(context=>context.available && context.key===current?.key);
+  const provenance=selectedContext?.provenance || {};
   return <PersistentGraphViewport fullscreen={fullscreen} onExit={()=>setFullscreen(false)} label="QTL Browser"><Box className="browser-chrome" sx={BROWSER_FILL_SX}>
     <div className="browser-navigation"><nav className="browser-tabs" aria-label="QTL views">{['Manhattan','Source'].map(value=><button key={value} aria-pressed={tab===value} onClick={()=>setTab(value)}><img src={browserTabIcon(value)} alt="" aria-hidden="true"/>{value==='Manhattan'?'Manhattan plot':value}</button>)}</nav></div>
     <form className="browser-filters" onSubmit={event=>{event.preventDefault();setOffset(0);setGene(draft.trim());}}>
@@ -55,10 +57,10 @@ export default function QtlBrowser({isVisible=false,contexts=[]}) {
     </form>
     <div className="browser-functional-stage">
       {tab==='Manhattan'&&(error?<p role="alert" className="browser-source">{error} <button onClick={()=>setRetry(v=>v+1)}>Retry</button></p>:!catalog?<p role="status" className="browser-source">Loading QTL catalogue…</p>:!selected?<p role="status" className="browser-source">No matching credible sets. Try another source or gene, or clear Gene to browse all sets.</p>:factsError?<p role="alert" className="browser-source">{factsError} <button onClick={()=>setRetry(v=>v+1)}>Retry</button></p>:!facts?<p role="status" className="browser-source">Loading SNP values…</p>:<QtlInteractivePlot key={selected} facts={facts} title={`QTL fine-mapping · ${current?.symbol} · ${SOURCES[source]}`} fullscreen={fullscreen} onFullscreen={()=>setFullscreen(v=>!v)}/>)}
-      {tab==='Source'&&<QtlSourceDetails current={current} facts={facts} context={contexts.find(c=>c.key===selected)} sourceLabel={SOURCES[source]}/>}
+      {tab==='Source'&&<QtlSourceDetails current={current} facts={facts} context={selectedContext} sourceLabel={SOURCES[source]}/>}
       {tab==='Source'&&<BrowserToolbar navigationOnly fullscreen={fullscreen} onFullscreen={()=>setFullscreen(v=>!v)}/>}
     </div>
     <footer className="browser-footer"><span>{current?.symbol||gene||'All genes'}{facts?` · ${facts.records.length} SNPs`:''}</span><span>{facts?`Lead: ${facts.lead_snp}`:SOURCES[source]}</span></footer>
-    <footer className="browser-source-footer" aria-label="Module source"><span>PanKgraph QTL · production v6 · 2026-11-04</span><a href="/qtl-explorer" target="_blank" rel="noopener noreferrer">PanKgraph QTL tool ↗</a></footer>
+    <footer className="browser-source-footer" aria-label="Module source"><span>{provenance.data_source || SOURCES[source]}{provenance.data_version != null && ` · Source version ${provenance.data_version}`}</span><a href="/qtl-explorer" target="_blank" rel="noopener noreferrer">PanKgraph QTL tool ↗</a></footer>
   </Box></PersistentGraphViewport>;
 }
