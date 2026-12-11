@@ -825,7 +825,7 @@ function SearchResult() {
                                     fontFamily: 'Open Sans', fontWeight: 800, fontSize: 22,
                                     paddingX: '20px',
                                 }}>
-                                    AI's Overview<TooltipComponent title="AI's Overview" />
+                                    Agent overview<TooltipComponent title="Agent overview" />
                                 </Typography>
                                 <Typography component="div" sx={{
                                     fontFamily: 'Open Sans',
@@ -862,7 +862,7 @@ function SearchResult() {
                                         fontWeight: 400,
                                         fontSize: '20px'
                                     }}>
-                                        Loading AI's overview...
+                                        Loading the agent overview…
                                     </Typography>}
                                 </Typography>
                             </Box>

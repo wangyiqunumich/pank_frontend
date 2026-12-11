@@ -49,7 +49,7 @@
     "result": {
         "You May Also Ask": "See suggested follow-up questions related to this topic.",
         "Question": "The specific question you’re exploring right now.",
-        "AI's Overview": "AI-generated summary of key insights, backed by HIRN literature references.",
+        "Agent overview": "The agent summarizes the query results, with HIRN literature references when available.",
         "Graph Viewer": "Interactive network view of the knowledge graph behind the answer— hover over nodes or edges for more details."
   }
 }

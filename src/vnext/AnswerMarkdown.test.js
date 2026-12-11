@@ -42,7 +42,7 @@ test.each(['default', 'compact'])('%s table downloads every source row with CSV 
   const blob = window.URL.createObjectURL.mock.calls[0][0];
   expect(await readBlob(blob)).toBe('Gene,Evidence\nADCY3,"shared, limited"\nGSDMB,"""recorded"""\nIL2RA,first signal\nINS,fourth signal');
   expect(blob.type).toBe('text/csv;charset=utf-8;');
-  expect(clicked).toEqual([{ href: 'blob:answer-table', download: 'ai-overview-table.csv' }]);
+  expect(clicked).toEqual([{ href: 'blob:answer-table', download: 'agent-overview-table.csv' }]);
   expect(window.URL.revokeObjectURL).toHaveBeenCalledWith('blob:answer-table');
 });
 

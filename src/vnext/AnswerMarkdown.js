@@ -316,7 +316,7 @@ export default function AnswerMarkdown({ answer = '', references = [], reference
             const url = window.URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.setAttribute('download', 'ai-overview-table.csv');
+            link.setAttribute('download', 'agent-overview-table.csv');
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);

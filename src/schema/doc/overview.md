@@ -2,7 +2,7 @@
 
 **PanKgraph** is a Type 1 diabetes (T1D)-focused knowledge graph that connects biological datasets, expert-curated knowledge, and literature-derived evidence within a unified, searchable framework. Powered by PanKgraph, **PanKgraph.org** provides a question-driven data portal for exploring pancreas and T1D research knowledge. It integrates multi-omic data, genetic associations, pathways, ontology terms, regulatory signals, and publication evidence, enabling researchers to move from biological questions to connected, evidence-backed answers.
 
-The portal is powered by **PanKagent**, an LLM-based human-language search system. Instead of requiring users to write Neo4j queries, PanKagent translates natural research questions into graph-aware searches, retrieves relevant entities and relationships, and returns evidence-backed answers with provenance from the knowledge graph. This makes PanKgraph both an exploratory research environment and a reliable AI layer for reproducible, collaborative discovery across the pancreas and T1D research community.
+The portal is powered by **PanKagent**, an LLM-based human-language search system. Instead of requiring users to write Neo4j queries, PanKagent translates natural research questions into graph-aware searches, retrieves relevant entities and relationships, and returns evidence-backed answers with provenance from the knowledge graph. Researchers studying the pancreas and T1D can use the agent to explore the graph, trace findings to their sources, and share them for others to verify.
 
 #### Key Points
 
@@ -10,7 +10,7 @@ The portal is powered by **PanKagent**, an LLM-based human-language search syste
   - Start with a research question and use PanKgraph to discover genes, variants, pathways, cell types, ontology terms, datasets, and literature evidence connected to that question.
 - **Human-language search powered by an LLM agent**:
   - PanKagent enables natural-language search over the knowledge graph, helping users ask biological questions without writing OpenCypher queries.
-- **Reliable AI supported by evidence and provenance in the knowledge graph**:
+- **Agent answers are linked to evidence and sources in the knowledge graph**:
   - Responses are grounded in graph relationships, source datasets, curated annotations, and literature evidence so users can trace where results came from and evaluate confidence.
 
 #### Key Features

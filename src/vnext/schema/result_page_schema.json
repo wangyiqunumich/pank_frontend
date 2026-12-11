@@ -17,7 +17,7 @@
     "follow_up": "The existing Follow Up controls remain outside this schema."
   },
   "ai_summary": {
-    "title": "AI Overview",
+    "title": "Agent overview",
     "text_renderer": "AnswerMarkdown",
     "description": "The agent writes the answer in Markdown. This section defines only extra elements inserted alongside that text.",
     "insertion_position": "after_summary",

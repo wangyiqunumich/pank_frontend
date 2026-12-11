@@ -483,7 +483,7 @@ function SearchResult() {
         ));
 
     const debugMessage = (question, agentRawResult) => {
-        return "\n\n\n==LOG===========================\nQuestion:\n" + question + "\n\nRaw AI Agent Result:\n" + JSON.stringify(agentRawResult, null, 2);
+        return "\n\n\n==LOG===========================\nQuestion:\n" + question + "\n\nRaw agent result:\n" + JSON.stringify(agentRawResult, null, 2);
     }
 
     // Fetch articles data based on aiAnswer
@@ -639,7 +639,7 @@ function SearchResult() {
                                     fontFamily: 'Open Sans', fontWeight: 800, fontSize: 22,
                                     paddingX: '20px',
                                 }}>
-                                    AI's Overview<TooltipComponent title="AI's Overview" />
+                                    Agent overview<TooltipComponent title="Agent overview" />
                                 </Typography>
                                 <Typography component="div" sx={{
                                     fontFamily: 'Open Sans',
@@ -665,7 +665,7 @@ function SearchResult() {
                                         fontWeight: 400,
                                         fontSize: '20px'
                                     }}>
-                                        Loading AI's overview...
+                                        Loading the agent overview…
                                     </Typography>}
                                 </Typography>
                             </Box>

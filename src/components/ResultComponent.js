@@ -660,7 +660,7 @@ export function PlanConfirmationPage({ data, contentAnchorPrefix }) {
                         <Stack direction="row" alignItems="center" spacing={1}>
                             <AutoAwesomeIcon sx={{ color: '#3A838B', fontSize: 22 }} />
                             <Typography sx={{ fontFamily: 'Open Sans', fontSize: 20, fontWeight: 700, color: '#3A838B' }}>
-                                AI Interpretation
+                                Agent interpretation
                             </Typography>
                         </Stack>
                         <Typography
@@ -1242,7 +1242,7 @@ export default function QuestionAnswerPage({ data, contentAnchorPrefix }) {
                 <Grid container columnSpacing={4.5} rowSpacing={2.5} alignItems="stretch">
                     {/* AI Overview */}
                     <Grid item xs={12} md={12} lg={7} order={{ xs: 1, md: 1, lg: 1 }} id={buildAnchorId("ai-overview")}>
-                        <SectionCard title="AI Overview" variant={isPank1Style ? 'pank1' : 'default'}>
+                        <SectionCard title="Agent overview" variant={isPank1Style ? 'pank1' : 'default'}>
                             <Box
                                 sx={{
                                     height: 520,

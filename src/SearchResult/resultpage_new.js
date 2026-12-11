@@ -935,7 +935,7 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
 
     const buildFollowUpAnswerData = React.useCallback((block, index) => {
         const title = block?.title || block?.question || `Follow-up ${index + 1}`;
-        const answerText = block?.summary || (block?.confirming ? 'AI summary is generating...' : '');
+        const answerText = block?.summary || (block?.confirming ? 'The agent is preparing the follow-up summary…' : '');
         const showGraphSection = String(block?.route || '') !== 'follow_up';
         const pmids = extractPmidsFromCitationText(getReferenceParsingBody(block?.summary), 30);
         const referencesData = Array.isArray(block?.referencesData) && block.referencesData.length
@@ -1011,7 +1011,7 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
                                 {block?.confirming ? (
                                     <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
                                         <Typography component="span" sx={{ fontSize: 16, color: '#475569' }}>
-                                            AI summary is generating...
+                                            The agent is preparing the follow-up summary…
                                         </Typography>
                                         <CircularProgress size={14} />
                                     </Box>
@@ -3238,7 +3238,7 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
         </Box>
     );
 
-    const summaryPlaceholder = "AI summary is generating...";
+    const summaryPlaceholder = "The agent is preparing the summary…";
     const normalizedAnswer = typeof aiAnswer === "string" ? aiAnswer : "";
     const activeSummary = debug
         ? (streamComplete ? (streamAnswer || streamedSummary) : streamedSummary)
@@ -3348,7 +3348,7 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
         ));
 
     const debugMessage = (question, agentRawResult) => {
-        return "\n\n\n==LOG===========================\nQuestion:\n" + question + "\n\nRaw AI Agent Result:\n" + JSON.stringify(agentRawResult, null, 2);
+        return "\n\n\n==LOG===========================\nQuestion:\n" + question + "\n\nRaw agent result:\n" + JSON.stringify(agentRawResult, null, 2);
     }
 
     // Fetch articles data in PRODUCTION mode based on aiAnswer
@@ -3800,7 +3800,7 @@ Please review this plan and provide edits if needed.`,
                             ? (
                                 <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
                                     <Typography component="span" sx={{ fontSize: 16, color: '#475569' }}>
-                                        AI summary is generating...
+                                        The agent is preparing the summary…
                                     </Typography>
                                     <CircularProgress size={14} />
                                 </Box>
@@ -4490,7 +4490,7 @@ Please review this plan and provide edits if needed.`,
                                                                 cursor: 'pointer',
                                                             }}
                                                         >
-                                                            AI Overview
+                                                            Agent overview
                                                         </button>
                                                         {(item.aiHeadings || []).map((heading) => (
                                                             <button

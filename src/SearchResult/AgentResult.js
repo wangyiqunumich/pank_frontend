@@ -1376,7 +1376,7 @@ export function AgentResultLayout({
                                                         cursor: "pointer",
                                                     }}
                                                 >
-                                                    AI Overview
+                                                    Agent overview
                                                 </button>
                                                 {aiHeadings.map((heading) => (
                                                     <button
@@ -1770,7 +1770,7 @@ export function AgentResultLayout({
                             Share your feedback
                         </div>
                         <div style={{ marginTop: 6, fontWeight: 400, fontSize: 15, color: '#6A7282' }}>
-                            Your feedback about the content and the reasoning process from AI will be in the PanKgraph Agentic Benchmark.
+                            Your feedback on the agent’s answer and its explanation will be included in the PanKgraph Agentic Benchmark.
                         </div>
 
                         <div style={{ height: 30 }} />
@@ -1880,7 +1880,7 @@ export function AgentResultLayout({
                         </FormControl>
 
                         <div style={{ fontWeight: 400, fontSize: 13, color: '#6A7282', marginBottom: 8 }}>
-                            How would you rate the accuracy of the content of AI?
+                            How would you rate the accuracy of the agent’s answer?
                         </div>
 
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

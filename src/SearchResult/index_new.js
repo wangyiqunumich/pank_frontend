@@ -611,7 +611,7 @@ function SearchResult({ demoIndex = 1, contentAnchorPrefix, onContentMeta } = {}
         return text.replace(/\*\*/g, '');
     };
 
-    const summaryPlaceholder = "AI summary is generating...";
+    const summaryPlaceholder = "The agent is preparing the summary…";
     const isAiSummaryLoading = !demoMode && !aiAnswer?.answers?.length;
     const displaySummary = removeConsecutiveAsterisks(
         demoMode

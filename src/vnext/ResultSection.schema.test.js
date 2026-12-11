@@ -16,7 +16,7 @@ const result = {
 };
 const run = { run_id: 'schema-run', question: 'What does this evidence show?', status: 'completed' };
 const page = {
-  schemaVersion: '0.2.0', summaryTitle: 'AI Overview', mainVisualTitle: 'Visual Material', supportingTitle: 'Supporting Materials',
+  schemaVersion: '0.2.0', summaryTitle: 'Agent overview', mainVisualTitle: 'Visual Material', supportingTitle: 'Supporting Materials',
   insertions: [], mainVisuals: [{ id: 'graph_viewer', label: 'Knowledge Graph', status: 'available' }],
   resourceTabs: {}, resourceStatus: 'available', supportingTabs: [], decisions: [],
 };

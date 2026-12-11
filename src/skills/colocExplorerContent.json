@@ -23,7 +23,7 @@
   "shared": {
     "infoBar": "This catalog contains recorded T1D comparisons. Each comparison retains its dataset and exact signal identities.",
     "whatNextTitle": "What happens next?",
-    "whatNextDescription": "Open a comparison to view recorded H0–H4 probabilities, credible-set members, and source provenance. An AI summary interprets the selected evidence.",
+    "whatNextDescription": "Open a comparison to view recorded H0–H4 probabilities, credible-set members, and source provenance. The agent summarizes the selected evidence.",
     "workflow": [
       {
         "title": "Filter the catalog",

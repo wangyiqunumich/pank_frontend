@@ -130,7 +130,7 @@ const renderTextWithPmidLinks = (text) => {
 function AgentBtn({ disabled = false, onClick }) {
   return (
     <Tooltip
-      title="Send the current plot and selected cohort filters to the AI agent for interpretation."
+      title="Send the current plot and selected cohort filters to the agent for interpretation."
       arrow
     >
       <span>
@@ -158,7 +158,7 @@ function AgentBtn({ disabled = false, onClick }) {
             },
           }}
         >
-          {disabled ? <AutoAwesomeIcon sx={{ fontSize: 14 }} /> : 'Interpret plot with AI'}
+          {disabled ? <AutoAwesomeIcon sx={{ fontSize: 14 }} /> : 'Ask the agent to interpret this plot'}
         </Button>
       </span>
     </Tooltip>

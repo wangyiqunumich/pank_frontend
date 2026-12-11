@@ -701,7 +701,7 @@ export function PlanConfirmationPage({ data, contentAnchorPrefix }) {
                         <Stack direction="row" alignItems="center" spacing={1}>
                             <AutoAwesomeIcon sx={{ color: '#3A838B', fontSize: 22 }} />
                             <Typography sx={{ fontFamily: 'Open Sans', fontSize: 20, fontWeight: 700, color: '#3A838B' }}>
-                                AI Interpretation
+                                Agent interpretation
                             </Typography>
                         </Stack>
                         <Typography
@@ -1261,7 +1261,7 @@ export default function QuestionAnswerPage({ data, contentAnchorPrefix }) {
                 <Grid container columns={10} columnSpacing={3} rowSpacing={2.5} alignItems="stretch">
                     {/* AI Overview */}
                     <Grid item zeroMinWidth xs={10} md={10} lg={6} order={{ xs: 1, md: 1, lg: 1 }} id={buildAnchorId("ai-overview")} sx={{ display: "flex", minHeight: 0 }}>
-                        <SectionCard title="AI Overview" variant={isPank1Style ? 'pank1' : 'default'} sx={{ width: "100%", minWidth: 0, display: "flex", flexDirection: "column" }} headerSx={matchVisualHeight ? ALIGNED_PANEL_HEADER_SX : undefined}>
+                        <SectionCard title="Agent overview" variant={isPank1Style ? 'pank1' : 'default'} sx={{ width: "100%", minWidth: 0, display: "flex", flexDirection: "column" }} headerSx={matchVisualHeight ? ALIGNED_PANEL_HEADER_SX : undefined}>
                             <Box
                                 sx={{
                                     // The visual column determines the row height. CSS flex

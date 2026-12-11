@@ -9,7 +9,7 @@ import colocContent from '../skills/colocExplorerContent.json';
 
 jest.mock('../components/AgentSidebar', () => props => <aside aria-label="Tools navigation" data-active-nav={props.activeNav}>Tools navigation</aside>);
 jest.mock('../vnext/KnowledgeGraph', () => props => <div>{props.graphData.nodes.length} recorded graph nodes</div>);
-jest.mock('../vnext/ColocSummary', () => props => <section aria-label="AI Summary">{props.loading ? 'Summary awaiting selected evidence' : props.detail ? `Summary for ${props.detail.record.id}` : 'Summary unavailable'}</section>);
+jest.mock('../vnext/ColocSummary', () => props => <section aria-label="Agent summary">{props.loading ? 'Summary awaiting selected evidence' : props.detail ? `Summary for ${props.detail.record.id}` : 'Summary unavailable'}</section>);
 jest.mock('../vnext/api', () => ({ request: jest.fn() }));
 
 // Synthetic protocol fixtures are test-only and never loaded by the application.
@@ -28,7 +28,7 @@ test('catalog includes H4 zero, exposes detail links and contains no inline resu
   await screen.findByText('2 of 2 returned analyses · All H4 values included');
   expect(request).toHaveBeenCalledTimes(1); expect(screen.getByText('0%')).toBeTruthy();
   expect(screen.queryByRole('img', { name: 'Recorded H0 to H4 posterior probabilities' })).toBeNull();
-  expect(screen.queryByRole('region', { name: 'AI Summary' })).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Agent summary' })).toBeNull();
   fireEvent.change(screen.getByRole('textbox', { name: 'Gene' }), { target: { value: 'GSDMB' } });
   expect(screen.getByText('1 of 2 returned analyses · All H4 values included')).toBeTruthy();
   expect(screen.getByRole('link', { name: /Inspect GSDMB,/ }).getAttribute('href')).toBe('/coloc-explorer/r2?gene=GSDMB');
@@ -71,7 +71,7 @@ test('navigation keeps known catalog posterior visible while detail loads and af
   expect(screen.getByRole('img', { name: 'Recorded H0 to H4 posterior probabilities' })).toBeTruthy();
   await act(async () => rejectDetail(new Error('S3 access denied')));
   expect(screen.getByText('Evidence could not be loaded.')).toBeTruthy();
-  expect(screen.queryByRole('region', { name: 'AI Summary' })).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Agent summary' })).toBeNull();
   expect(screen.getByText(/Original analysis SNP count \(nsnp\): 1273/)).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Retry selected evidence' })).toBeTruthy();
 });
@@ -128,7 +128,7 @@ test('landing presents the configured tool identity and guidance alongside the c
   ['aboutTitle', 'importantTitle', 'whyTitle', 'examplesTitle'].forEach(key => expect(screen.getByText(colocContent.rightPanel[key])).toBeTruthy());
   colocContent.rightPanel.examples.forEach(example => expect(screen.getByRole('button', { name: example.text })).toBeTruthy());
   expect(screen.getByRole('heading', { name: 'Recorded colocalizations' })).toBeTruthy();
-  expect(screen.queryByRole('region', { name: 'AI Summary' })).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Agent summary' })).toBeNull();
   expect(request.mock.calls.every(([path]) => path === '/coloc/records')).toBe(true);
 });
 
@@ -155,7 +155,7 @@ test.each(colocContent.rightPanel.examples.map((example, index) => [example.text
   expect(screen.getByLabelText('Current route').textContent).toBe(`/coloc-explorer${query}`);
   expect(screen.getByRole('region', { name: 'Recorded colocalizations' }).matches(':focus')).toBe(true);
   expect(request).toHaveBeenCalledTimes(initialRequests);
-  expect(screen.queryByRole('region', { name: 'AI Summary' })).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Agent summary' })).toBeNull();
   expect(screen.getByRole('link', { name: new RegExp(`QTL signal ${matching.qtl_signal_id},`) }).getAttribute('href')).toBe(`/coloc-explorer/${matching.id}${query}`);
   expect(screen.getByRole('link', { name: new RegExp(`QTL signal ${otherSignal.qtl_signal_id},`) }).getAttribute('href')).toBe(`/coloc-explorer/${otherSignal.id}${query}`);
 });

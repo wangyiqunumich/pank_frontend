@@ -53,11 +53,11 @@ export default function ColocSummary({ detail, loading = false }) {
   const partial = (typeof answerState === 'string' ? answerState : answerState?.status) === 'partial';
   const busy = loading || !recordId || !active || active.busy;
   return <section className="coloc-card coloc-summary" aria-labelledby="coloc-summary-title" aria-busy={busy}>
-    <div className="coloc-panel-heading"><div><h2 id="coloc-summary-title">AI summary</h2><p>PanKagent interpretation of this recorded signal pair</p></div></div>
+    <div className="coloc-panel-heading"><div><h2 id="coloc-summary-title">Agent summary</h2><p>PanKagent interpretation of this recorded signal pair</p></div></div>
     {answer && <AnswerMarkdown answer={answer} references={result?.resources?.references || []} density="compact" />}
     {busy && <p className="coloc-loading" role="status">{loading || !recordId ? 'Waiting for credible-set evidence…' : 'Writing the grounded summary…'}</p>}
     {active?.error && <div className="coloc-error" role="alert">{active.error} <button onClick={() => setAttempt(value => value + 1)}>Check saved summary</button></div>}
     {!busy && partial && <p className="coloc-notice" role="status">This saved summary is incomplete or had unsupported reference IDs removed. Use the recorded evidence below to check its interpretation.</p>}
-    {!busy && !active?.error && (failed || !answer) && <p className="coloc-notice" role="status">The AI summary is unavailable for this saved result. The recorded evidence and downloads below remain available.</p>}
+    {!busy && !active?.error && (failed || !answer) && <p className="coloc-notice" role="status">The agent summary is unavailable for this saved result. The recorded evidence and downloads below remain available.</p>}
   </section>;
 }

@@ -60,10 +60,10 @@ The result page provides finalized query details with graphical and textual insi
 ##### Knowledge Graph Viewer
 - **Graphical Data Mapping:**  
   Displays the primary query node (e.g., SNP or gene) and its relationships with related entities (e.g., pathways, SNPs, genes).  
-  - **Color Coding:** Consistent across the graph and AI-generated overview.
+  - **Color Coding:** Consistent across the graph and the agent overview.
   - **Extended Nodes:** Semi-transparent nodes represent additional insights for further exploration.
 
-##### AI’s Overview
+##### Agent overview
 - **Summarized Findings:**  
   Highlights key relationships, e.g., how a specific SNP impacts gene expression in pancreatic tissue.  
   - **Key Entities:** Genes, SNPs, pathways are emphasized, linking textual and graphical elements.  
