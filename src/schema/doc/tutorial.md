@@ -56,7 +56,7 @@ Result page sections can include:
 - **Agent overview**: a concise answer based on the retrieved graph evidence.
 - **Evidence tables**: structured records used in the answer, with options such as download and full-screen viewing.
 - **Interactive graph viewer**: the KG context used to support the answer.
-- **References**: supporting publications and literature evidence.
+- **References**: supporting publications when available. In the example shown, the graph answer and evidence table were available while both literature services reported that they were unavailable.
 - **Empirical Evidence**: statistical or data-derived evidence from PanKgraph resources.
 - **PanKbase Links**: direct links back to relevant PanKbase records.
 - **External Links**: provenance links to outside databases and resources.
@@ -79,7 +79,7 @@ Available tools include:
 - **Coloc Explorer**: open a recorded GWAS–QTL comparison to inspect the colocalization probabilities, credible-set members and sources.
 - **Pancreatic Islet Functional Data Tool**: quickly access HIPP pancreatic islet function data with interactive filtering and visualization.
 
-![The Tools page with QTL, GWAS, colocalization and pancreatic islet function tools.](https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/tut/dev-2026-12-11/tools-24db2b1798db.png)
+![The Tools page with QTL, GWAS, colocalization and pancreatic islet function tools.](https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/tut/dev-2026-12-11/tools-bdd54e8c0f2c.png)
 
 #### Step 7: Explore Pancreatic Islet Function Data
 
@@ -87,7 +87,7 @@ The **Pancreatic Islet Functional Data Tool** gives quick access to HIPP pancrea
 
 This tool also includes an agent-assisted interpretation action. Click **“Ask the agent to interpret this plot”** to have PanKagent explain the selected plot, summarize the observed patterns, and relate them to the available metadata and evidence.
 
-![A pancreatic islet function plot, cohort controls and the button to ask the agent to interpret the plot.](https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/tut/dev-2026-12-11/functional-112289b14641.png)
+![A pancreatic islet function plot, cohort controls and the button to ask the agent to interpret the plot.](https://pank-s3-to-share.s3.us-east-1.amazonaws.com/docs/tut/dev-2026-12-11/functional-7e3f5817d2a8.png)
 
 #### Tips for Best Results
 
