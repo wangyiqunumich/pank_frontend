@@ -201,6 +201,31 @@ test('editing a query while a result is opening prevents a stale redirect', asyn
   expect(screen.getByTestId('route').textContent).toBe('/');
 });
 
+test('QTL gene suggestions and auto-selection skip alternate IDs for the same symbol', async () => {
+  searchEntities.mockResolvedValue({ items: [
+    { name: 'CFTR', id: 'LRG_663' },
+    { name: 'CFTR', id: 'ENSG00000001626' },
+  ] });
+  mount(<QTLExplorerPage />);
+  const input = screen.getByRole('combobox');
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: 'CFTR' } });
+  await waitFor(() => expect(input.value).toBe('CFTR(ENSG00000001626)'));
+  expect(continueSearch().disabled).toBe(false);
+  expect(screen.queryByText('CFTR(LRG_663)')).toBeNull();
+});
+
+test('an unsupported QTL gene ID alone cannot appear as a selectable match', async () => {
+  searchEntities.mockResolvedValue({ items: [{ name: 'CFTR', id: 'LRG_663' }] });
+  mount(<QTLExplorerPage />);
+  const input = screen.getByRole('combobox');
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: 'LRG_663' } });
+  const option = await screen.findByRole('option', { name: 'No matching Ensembl gene' });
+  expect(option.getAttribute('aria-disabled')).toBe('true');
+  expect(continueSearch().disabled).toBe(true);
+});
+
 test('a QTL SNP example preserves its gene and edge through direct result navigation', async () => {
   searchEntities.mockResolvedValue({ items: [{ snp: 'rs2402203', gene: 'ENSG00000001626', edge_id: 'c'.repeat(32), source_id: 'PKBDS2105PCON', credible_set_id: 'CFTR__cs1' }] });
   createResultOnce.mockResolvedValue({ result_id: 'ec2-202612-c' });
@@ -303,6 +328,35 @@ test('1104 PanKbase records use exact dataset URLs and retain all CFTR signals',
   await screen.findByRole('tab', {name:'Pancreatic splicing QTL (3)'});
   await waitFor(() => expect(screen.getAllByText('View', {exact:true})).toHaveLength(3));
   expect(screen.getByRole('tab',{name:'Pancreatic eQTL (0)'})).toBeTruthy();
+});
+
+test('phone QTL results keep View, download and the graph on the same page of records', async () => {
+  const matchMedia = window.matchMedia;
+  window.matchMedia = query => ({
+    matches: query === '(max-width: 699px)', media: query,
+    addListener: jest.fn(), removeListener: jest.fn(),
+  });
+  try {
+    window.history.replaceState({}, '', '/intermediate?sourceTerm=snp&relationship=QTL&targetTerm=gene@ENSG00000001626');
+    const rows = Array.from({ length: 6 }, (_, index) => ({
+      edge_id: String(index + 1).repeat(32), credible_set_id: `set${index}`, snp: `rs${index + 1}`,
+      gene: 'ENSG00000001626', gene_name: 'CFTR', source_id: 'PKBDS2105PCON',
+      data_source: 'splicing; GTEx', download_url: 'https://api-dev.pankgraph.org/api/conventional/download?set=1',
+    }));
+    searchEntities.mockResolvedValue({ items: rows, coverage: { complete: true } });
+    mount(<IntermediatePage />);
+    await screen.findByRole('combobox', { name: 'Result category' });
+    await screen.findByText('rs1');
+    expect(screen.getAllByRole('button', { name: 'View' })).toHaveLength(5);
+    expect(screen.getAllByRole('button', { name: 'download' })).toHaveLength(5);
+    fireEvent.click(screen.getByRole('button', { name: 'Go to page 2' }));
+    expect(screen.getByText('rs6')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'View' })).toHaveLength(1);
+    expect(JSON.parse(screen.getByTestId('intermediate-graph').textContent).credible_sets)
+      .toMatchObject([{ snp: 'rs6' }]);
+  } finally {
+    window.matchMedia = matchMedia;
+  }
 });
 
 test('unrecognized sources stay visible instead of becoming false zero counts', async () => {

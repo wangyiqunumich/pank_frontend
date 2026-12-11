@@ -121,10 +121,13 @@ function QtlTermAutocomplete({
 
       if (version !== lookupVersion.current) return;
 
-      const results = response?.results?.[0]?.credible_sets || [];
+      // The lookup can include alternate identifiers (e.g. LRG) for the same symbol.
+      // Only offer genes that can be used to construct a QTL search.
+      const results = (response?.results?.[0]?.credible_sets || [])
+        .filter(item => item.name && parseGeneOption(`${item.name}(${item.id})`));
       const parsedResponse = results.map((item) => `${item.name}(${item.id})`);
       if (parsedResponse.length === 0) {
-        setSelfOptions([{ label: `${type} not found`, disabled: true, notFound: true }]);
+        setSelfOptions([{ label: 'No matching Ensembl gene', disabled: true, notFound: true }]);
       } else {
         setSelfOptions(parsedResponse);
       }

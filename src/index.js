@@ -22,6 +22,7 @@ import {
   Navigate,
   Route,
   Routes,
+  useLocation,
 } from 'react-router-dom';
 
 import { Container } from '@mui/material';
@@ -75,6 +76,18 @@ const cognitoAuthConfig = {
 };
 
 initializeGtag();
+
+function ResetRouteScroll() {
+  const { pathname } = useLocation();
+  React.useLayoutEffect(() => {
+    // #root owns page scrolling. In-page filters and anchors keep their position.
+    const root = document.getElementById('root');
+    root.scrollTop = 0;
+    root.scrollLeft = 0;
+  }, [pathname]);
+  return null;
+}
+
 const root = ReactDOM.createRoot(document.getElementById('root'));
 loadDevConfig().then(() => root.render(
   <AuthProvider {...cognitoAuthConfig}>
@@ -84,6 +97,7 @@ loadDevConfig().then(() => root.render(
         display: 'flex', flexDirection: 'column'
       }}>
         <BrowserRouter basename={UI_BASE_PATH || '/'}>
+          <ResetRouteScroll />
           <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
             <NavBar />
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
