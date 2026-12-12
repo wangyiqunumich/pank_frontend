@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import NavBar from './index';
 import Footer from '../Footer/footer';
 import { menuSections } from './pankbaseLinks';
@@ -19,7 +20,7 @@ test('PanKbase menus have current resource and support destinations', () => {
 });
 
 test('header, footer and mobile drawer expose the same PanKbase sections', () => {
-  const { container, getByRole } = render(<><NavBar /><Footer /></>);
+  const { container, getByRole } = render(<MemoryRouter><NavBar /><Footer /></MemoryRouter>);
   const check = root => {
     const links = [...root.querySelectorAll('a')].map(a => [a.textContent.trim(), a.href]);
     for (const section of menuSections) {

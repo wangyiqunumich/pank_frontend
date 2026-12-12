@@ -9,7 +9,12 @@ import AgentResultView from './vnext/ResultView';
 import ConventionalRoute from './vnext/ConventionalRoute';
 import { loadDevConfig, getDevConfig } from './vnext/runtimeConfig';
 import { initializeGtag } from './utils/gtag';
-import { safeLocalStorage, safeSessionStorage } from './utils/safeStorage';
+import { safeLocalStorage } from './utils/safeStorage';
+import { completeSignIn } from './account/authCallback';
+import { PROFILE_PATH } from './account/loginConfig';
+import ProfilePage from './account/ProfilePage';
+import ProfilePrompt from './account/ProfilePrompt';
+import SessionRenewal from './account/SessionRenewal';
 
 import React from 'react';
 
@@ -61,18 +66,10 @@ const cognitoAuthConfig = {
   response_type: 'code',
   scope: process.env.REACT_APP_COGNITO_SCOPE || 'email openid phone',
   stateStore: new WebStorageStateStore({ store: safeLocalStorage }),
-  userStore: new WebStorageStateStore({ store: safeSessionStorage }),
-  onSigninCallback: (user) => {
-    const nextPath =
-      typeof user?.state === 'object'
-      && user?.state
-      && typeof user.state.returnTo === 'string'
-      && user.state.returnTo.startsWith('/')
-        ? user.state.returnTo
-        : '/';
-
-    window.history.replaceState({}, document.title, nextPath);
-  },
+  // Kept in localStorage so a sign-in lasts across tabs and browser restarts until the
+  // 7-day refresh token runs out; SessionRenewal renews the 60-minute access token.
+  userStore: new WebStorageStateStore({ store: safeLocalStorage }),
+  onSigninCallback: completeSignIn,
 };
 
 initializeGtag();
@@ -91,6 +88,7 @@ function ResetRouteScroll() {
 const root = ReactDOM.createRoot(document.getElementById('root'));
 loadDevConfig().then(() => root.render(
   <AuthProvider {...cognitoAuthConfig}>
+    <SessionRenewal />
     <Provider store={store}>
       <Container disableGutters maxWidth={false} sx={{
         padding: 0, margin: 0, minHeight: '100vh',
@@ -100,6 +98,7 @@ loadDevConfig().then(() => root.render(
           <ResetRouteScroll />
           <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
             <NavBar />
+            {!TECH_DEMO && <ProfilePrompt />}
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
               <ReleaseSurface>{TECH_DEMO ? <Routes>
                 <Route path="/result-new2" element={<AgentResultLayout ResultView={AgentResultView} allowSearch={false} showFloatingSearchBar={false} />} />
@@ -136,6 +135,7 @@ loadDevConfig().then(() => root.render(
 
                 <Route path="/agent-landing" element={<Navigate to="/" replace />} />
 
+                <Route path={PROFILE_PATH} element={<ProfilePage />} />
                 <Route path="/callback" element={<AgentLandingPage />} />
                 <Route path="/" element={<AgentLandingPage />} />
 
