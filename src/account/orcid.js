@@ -1,4 +1,4 @@
-// Mirrors the server check in aws/user-profile/handler.py (normalize_orcid).
+// Mirrors the server-side ORCID iD check of the PanKgraph user API (normalize_orcid).
 const ORCID_RE = /^([0-9]{4})-?([0-9]{4})-?([0-9]{4})-?([0-9]{3}[0-9X])$/;
 
 /** ISO 7064 MOD 11-2 check digit used by ORCID. */

@@ -1,4 +1,4 @@
-// Client for the PanKgraph user API (aws/user-profile and aws/iidp-handshake): an HTTP API
+// Client for the PanKgraph user API (its server code is kept in a separate private repository): an HTTP API
 // whose routes accept only access tokens from Cognito pool us-east-1_yUEKWJIVn.
 export const PROFILE_API_BASE = (
   process.env.REACT_APP_PROFILE_API_URL || 'https://87eoyspf5h.execute-api.us-east-1.amazonaws.com'
