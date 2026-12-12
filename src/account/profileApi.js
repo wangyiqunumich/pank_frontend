@@ -22,6 +22,7 @@ export class ProfileApiError extends Error {
 const PROFILE = { path: '/me/profile', service: 'profile service', signIn: 'Sign in to use your profile.', timeoutMs: 15000 };
 // The gateway scales to zero, so a first call can take ~10 s on top of the Entra exchange.
 const IIDP = { path: '/me/iidp/handshake', service: 'IIDP connection', signIn: 'Sign in to connect to IIDP.', timeoutMs: 35000 };
+const PANCREATLAS = { path: '/me/pancreatlas/access', service: 'Pancreatlas access log', signIn: 'Sign in to open Pancreatlas images.', timeoutMs: 10000 };
 
 async function request(method, accessToken, body, { path, service, signIn, timeoutMs } = PROFILE) {
   if (!accessToken) throw new ProfileApiError(signIn, 401);
@@ -68,6 +69,25 @@ export const saveProfile = (accessToken, changes) => request('PUT', accessToken,
  * On failure the error's data holds { step, upstream_status }.
  */
 export const runIidpHandshake = (accessToken) => request('GET', accessToken, undefined, IIDP);
+
+/**
+ * POST /me/pancreatlas/access with { url, label_groups, source_path }
+ * -> { access_id, logged_at, url, today_views }. Records the view; open the returned url.
+ */
+export const recordPancreatlasAccess = (accessToken, access) => request('POST', accessToken, access, PANCREATLAS);
+
+/** GET /me/pancreatlas/access -> { items, next_cursor, summary? }: the user's own records, newest first. */
+export const fetchPancreatlasHistory = (accessToken, { cursor, before, limit } = {}) => {
+  const query = new URLSearchParams();
+  if (limit) query.set('limit', String(limit));
+  if (before) query.set('before', before);
+  if (cursor) query.set('cursor', cursor);
+  const search = query.toString();
+  return request('GET', accessToken, undefined, {
+    ...PANCREATLAS,
+    path: search ? `${PANCREATLAS.path}?${search}` : PANCREATLAS.path,
+  });
+};
 
 // Remembered per user so the post-sign-in prompt appears at most once.
 export const promptDismissedKey = (sub) => `pank-profile-prompt-dismissed:${sub}`;

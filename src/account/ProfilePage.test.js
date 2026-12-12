@@ -6,6 +6,8 @@ import ProfilePage, { validateProfileForm } from './ProfilePage';
 let mockAuth;
 jest.mock('react-oidc-context', () => ({ useAuth: () => mockAuth }));
 jest.mock('../components/AgentSidebar', () => () => <aside>Sidebar</aside>);
+// Tested on its own; it loads its own data.
+jest.mock('../pancreatlas/PancreatlasAccessPanel', () => () => <section>Pancreatlas access history</section>);
 
 const signedIn = { isAuthenticated: true, isLoading: false, user: { access_token: 'tok', profile: { sub: 'sub-1' } }, signinRedirect: jest.fn() };
 const reply = (status, body) => Promise.resolve({ ok: status >= 200 && status < 300, status, json: () => Promise.resolve(body) });
