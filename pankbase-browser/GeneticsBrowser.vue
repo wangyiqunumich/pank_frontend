@@ -1,10 +1,24 @@
 <template><section class="module-view browser-chrome">
+ <div class="browser-navigation">
+   <nav class="browser-tabs" aria-label="Genome views">
+     <button v-for="item in ['Tracks', 'Source']" :key="item" type="button"
+       :aria-pressed="String(view === item)" @click="view = item">
+       <img :src="tabIcon(item)" alt="" aria-hidden="true"/>{{ item }}
+     </button>
+   </nav>
+ </div>
+ <div class="genome-views">
+ <!-- Keep the live genome viewport measurable when reading sources. -->
+ <div class="genome-tracks" :class="{ concealed: view !== 'Tracks' }" :inert="view !== 'Tracks' ? '' : null">
  <form class="browser-filters genome-filters" @submit.prevent="openRegion"><label class="browser-input genome-region"><span>GRCh38</span><input v-model="regionInput" aria-label="GRCh38 region"/><button :disabled="loading" type="submit">View</button></label><label v-if="loadedTracks.length" class="browser-select">Statistic <BrowserSelect v-model="metric" :options="[{value:'pip',label:'PIP'},{value:'p',label:'−log₁₀ P'}]" @change="renderTracks"/></label></form>
  <p v-if="missingTracks" class="genetics-note">Some signal tracks are unavailable. Available tracks and reference annotations are shown.</p>
  <p v-if="metric==='p'" class="genetics-note">−log₁₀ P is capped at 300 for display, including source P = 0. Hover retains the original values.</p>
  <div class="module-stage genome-content"><p v-if="loading" role="status">Loading genetics tracks…</p><p v-if="error" role="alert">{{error}}</p><div ref="viewport" class="genome-viewport"><div class="genome-stage"><div ref="browser" class="genetics-browser"></div></div></div><BrowserToolbar :disabled="loading || !store" zoom-axis="x" :actions="['zoomIn','zoomOut','download','reset']" @zoomIn="zoom(0.5)" @zoomOut="zoom(2)" @reset="reset" @download="download"/></div>
  <footer class="browser-footer"><span>GRCh38 · {{loadedTracks.length ? 'Credible-set variants' : (context.geneSymbol || '') + ' · Reference tracks'}}</span><span>{{loadedTracks.length}} signal tracks · 2 reference tracks</span></footer>
- <div v-if="loadedTracks.length" class="genetics-sources">
+ </div>
+ <section v-if="view === 'Source'" class="genome-sources" aria-label="Genome sources">
+ <p v-if="loading" role="status" class="genetics-note">Loading track sources…</p>
+ <div v-if="loadedTracks.length || context.relationship === 'SIGNAL_COLOC_WITH'" class="genetics-sources">
    <span>PanKbase fine-mapping &amp; colocalization</span>
    <GenomeSource v-for="track in loadedTracks" :key="track.setId" :href="track.sourceUrl">{{ track.role }} source</GenomeSource>
    <GenomeSource v-if="context.relationship === 'SIGNAL_COLOC_WITH'" :href="context.sourceUrl">Coloc source</GenomeSource>
@@ -13,6 +27,12 @@
    <span>Public GRCh38 references</span>
    <GenomeSource reference href="https://www.ncbi.nlm.nih.gov/refseq/">RefSeq</GenomeSource>
    <GenomeSource reference href="https://genome.ucsc.edu/cgi-bin/hgTrackUi?db=hg38&amp;g=cCREregistry">ENCODE cCREs</GenomeSource>
+ </div>
+ <footer v-if="context.pipeline" class="browser-source-footer" aria-label="Module source">
+   <span>{{ context.pipeline.title }}</span>
+   <a :href="context.pipeline.href" target="_blank" rel="noopener noreferrer">{{ context.pipeline.label }} ↗</a>
+ </footer>
+ </section>
  </div>
 </section></template>
 <script>
@@ -25,7 +45,7 @@ import {loadWashUAssets} from './vendor/genome/washU.js';
 import {mountGenome,zoomGenome} from './vendor/genome/browserBridge.mjs';
 import {exportGenome} from './vendor/genome/exportGenome.mjs';
 import {parseGeneticsTrack,geneticsRegion,geneticsQbed} from './geneticsTracks.mjs';
-export default {components:{BrowserToolbar,GenomeSource},mixins:[browserControls],props:['context'],data:()=>({loading:true,error:'',metric:'pip',regionInput:'',store:null,rows:[],loadedTracks:[],missingTracks:0}),
+export default {components:{BrowserToolbar,GenomeSource},mixins:[browserControls],props:['context'],data:()=>({view:'Tracks',loading:true,error:'',metric:'pip',regionInput:'',store:null,rows:[],loadedTracks:[],missingTracks:0}),
  async mounted(){try{
   const loaded=await Promise.all((this.context.tracks||[]).map(async track=>{try{const response=await fetch(track.url);if(!response.ok)throw Error('Track unavailable');const rows=parseGeneticsTrack(await response.text());return rows.length?{track,rows}:null;}catch(e){return null;}}));
   const valid=loaded.filter(Boolean);this.missingTracks=loaded.length-valid.length;this.loadedTracks=valid.map(v=>v.track);this.rows=valid.map(v=>v.rows);
@@ -48,15 +68,20 @@ export default {components:{BrowserToolbar,GenomeSource},mixins:[browserControls
  }} };
 </script>
 <style scoped>.genetics-browser{width:100%;}.genetics-note{margin:0;padding:5px 12px;font-size:12px;color:#536779;}
+.genome-views { position:relative; flex:1; min-height:0; }
+.genome-tracks, .genome-sources { position:absolute; inset:0; display:flex; flex-direction:column; }
+.genome-tracks.concealed { visibility:hidden; pointer-events:none; }
+.genome-sources { overflow:auto; }
 .genetics-sources {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 8px;
-  padding: 6px 12px;
-  background: #f8fafc;
+  padding: 16px;
+  border-bottom: 1px solid #e2e8f0;
+  flex: none;
   color: #536779;
   font-size: 12px;
 }
-.genetics-sources > span { overflow-wrap: anywhere; }
+.genetics-sources > span { flex-basis:100%; font-weight:600; color:#334155; overflow-wrap:anywhere; }
 </style>
