@@ -31,3 +31,22 @@ test('named gene without a QTL gets reference-only context, never invented signa
  expect(genomeContext({nodes,edges:[]})).toMatchObject({geneSymbol:'CFTR',relationship:'GENE_REFERENCE',tracks:[]});
  expect(genomeContext({nodes,edges:[qtl]}).tracks).toHaveLength(1);
 });
+
+test('ADCY3 lists each complete set once and keeps the two recorded coloc pairs',()=>{
+ const ids=['fdb91f86190aec88d7ff2c3c98d7838e','7b276c00c28d223cebd8cfa66d935c31'];
+ const pairs=ids.map(id=>edge('SIGNAL_COLOC_WITH',{data_source_url:config.coloc[id].source_url},id));
+ const set='PanKbase:gwas:ADCY3__credibleSet1';
+ const member=edge('PART_OF_GWAS_SIGNAL',{credible_set_id:set,data_source_url:config.gwas[set].source_url});
+ const first=captureModules(null,'one',{genome_browser:genomeContext({edges:[member]})});
+ const full=genomeContext({edges:[member,...pairs,member,...pairs]});
+ const next=captureModules(first,'one',{genome_browser:full});
+ const choices=next.entries.genome_browser.choices;
+ expect(choices).toHaveLength(5);
+ expect(choices.filter(c=>c.tracks.length===1).map(c=>c.tracks[0].setId)).toEqual([
+  set,'PanKbase:eqtl_islet:ENSG00000138031__ADCY3__credibleSet1',
+  'PanKbase:exonqtl_islet:ENSG00000138031__ADCY3__ENSG00000138031.10_25062742_25062900__credibleSet1',
+ ]);
+ expect(choices.filter(c=>c.tracks.length===2).map(c=>c.sourceUrl)).toEqual(ids.map(id=>config.coloc[id].source_url));
+ expect(captureModules(next,'one',{genome_browser:full})).toBe(next);
+ expect(first.entries.genome_browser.choices).toHaveLength(1);
+});
