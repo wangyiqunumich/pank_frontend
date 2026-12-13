@@ -29,7 +29,13 @@ export function firstModuleContexts(result) {
 export function captureModules(previous,scope,candidates) {
   let next=previous?.scope===scope?previous:{scope,entries:{}};
   for(const [id,context] of Object.entries(candidates)){
-    if(next.entries[id])continue;
+    const prior=next.entries[id];
+    if(prior){
+      // Preserve module identity, but follow the current graph's set catalogue.
+      if(id!=='genome_browser' || !context.choices?.length)continue;
+      const keys=c=>JSON.stringify((c.choices||[]).map(option=>option.key));
+      if(keys(prior)===keys(context))continue;
+    }
     // Own the snapshot: later graph mutation must not change module provenance.
     next={scope,entries:{...next.entries,[id]:JSON.parse(JSON.stringify(context))}};
   }
@@ -44,7 +50,7 @@ function renderModule(id,context,scope){
   return <PanKbaseModule key={key} moduleId={id} context={context}/>;
 }
 
-// Each answer owns one registry. A streamed revision never replaces an entry.
+// Each answer owns one registry. Genome track choices follow streamed graph revisions.
 export function useResultModules({result,scope,baseTabs=[],enabled=DEV_MODULES,guideEnabled=true}) {
   const [stored,setStored]=useState({scope:null,entries:{}});
   const [request,setRequest]=useState(null);
