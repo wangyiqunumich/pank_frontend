@@ -215,9 +215,38 @@ export function listEdgeRoutes(result, positions) {
   const connected=edges.filter(e=>e['~start']===hub||e['~end']===hub);
   const leafIds=[...new Set(connected.map(e=>e['~start']===hub?e['~end']:e['~start']))];
   const origin=finitePoint(positions[hub]), leaves=leafIds.map(id=>finitePoint(positions[id]));
-  if(!origin||leafIds.length<6||leaves.some(p=>!p)||Math.max(...leaves.map(p=>p.x))-Math.min(...leaves.map(p=>p.x))>3)return {};
+  if(!origin||leafIds.length<3||leaves.some(p=>!p)||Math.max(...leaves.map(p=>p.x))-Math.min(...leaves.map(p=>p.x))>3)return {};
   const direction=Math.sign(leaves[0].x-origin.x);
   if(!direction||Math.abs(leaves[0].x-origin.x)<80)return {};
+  // Small fans share a bend corridor before the widest card. Independent
+  // bends based on each card width can reverse the order of adjacent curves.
+  if (leafIds.length < 6) {
+    const from = (positions[hub].width || 35) / 2;
+    const to = Math.min(...leaves.map((p, i) =>
+      direction * (p.x - origin.x) - (positions[leafIds[i]].width || 70) / 2));
+    if (to - from < 45 || Object.values(positions).some(value => {
+      const p = finitePoint(value);
+      const x = p && direction * (p.x - origin.x);
+      return x > from && x < to;
+    })) return {};
+    const fan = {};
+    for (const id of leafIds) {
+      const leaf = finitePoint(positions[id]);
+      const peers = connected.filter(e => e['~start'] === id || e['~end'] === id);
+      if (peers.length > 2) return {};
+      peers.forEach((e, i) => {
+        const offset = (i - (peers.length - 1) / 2) * 12;
+        const controls = [
+          { x: origin.x + direction * (from + (to - from) * 0.32),
+            y: origin.y + (leaf.y - origin.y) * 0.35 + offset },
+          { x: origin.x + direction * (from + (to - from) * 0.78), y: leaf.y + offset },
+        ];
+        fan[e['~id']] = { route_type: 'unbundled-bezier',
+          control_points: e['~start'] === hub ? controls : controls.reverse() };
+      });
+    }
+    return fan;
+  }
   const output={};
   for(const id of leafIds){
     const leaf=finitePoint(positions[id]), peers=connected.filter(e=>e['~start']===id||e['~end']===id);

@@ -464,3 +464,22 @@ test('aligned fan-out gets row-local elbows and separate parallel labels',()=>{
  positions.n1.x=250;
  expect(listEdgeRoutes({edges},positions)).toEqual({});
 });
+
+test('ADCY3 fan preserves row order through both bends and splits coloc edges', () => {
+  const pos = { ADCY3: {x: 0, y: 0, width: 28}, rs: {x: 350, y: 10} };
+  const edges = ['alpha','leukocyte','active','quiescent','T1D','T1D'].map((id,i) => {
+    pos[id] = {x: 194, y: (Math.min(i,4)-2)*40, width: [118,42,143,154,96,96][i]};
+    return {'~id': i, '~start': i === 1 ? id : 'ADCY3', '~end': i === 1 ? 'ADCY3' : id};
+  });
+  edges.push({'~id': 6, '~start': 'rs', '~end': 'T1D'});
+  const fan = listEdgeRoutes({edges},pos);
+  expect(fan[6]).toBeUndefined();
+  const curves = edges.slice(0,6).map((e,i) => i === 1 ?
+    fan[i].control_points.slice().reverse() : fan[i].control_points);
+  for (const bend of [0,1]) {
+    expect(new Set(curves.map(c => c[bend].x)).size).toBe(1);
+    const ys = curves.map(c => c[bend].y);
+    ys.slice(1).forEach((y,i) => expect(y).toBeGreaterThan(ys[i]));
+    expect(ys[5]-ys[4]).toBe(12);
+  }
+});
