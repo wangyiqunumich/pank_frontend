@@ -4,18 +4,28 @@
  <p v-if="metric==='p'" class="genetics-note">−log₁₀ P is capped at 300 for display, including source P = 0. Hover retains the original values.</p>
  <div class="module-stage genome-content"><p v-if="loading" role="status">Loading genetics tracks…</p><p v-if="error" role="alert">{{error}}</p><div ref="viewport" class="genome-viewport"><div class="genome-stage"><div ref="browser" class="genetics-browser"></div></div></div><BrowserToolbar :disabled="loading || !store" zoom-axis="x" :actions="['zoomIn','zoomOut','download','reset']" @zoomIn="zoom(0.5)" @zoomOut="zoom(2)" @reset="reset" @download="download"/></div>
  <footer class="browser-footer"><span>GRCh38 · {{loadedTracks.length ? 'Credible-set variants' : (context.geneSymbol || '') + ' · Reference tracks'}}</span><span>{{loadedTracks.length}} signal tracks · 2 reference tracks</span></footer>
- <div v-if="loadedTracks.length" class="genetics-sources"><span>PanKbase fine-mapping &amp; colocalization</span><a v-for="track in loadedTracks" :key="track.setId" :href="track.sourceUrl" target="_blank" rel="noreferrer">{{track.role}} source ↗</a><a :href="context.sourceUrl" v-if="context.relationship==='SIGNAL_COLOC_WITH'" target="_blank" rel="noreferrer">Coloc source ↗</a></div>
-<div class="genetics-sources"><span>Public GRCh38 references</span><a href="https://www.ncbi.nlm.nih.gov/refseq/" target="_blank" rel="noreferrer">RefSeq ↗</a><a href="https://genome.ucsc.edu/cgi-bin/hgTrackUi?db=hg38&amp;g=cCREregistry" target="_blank" rel="noreferrer">ENCODE cCREs ↗</a></div></section></template>
+ <div v-if="loadedTracks.length" class="genetics-sources">
+   <span>PanKbase fine-mapping &amp; colocalization</span>
+   <GenomeSource v-for="track in loadedTracks" :key="track.setId" :href="track.sourceUrl">{{ track.role }} source</GenomeSource>
+   <GenomeSource v-if="context.relationship === 'SIGNAL_COLOC_WITH'" :href="context.sourceUrl">Coloc source</GenomeSource>
+ </div>
+ <div class="genetics-sources">
+   <span>Public GRCh38 references</span>
+   <GenomeSource reference href="https://www.ncbi.nlm.nih.gov/refseq/">RefSeq</GenomeSource>
+   <GenomeSource reference href="https://genome.ucsc.edu/cgi-bin/hgTrackUi?db=hg38&amp;g=cCREregistry">ENCODE cCREs</GenomeSource>
+ </div>
+</section></template>
 <script>
 import {dataBase} from './source.mjs';
 import {readBioIndex} from './data.mjs';
+import GenomeSource from './GenomeSource.vue';
 import BrowserToolbar from './BrowserToolbar.vue';
 import browserControls from './browserControls.mjs';
 import {loadWashUAssets} from './vendor/genome/washU.js';
 import {mountGenome,zoomGenome} from './vendor/genome/browserBridge.mjs';
 import {exportGenome} from './vendor/genome/exportGenome.mjs';
 import {parseGeneticsTrack,geneticsRegion,geneticsQbed} from './geneticsTracks.mjs';
-export default {components:{BrowserToolbar},mixins:[browserControls],props:['context'],data:()=>({loading:true,error:'',metric:'pip',regionInput:'',store:null,rows:[],loadedTracks:[],missingTracks:0}),
+export default {components:{BrowserToolbar,GenomeSource},mixins:[browserControls],props:['context'],data:()=>({loading:true,error:'',metric:'pip',regionInput:'',store:null,rows:[],loadedTracks:[],missingTracks:0}),
  async mounted(){try{
   const loaded=await Promise.all((this.context.tracks||[]).map(async track=>{try{const response=await fetch(track.url);if(!response.ok)throw Error('Track unavailable');const rows=parseGeneticsTrack(await response.text());return rows.length?{track,rows}:null;}catch(e){return null;}}));
   const valid=loaded.filter(Boolean);this.missingTracks=loaded.length-valid.length;this.loadedTracks=valid.map(v=>v.track);this.rows=valid.map(v=>v.rows);
@@ -37,4 +47,16 @@ export default {components:{BrowserToolbar},mixins:[browserControls],props:['con
  this.unsubscribe=this.store.subscribe(()=>{this.regionInput=this.store.getState().browser.present.viewRegion.currentRegionAsString();});
  }} };
 </script>
-<style scoped>.genetics-browser{width:100%;}.genetics-note{margin:0;padding:5px 12px;font-size:12px;color:#536779;}.genetics-sources{display:flex;flex-wrap:wrap;gap:8px 16px;padding:8px 12px;font-size:12px;color:#536779;}.genetics-sources a{color:#087d80;text-decoration:underline;}</style>
+<style scoped>.genetics-browser{width:100%;}.genetics-note{margin:0;padding:5px 12px;font-size:12px;color:#536779;}
+.genetics-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 6px 12px;
+  background: #f8fafc;
+  color: #536779;
+  font-size: 12px;
+}
+.genetics-sources > span { overflow-wrap: anywhere; }
+</style>
