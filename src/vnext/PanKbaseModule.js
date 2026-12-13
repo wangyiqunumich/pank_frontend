@@ -24,12 +24,15 @@ function entry() {
 
 export default function PanKbaseModule({ moduleId, context, preview = false, isVisible = false }) {
   const definition = schema.main_visuals.items[moduleId];
-  const referenceOnly = moduleId === 'genome_browser' && context?.relationship === 'GENE_REFERENCE';
+  const genome = moduleId === 'genome_browser';
   const frame = useRef(null), current = useRef(null);
   const [expanded, setExpanded] = useState(false);
   const [html, setHtml] = useState(''), [error, setError] = useState(''), [attempt, setAttempt] = useState(0);
   const [ready, setReady] = useState(false);
-  current.current = { context, moduleId, definition };
+  const pipeline = genome && context?.relationship !== 'GENE_REFERENCE'
+    ? { href: pankbaseUrl(moduleId, context), label: browserLinks[moduleId], title: definition.source_title || definition.title }
+    : null;
+  current.current = { context: genome ? { ...context, pipeline } : context, moduleId, definition };
   const send = useCallback(() => frame.current?.contentWindow?.postMessage({ protocol: PROTOCOL, type: 'context', ...current.current }, window.location.origin), []);
   useEffect(() => {
     if (preview || !isVisible || html) return undefined;
@@ -74,6 +77,6 @@ export default function PanKbaseModule({ moduleId, context, preview = false, isV
     {!ready && !error && <Typography role="status" sx={{ p: 2 }}>{definition.wording.loading}</Typography>}
     {error && <Box role="alert" sx={{ p: 2 }}>{error} <Button onClick={() => { setError(''); setReady(false); setHtml(''); setAttempt(value => value + 1); }}>Retry</Button></Box>}
     {html && <iframe ref={frame} title={definition.title} srcDoc={html} onLoad={send} style={BROWSER_IFRAME_STYLE} />}
-    <footer className="browser-source-footer" aria-label="Module source"><span>{referenceOnly ? 'Public GRCh38 reference tracks' : definition.source_title || definition.title}</span><a href={referenceOnly ? 'https://www.ncbi.nlm.nih.gov/refseq/' : pankbaseUrl(moduleId, context)} target="_blank" rel="noopener noreferrer">{referenceOnly ? 'RefSeq' : browserLinks[moduleId]} ↗</a></footer>
+    {!genome && <footer className="browser-source-footer" aria-label="Module source"><span>{definition.source_title || definition.title}</span><a href={pankbaseUrl(moduleId, context)} target="_blank" rel="noopener noreferrer">{browserLinks[moduleId]} ↗</a></footer>}
   </Box></PersistentGraphViewport>;
 }

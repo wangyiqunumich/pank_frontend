@@ -12,6 +12,8 @@ test('previews and unopened modules perform no fetch; opening loads one entry an
  rerender(<PanKbaseModule moduleId="genome_browser" context={context} isVisible/>);
  await waitFor(()=>expect(screen.getByTitle('Genome Browser')).toBeTruthy());
  const frame=screen.getByTitle('Genome Browser');
+ expect(screen.queryByLabelText('Module source')).toBeNull();
+ const send=jest.spyOn(frame.contentWindow,'postMessage');
  expect(global.fetch).toHaveBeenCalledTimes(1);
  const toggle=source=>act(()=>window.dispatchEvent(new MessageEvent('message',{origin:window.location.origin,source,data:{protocol:'pankgraph.pankbase.v1',type:'fullscreen-toggle'}})));
  toggle(null);
@@ -28,4 +30,9 @@ test('previews and unopened modules perform no fetch; opening loads one entry an
  expect(screen.getByRole('status')).toBeTruthy();
  act(()=>window.dispatchEvent(new MessageEvent('message',{origin:window.location.origin,source:frame.contentWindow,data:{protocol:'pankgraph.pankbase.v1',type:'ready'}})));
  expect(screen.queryByRole('status')).toBeNull();
+ const lastContext=()=>send.mock.calls.filter(([data])=>data.type==='context').pop()[0].context;
+ expect(lastContext().pipeline.label).toBe('Fine-mapping & coloc pipeline');
+ expect(lastContext().pipeline.href).toMatch(/^https:/);
+ rerender(<PanKbaseModule moduleId="genome_browser" context={{...context,relationship:'GENE_REFERENCE'}} isVisible/>);
+ expect(lastContext().pipeline).toBeNull();
 });
