@@ -56,18 +56,24 @@ test('failed preview remains reviewable; legacy/clarification plans explain revi
   expect(planMarkdown({ preview: { status: 'not_requested' }, plan: { clarification: 'Resolve this entity', steps: [] } })).toContain('Resolve this entity');
   expect(stageLabel('preparing_execution')).toBe('Preparing the investigation');
 });
-test('plan text makes literature intent explicit using the readable policy summary', () => {
-  const summary = 'After confirmation, add literature context and alternative explanations.';
-  const text = planMarkdown({ plan: { literature: false, literature_intent: { included: true, reason: 'scientific_interpretation', summary, policy_version: 'scientific-intent-v1' }, steps: [] } });
-  expect(text).toContain(`Literature evidence: included. ${summary}`);
-  expect(text).not.toContain('scientific_interpretation');
-  expect(text).not.toContain('scientific-intent-v1');
-  expect(planMarkdown({ plan: { literature: true, steps: [] } })).toContain('After confirmation, add literature context and linked references.');
-  expect(planMarkdown({ plan: { literature: false, steps: [] } })).toContain('Literature evidence: not included.');
-  expect(planMarkdown({ plan: { steps: [] } })).toContain('Literature evidence: not specified in this saved plan.');
+test('plan lists only requested node identities and never alters the executable plan', () => {
+  const gene = {label:'Gene',filters:[{property:'id',op:'eq',value:'ENSG00000138031'}]};
+  const run = {preview:{status:'complete'},plan:{literature:true,metapath:{nodes:[
+    gene,{label:'variants',filters:[{property:'id',op:'in',value:['rs13393590']}]},gene,
+    {label:'disease',filters:[{property:'id',op:'eq',value:'MONDO_0005147'}]},
+  ]},steps:[{title:'Retrieve nodes',semantic_issues:['Colocalization is not proof of causality.']}]}};
+  const graph={nodes:[
+    {'~id':'ENSG00000138031','~properties':{name:'ADCY3'}},
+    {id:'MONDO_0005147',properties:{name:'type 1 diabetes mellitus'}},
+    {id:'other',properties:{name:'unrelated'}},
+  ]};
+  const before=JSON.stringify(run);
+  expect(planMarkdown(run,graph)).toBe('- **Gene** · ADCY3\n- **Variant** · rs13393590\n- **Disease** · type 1 diabetes mellitus');
+  expect(planMarkdown(run)).toContain('ENSG00000138031');
+  expect(JSON.stringify(run)).toBe(before);
 });
-test('explicit graph-only summary remains visible despite a stale literature boolean', () => {
-  expect(planMarkdown({ plan: { literature: true, literature_intent: { included: false, reason: 'explicit_opt_out', summary: 'Use graph evidence only, as requested.' }, steps: [] } })).toContain('Literature evidence: not included. Use graph evidence only, as requested.');
+test('unbound node types stay generic and result filters are not identities', () => {
+  expect(planMarkdown({plan:{metapath:{nodes:[{label:'cell_type',filters:[{property:'count',op:'gt',value:3}]}]}}})).toBe('- **Cell type**');
 });
 test('literature progress distinguishes pending, partial, missing and unavailable outcomes', () => {
   const run = { status: 'running', plan: { literature: true } };

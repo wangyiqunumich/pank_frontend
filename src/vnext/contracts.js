@@ -173,8 +173,48 @@ function planDisplayText(value, limit = 180) {
   return `${text.slice(0, limit).replace(/\s+\S*$/, '').trim()}…`;
 }
 
-export function planMarkdown(run) {
+// Only the planned nodes determine scope. Preview records supply names by
+// exact ID, never extra targets or conclusions from the retrieved subgraph.
+function plannedNodes(plan, graph) {
+  const nodes = plan.metapath?.nodes;
+  if (!Array.isArray(nodes) || !nodes.length || plan.answer_mode === 'explanation') return '';
+  const names = new Map();
+  for (const node of graph?.nodes || []) {
+    const props = node['~properties'] || node.properties || {};
+    const name = props.HGNC_symbol || props.gene_symbol || props.symbol || props.name || node.name;
+    if (typeof name === 'string' && name.trim()) names.set(node['~id'] || node.id, name.trim());
+  }
+  const groups = new Map();
+  for (const node of nodes) {
+    const raw = planDisplayText(node.label);
+    if (!raw) continue;
+    const label = /^variants?$/i.test(raw) ? 'Variant' : raw[0].toUpperCase() + raw.slice(1);
+    if (!groups.has(label)) groups.set(label, new Set());
+    const values = groups.get(label);
+    for (const filter of node.filters || []) {
+      if (!['eq', 'in'].includes(filter.op) ||
+          !/^(id|name|symbol|HGNC_symbol|gene_symbol|Ensembl_ID|rsid|label)$/i.test(filter.property)) continue;
+      for (const value of [].concat(filter.value)) {
+        if (!['string', 'number'].includes(typeof value) || !String(value).trim()) continue;
+        const name = names.get(String(value)) || String(value);
+        values.add(name.replace(/\s+/g, ' ').trim().replace(/[\\`*_[\]<>|]/g, '\\$&'));
+      }
+    }
+  }
+  return Array.from(groups, ([label, values]) => {
+    const targets = Array.from(values);
+    const detail = targets.slice(0, 6).join(', ') + (targets.length > 6 ? ' and ' + (targets.length - 6) + ' more' : '');
+    return '- **' + label + '**' + (detail ? ' · ' + detail : '');
+  }).join('\n');
+}
+
+export function planMarkdown(run, graph) {
   const plan = run?.plan || {};
+  const notice = run?.rerun_advisory || plan.clarification ||
+    (!run?.preview && run?.status === 'awaiting_confirmation' ? 'This saved plan needs an initial evidence check. Revise the plan to continue.'
+      : run?.preview?.status === 'failed' ? 'The query preview failed. Revise the plan to continue.' : '');
+  const targets = plannedNodes(plan, graph);
+  if (targets) return [targets, planDisplayText(notice, 320)].filter(Boolean).join('\n\n');
   const checks = plan.steps || [];
   const displaySteps = plan.display_groups?.length && checks.length > 2
     ? plan.display_groups.map(group => ({
@@ -198,23 +238,15 @@ export function planMarkdown(run) {
     const summary = String(step.semantic_summary || '').split(/Graph to retrieve\s*:/i)[0].trim();
     const scope = summary.length <= 160 && !/\b(?:[A-Za-z]+_[A-Za-z_]+|ENSG\d+|(?:CL|UBERON)[_:]\d+)\b/.test(summary)
       ? planDisplayText(summary, 160) : '';
-    const issues = (step.semantic_issues || []).map(issue => planDisplayText(issue)).filter(Boolean);
     const corrections = entities.filter((_, i) => {
       const entity = step.resolved_entities[i];
       return entity.state !== 'resolved' || ['spelling_correction','verified_alias','dataset_proxy'].includes(entity.match_kind);
     }).map(entity => planDisplayText(entity));
-    const details = [...(scope ? [scope] : []), ...issues, ...corrections];
+    const details = [...(scope ? [scope] : []), ...corrections];
     return `${index + 1}. **${title}**${step.purpose === 'context' ? ' — Related context' : ''}${details.length ? `\n\n   ${details.join(' ')}` : ''}`;
   }).join('\n\n');
-  const preview = run?.preview;
-  const notice = run?.rerun_advisory || plan.clarification || (!preview && run?.status === 'awaiting_confirmation'
-    ? 'This saved plan needs an initial evidence check. Revise the plan to continue.'
-    : preview ? `Initial evidence check: ${planDisplayText(preview.status)}.` : 'Checking initial graph evidence.');
-  const included = literatureIncluded(plan);
-  const summary = typeof plan.literature_intent?.summary === 'string' ? planDisplayText(plan.literature_intent.summary) : '';
-  const literature = included === null ? 'Literature evidence: not specified in this saved plan.'
-    : `Literature evidence: ${included ? 'included' : 'not included'}. ${summary || (included ? 'After confirmation, add literature context and linked references.' : 'This plan uses graph evidence only.')}`;
-  return `${text}\n\n${literature}\n\n${planDisplayText(notice, 320)}`;
+  const fallback = plan.plan_mode === 'literature_only' ? 'Search the literature.' : '';
+  return [text || fallback, planDisplayText(notice, 320)].filter(Boolean).join('\n\n');
 }
 
 const STAGES = { queued: 'Waiting for capacity', planning: 'Preparing the query', preparing_preview: 'Checking available data', resolving_entities: 'Matching biological entities', generating_cypher: 'Preparing the graph query', validating: 'Checking the graph query', enriching_graph: 'Retrieving linked graph context', querying_graph: 'Checking graph evidence', preparing_execution: 'Preparing the investigation', reusing_preview: 'Using the checked graph evidence', writing_answer: 'Writing the grounded answer', searching_literature: 'Searching literature', awaiting_confirmation: 'Ready for your review', waiting_for_model_service: 'Waiting for the model service', recovering_model_response: 'Retrying the model response' };

@@ -182,7 +182,7 @@ export function ResultSection({ run, result, error, planning, busy, onRevise, on
   const visualMaterial = modules.tabs.length ? {title:page.mainVisualTitle,...modules} : undefined;
   const planData = {
     questionId: 'PLAN', title: 'Confirm Query & Execution Steps', originalQuestion: run?.plan?.original_question || run?.question || '', parsedTitle: run?.plan?.interpreted_question || '',
-    agentPlan: planMarkdown(run), revisionQuestion: run?.question || '', revisionKey: run?.plan_id,
+    agentPlan: planMarkdown(run, graphData), revisionQuestion: run?.question || '', revisionKey: run?.plan_id,
     disableRevise: busy, disableProceed: busy || !run?.preview || run?.preview?.confirmation_eligible === false || Boolean(run?.plan?.clarification) || run?.status !== 'awaiting_confirmation',
     onSendFeedback: onRevise, onProceed: onConfirm, graphData, visualMaterial,
   };
