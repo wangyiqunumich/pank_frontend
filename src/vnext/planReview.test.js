@@ -35,7 +35,7 @@ test('saved plan without preview disables confirmation and keeps revision usable
 
 test('failed checked preview with exhausted candidate budget keeps revision available without a false retry', () => {
   render(<ResultSection planning run={{ status: 'awaiting_confirmation', question: 'INS?', plan_id: 'p', preview: { status: 'failed', confirmation_eligible: false }, plan: { steps: [] } }} anchorPrefix="test" />);
-  expect(screen.getByText(/Initial evidence check: failed/)).toBeTruthy();
+  expect(screen.getByText(/query preview failed/)).toBeTruthy();
   expect(document.getElementById('test-plan-proceed-button').disabled).toBe(true);
   expect(screen.getByRole('button', { name: 'send' }).disabled).toBe(true);
   fireEvent.change(screen.getByPlaceholderText('e.g. Use spleen instead, keeping the same donor filters'), {target:{value:'Use spleen instead'}});
@@ -49,10 +49,13 @@ test('plan review uses the actual projected graph and clarified entities disable
   expect(screen.getByText(/Resolve the indicated entity/)).toBeTruthy();
   expect(document.getElementById('test-plan-proceed-button').disabled).toBe(true);
 });
-test('the existing plan content discloses included literature without adding controls', () => {
-  render(<ResultSection planning run={{ status: 'awaiting_confirmation', question: 'Why is CFTR enriched?', plan_id: 'p', preview: { status: 'complete' }, plan: { literature_intent: { included: true, summary: 'Add literature context and alternative explanations.' }, steps: [] } }} anchorPrefix="test" />);
-  expect(screen.getByText(/Literature evidence: included/)).toBeTruthy();
-  expect(screen.getByText(/Add literature context and alternative explanations/)).toBeTruthy();
+test('plan review shows node names without evidence commentary and keeps confirmation enabled', () => {
+  const plan = {metapath:{nodes:[{label:'Gene',filters:[{property:'id',op:'eq',value:'g'}]}]},
+    literature:true, steps:[{semantic_issues:['Unrelated conclusion']}]};
+  const result = {combined_query_result:{nodes:[{id:'g',properties:{name:'ADCY3'}}],edges:[]}};
+  render(<ResultSection planning result={result} run={{status:'awaiting_confirmation',plan_id:'p',preview:{status:'complete'},plan}} anchorPrefix="test" />);
+  expect(screen.getByText(/Gene.*ADCY3/)).toBeTruthy();
+  expect(screen.queryByText(/Literature evidence|Initial evidence check|Unrelated conclusion/)).toBeNull();
   expect(document.getElementById('test-plan-proceed-button').disabled).toBe(false);
 });
 test('existing answer sections show pending and unavailable literature while retaining graph and valid references', () => {
