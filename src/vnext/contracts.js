@@ -175,7 +175,7 @@ function planDisplayText(value, limit = 180) {
 
 // Only the planned nodes determine scope. Preview records supply names by
 // exact ID, never extra targets or conclusions from the retrieved subgraph.
-function plannedNodes(plan, graph) {
+function plannedQuery(plan, graph) {
   const nodes = plan.metapath?.nodes;
   if (!Array.isArray(nodes) || !nodes.length || plan.answer_mode === 'explanation') return '';
   const names = new Map();
@@ -201,11 +201,37 @@ function plannedNodes(plan, graph) {
       }
     }
   }
-  return Array.from(groups, ([label, values]) => {
-    const targets = Array.from(values);
-    const detail = targets.slice(0, 6).join(', ') + (targets.length > 6 ? ' and ' + (targets.length - 6) + ' more' : '');
-    return '- **' + label + '**' + (detail ? ' · ' + detail : '');
-  }).join('\n');
+  const join = values => new Intl.ListFormat('en', { type: 'conjunction' }).format(values);
+  const named = [...new Set(Array.from(groups.values()).flatMap(values => [...values]))];
+  const targets = named.slice(0, 6).map(name => '**' + name + '**');
+  if (named.length > 6) targets.push((named.length - 6) + ' more');
+  if (!targets.length) {
+    const types = [...groups.keys()].map(label => label.toLowerCase());
+    return types.length ? 'Search PanKgraph for ' + join(types) + ' records.' : '';
+  }
+
+  const lookup = 'Look up ' + join(targets) + ' in PanKgraph';
+  const edges = new Set((plan.metapath.edges || []).map(edge => String(edge.type).toUpperCase()));
+  const detection = edges.has('GENE_DETECTED_IN');
+  const enrichment = edges.has('GENE_ENRICHED_IN');
+  const question = plan.interpreted_question || plan.original_question || '';
+  const cellQuery = /\bcell types?\b/i.test(question) && /\bpancrea(?:s|tic)\b/i.test(question);
+  if (cellQuery && groups.get('Gene')?.size === 1 && named.length === 1 &&
+      edges.size === Number(detection) + Number(enrichment) && edges.size) {
+    const action = detection ? 'which pancreatic cell types express it' : 'where its expression is enriched in the pancreas';
+    return lookup + ' to see ' + action + (detection && enrichment ? ' and where its expression is enriched' : '') + '.';
+  }
+  const checks = [];
+  if (edges.has('SIGNAL_COLOC_WITH')) checks.push('whether the GWAS and molecular QTL signals colocalize');
+  if (edges.has('PART_OF_GWAS_SIGNAL') || edges.has('PART_OF_QTL_SIGNAL')) {
+    const signals = [edges.has('PART_OF_GWAS_SIGNAL') && 'GWAS', edges.has('PART_OF_QTL_SIGNAL') && 'QTL'].filter(Boolean);
+    checks.push('which variants belong to the ' + join(signals) + ' signals');
+  }
+  if (detection) checks.push('where expression was detected');
+  if (enrichment) checks.push('where expression was enriched');
+  if (edges.has('T1D_DEG_IN')) checks.push('how expression differs by diabetes status');
+  if (edges.has('EFFECTOR_GENE_OF')) checks.push('which genes are linked to the trait as potential effector genes');
+  return lookup + (checks.length ? ' to check ' + join(checks) : '') + '.';
 }
 
 export function planMarkdown(run, graph) {
@@ -213,7 +239,10 @@ export function planMarkdown(run, graph) {
   const notice = run?.rerun_advisory || plan.clarification ||
     (!run?.preview && run?.status === 'awaiting_confirmation' ? 'This saved plan needs an initial evidence check. Revise the plan to continue.'
       : run?.preview?.status === 'failed' ? 'The query preview failed. Revise the plan to continue.' : '');
-  const targets = plannedNodes(plan, graph);
+  const query = plannedQuery(plan, graph);
+  const literature = literatureIncluded(plan) === true
+    ? '- Search **HIRN and GLKB** for related studies and link to relevant papers.' : '';
+  const targets = query ? ['- ' + query, literature].filter(Boolean).join('\n') : '';
   if (targets) return [targets, planDisplayText(notice, 320)].filter(Boolean).join('\n\n');
   const checks = plan.steps || [];
   const displaySteps = plan.display_groups?.length && checks.length > 2
@@ -246,7 +275,7 @@ export function planMarkdown(run, graph) {
     return `${index + 1}. **${title}**${step.purpose === 'context' ? ' — Related context' : ''}${details.length ? `\n\n   ${details.join(' ')}` : ''}`;
   }).join('\n\n');
   const fallback = plan.plan_mode === 'literature_only' ? 'Search the literature.' : '';
-  return [text || fallback, planDisplayText(notice, 320)].filter(Boolean).join('\n\n');
+  return [text || (!literature && fallback), literature, planDisplayText(notice, 320)].filter(Boolean).join('\n\n');
 }
 
 const STAGES = { queued: 'Waiting for capacity', planning: 'Preparing the query', preparing_preview: 'Checking available data', resolving_entities: 'Matching biological entities', generating_cypher: 'Preparing the graph query', validating: 'Checking the graph query', enriching_graph: 'Retrieving linked graph context', querying_graph: 'Checking graph evidence', preparing_execution: 'Preparing the investigation', reusing_preview: 'Using the checked graph evidence', writing_answer: 'Writing the grounded answer', searching_literature: 'Searching literature', awaiting_confirmation: 'Ready for your review', waiting_for_model_service: 'Waiting for the model service', recovering_model_response: 'Retrying the model response' };

@@ -68,12 +68,26 @@ test('plan lists only requested node identities and never alters the executable 
     {id:'other',properties:{name:'unrelated'}},
   ]};
   const before=JSON.stringify(run);
-  expect(planMarkdown(run,graph)).toBe('- **Gene** · ADCY3\n- **Variant** · rs13393590\n- **Disease** · type 1 diabetes mellitus');
+  expect(planMarkdown(run,graph)).toBe('- Look up **ADCY3**, **rs13393590**, and **type 1 diabetes mellitus** in PanKgraph.\n- Search **HIRN and GLKB** for related studies and link to relevant papers.');
   expect(planMarkdown(run)).toContain('ENSG00000138031');
   expect(JSON.stringify(run)).toBe(before);
 });
+test('expression plans explain the planned lookup and honor the effective literature preference', () => {
+  const plan = {
+    interpreted_question:'Which pancreatic cell types express CFTR?',
+    literature:true, literature_intent:{included:false},
+    metapath:{nodes:[{label:'Gene',filters:[{property:'id',op:'eq',value:'g'}]}, {label:'anatomical_structure'}],
+      edges:[{type:'GENE_DETECTED_IN'}, {type:'GENE_ENRICHED_IN'}]},
+  };
+  const graph = {nodes:[{id:'g',properties:{name:'CFTR'}}]};
+  expect(planMarkdown({plan},graph)).toBe('- Look up **CFTR** in PanKgraph to see which pancreatic cell types express it and where its expression is enriched.');
+  plan.literature_intent.included=true;
+  expect(planMarkdown({plan},graph)).toContain('Search **HIRN and GLKB**');
+  plan.metapath.edges.pop();
+  expect(planMarkdown({plan},graph)).not.toMatch(/enriched|Anatomical structure/);
+});
 test('unbound node types stay generic and result filters are not identities', () => {
-  expect(planMarkdown({plan:{metapath:{nodes:[{label:'cell_type',filters:[{property:'count',op:'gt',value:3}]}]}}})).toBe('- **Cell type**');
+  expect(planMarkdown({plan:{metapath:{nodes:[{label:'cell_type',filters:[{property:'count',op:'gt',value:3}]}]}}})).toBe('- Search PanKgraph for cell type records.');
 });
 test('literature progress distinguishes pending, partial, missing and unavailable outcomes', () => {
   const run = { status: 'running', plan: { literature: true } };
