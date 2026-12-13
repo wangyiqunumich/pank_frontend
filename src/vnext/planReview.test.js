@@ -54,7 +54,8 @@ test('plan review shows node names without evidence commentary and keeps confirm
     literature:true, steps:[{semantic_issues:['Unrelated conclusion']}]};
   const result = {combined_query_result:{nodes:[{id:'g',properties:{name:'ADCY3'}}],edges:[]}};
   render(<ResultSection planning result={result} run={{status:'awaiting_confirmation',plan_id:'p',preview:{status:'complete'},plan}} anchorPrefix="test" />);
-  expect(screen.getByText(/Gene.*ADCY3/)).toBeTruthy();
+  expect(screen.getByText(/Look up.*ADCY3/)).toBeTruthy();
+  expect(screen.getByText(/Search.*HIRN and GLKB/)).toBeTruthy();
   expect(screen.queryByText(/Literature evidence|Initial evidence check|Unrelated conclusion/)).toBeNull();
   expect(document.getElementById('test-plan-proceed-button').disabled).toBe(false);
 });
