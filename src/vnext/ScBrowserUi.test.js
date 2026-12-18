@@ -3,6 +3,7 @@ import { join } from 'path';
 import vm from 'vm';
 import { fireEvent, within } from '@testing-library/dom';
 import { SC_CONFIG, SC_WORDING, resolveScWordings } from './scBrowserConfig';
+import { complete_record } from '../schema/graph_viewer_panel_schema.json';
 import * as toolbarIcons from './graphToolbarIcons';
 
 // Compile the real Vue template into jsdom. Only the expensive WebGL/violin
@@ -27,18 +28,31 @@ const selectSource = readFileSync(join(__dirname, '../../pankbase-browser/Browse
 const selectSandbox = { window, document, innerWidth: window.innerWidth, innerHeight: window.innerHeight, setTimeout, clearTimeout };
 vm.runInNewContext(selectSource.split('<script>')[1].split('</script>')[0].replace('export default ', 'component = '), selectSandbox);
 const BrowserSelect = { ...selectSandbox.component, ...(Vue ? Vue.compile(selectSource.split('<template>')[1].split('</template>')[0]) : {}) };
-const sandbox = { window, document, URLSearchParams, Event, SC_CONFIG, SC_WORDING, FIELD,
+const linkScript = readFileSync(join(__dirname, '../../single-cell-browser/browserLink.mjs'), 'utf8');
+const integratedBrowserLink = vm.runInNewContext(linkScript.replace('export ', '') + '\nintegratedBrowserLink', { URL });
+const sandbox = { window, document, URLSearchParams, Event, SC_CONFIG, SC_WORDING, FIELD, complete_record,
   SC_PROTOCOL: 'pankgraph.scbrowser.v1', validBrowserContext: () => true,
   ResearchUmapPlotGL: map, ResearchViolinPlot: { render: h => h('div') }, BrowserToolbar, BrowserSelect,
-  integratedBrowserLink: () => 'https://pankbase.org/single-cell.html',
+  integratedBrowserLink,
   mapIcon: 'map.svg', expressionIcon: 'expression.svg', sourceIcon: 'source.svg', selectIcon: 'select.svg',
   externalIcon: 'external.svg', fullscreenIcon: 'fullscreen.svg', zoomInIcon: 'zoom-in.svg', zoomOutIcon: 'zoom-out.svg' };
 vm.runInNewContext(script, sandbox);
 const component = sandbox.component;
 
-test('only the dedicated demo embed overrides the display release', () => {
-  const preview = { ...sandbox, resolveScWordings, document: {baseURI: window.location.origin + '/techdemo/scbrowser/'} };
-  vm.runInNewContext(script, preview);
+const preview = { ...sandbox, resolveScWordings, document: {baseURI: window.location.origin + '/techdemo/scbrowser/'} };
+vm.runInNewContext(script, preview);
+
+test('only the dedicated demo embed uses the published PanKbase atlas link and source', () => {
+  const context = { datasetId: 'islet_of_Langerhans_scRNA_v3-4' };
+  const link = (scope, gene) => {
+    const url = new URL(scope.component.computed.sourceLink.call({ ...scope.component.data(), context, gene }));
+    expect(url.searchParams.get('PKBdatasetId')).toBe(url.searchParams.get('datasetId'));
+    expect(url.searchParams.get('PKBgene')).toBe(url.searchParams.get('gene'));
+    return [url.searchParams.get('datasetId'), url.searchParams.get('gene')];
+  };
+  expect(link(preview, 'ADCY3')).toEqual(['islet_of_Langerhans_scRNA_v3-5', 'ADCY3']);
+  expect(link(preview, 'INS')).toEqual(['islet_of_Langerhans_scRNA_v3-5', 'INS']);
+  expect(link(sandbox, 'ADCY3')).toEqual([context.datasetId, 'ADCY3']);
   expect(preview.component.data().copy.atlas_label).toBe('PanKbase scRNAseq V3.5');
   expect(component.data().copy.atlas_label).toBe('PanKbase scRNAseq V3.4');
   expect(preview.component.data().fullView.expression_cache).toEqual(SC_CONFIG.full_view.expression_cache);
@@ -76,6 +90,26 @@ uiTest('actual scBrowser controls retain schema copy and put the dock inside the
   expect(nav.parentElement.nextElementSibling).toBe(app.$el.querySelector('.explore-controls'));
   expect(app.$refs.map.showControls).toBe(false);
   expect(app.$refs.map.legendLabel).toBe(SC_WORDING.map_expression_legend.replace('{gene}', 'CFTR'));
+});
+
+uiTest('demo Source uses QTL provenance fields, public release links and the current gene', async () => {
+  app.demoSource = preview.component.data().demoSource;
+  app.selectTab('Source'); await tick();
+  const ui = within(app.$el);
+  const panel = ui.getByRole('region', { name: 'Source & license' });
+  expect([...panel.querySelectorAll('dt')].map(el => el.textContent)).toEqual(complete_record.provenance.fields.map(f => f.label));
+  expect([...panel.querySelectorAll('dd')].map(el => el.textContent)).toEqual([
+    'PanKbase', '3.5', 'https://zenodo.org/records/23745703', 'LicenseRef-PanKbase-Data-Use', 'https://pankbase.org/policies.html',
+  ]);
+  for (const a of within(panel).getAllByRole('link')) {
+    expect(a.href).toBe(a.textContent);
+    expect(a.rel).toBe('noopener noreferrer');
+  }
+  expect(ui.getByText('PanKbase · Source version 3.5')).toBeTruthy();
+  expect(ui.getByText('islet_of_Langerhans_scRNA_v3-5')).toBeTruthy();
+  expect(ui.getByText('CFTR')).toBeTruthy();
+  expect(ui.queryByText('Not recorded')).toBeNull();
+  expect(ui.queryByText('Tech Demo release')).toBeNull();
 });
 
 uiTest('cell scope buttons operate the original mask and denominators without replacing the canvas', async () => {

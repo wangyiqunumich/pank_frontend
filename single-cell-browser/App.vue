@@ -33,9 +33,35 @@
           <details><summary>View expression summary table</summary><div class="plot-scroll"><table><thead><tr><th>Cell type</th><th>Cells</th><th>Median</th><th>Middle 50% (Q1–Q3)</th></tr></thead><tbody><tr v-for="row in view.stats" :key="row[field]"><td>{{ row[field] }}</td><td>{{ row.count.toLocaleString() }}</td><td>{{ row.median.toFixed(3) }}</td><td>{{ row.q1.toFixed(3) }}–{{ row.q3.toFixed(3) }}</td></tr></tbody></table></div></details></template>
         </section>
       </template>
-      <section v-show="tab === 'Source'" aria-label="Source provenance" class="plot-card provenance">
-        <h2>Understand the source</h2><p>Pancreatic islet cells from HPAP, IIDP and Prodo.</p>
-        <dl><dt>{{ demo ? 'Tech Demo release' : 'Atlas release' }}</dt><dd>{{ copy.atlas_label }}</dd><dt>Source dataset identifier</dt><dd>{{ context.datasetId }}</dd><template v-if="context.match !== 'independent'"><dt>Graph source dataset</dt><dd>{{ context.edgeDatasetId || 'Not recorded' }}</dd><dt>Graph relationship</dt><dd>{{ context.geneSymbol }} → {{ context.cellType }} · {{ context.evidenceLabel }}</dd><dt>Graph evidence release</dt><dd>{{ context.edgeRelease || 'Not recorded' }}</dd><dt>Graph condition</dt><dd>{{ context.condition || 'Not recorded' }}</dd></template><dt>Expression values</dt><dd>Log-normalized RNA expression.</dd><dt>Cell alignment</dt><dd>All 448,935 atlas cell identifiers were matched to the normalized Seurat matrix on the data server. The compact map preserves the original coordinate and cell-type order. No cells are sampled. Source values are retained in full precision; delivery matches the existing three-decimal expression representation.</dd><dt>Atlas retrieved</dt><dd>{{ loaded ? loaded.atlas.retrievedAt : 'Not loaded' }}</dd><dt>Local cache</dt><dd>{{ loaded && loaded.atlas.cacheHit ? 'Using a compact map saved in this browser.' : 'Compact map served from the PanKgraph source snapshot.' }} </dd></dl>
+      <section v-show="tab === 'Source'" aria-label="Source provenance" class="plot-card" :class="demoSource ? 'sc-source' : 'provenance'">
+        <template v-if="demoSource">
+          <section class="xe-full-provenance" :aria-label="sourcePolicy.title">
+            <h3>{{ sourcePolicy.title }}</h3>
+            <dl>
+              <div v-for="field in sourcePolicy.fields" :key="field.key">
+                <dt>{{ field.label }}</dt>
+                <dd>
+                  <a v-if="field.kind === 'url'" :href="demoSource[field.key]" target="_blank" rel="noopener noreferrer">{{ demoSource[field.key] }}</a>
+                  <span v-else>{{ demoSource[field.key] }}</span>
+                </dd>
+              </div>
+            </dl>
+          </section>
+          <section class="xe-full-provenance" aria-label="Atlas and methods">
+            <h3>Atlas and methods</h3>
+            <dl>
+              <div><dt>PanKbase dataset</dt><dd>{{ demoSource.dataset_id }}</dd></div>
+              <div><dt>Gene</dt><dd>{{ gene }}</dd></div>
+              <div><dt>Atlas</dt><dd>Pancreatic islet cells from HPAP, IIDP and Prodo.</dd></div>
+              <div><dt>Expression</dt><dd>Log-normalized RNA expression, including cells with zero detected expression.</dd></div>
+              <div v-if="loaded"><dt>Cell map</dt><dd>All {{ loaded.atlas.points.count.toLocaleString() }} cells in the original coordinate and cell-type order.</dd></div>
+            </dl>
+          </section>
+        </template>
+        <template v-else>
+          <h2>Understand the source</h2><p>Pancreatic islet cells from HPAP, IIDP and Prodo.</p>
+          <dl><dt>Atlas release</dt><dd>{{ copy.atlas_label }}</dd><dt>Source dataset identifier</dt><dd>{{ context.datasetId }}</dd><template v-if="context.match !== 'independent'"><dt>Graph source dataset</dt><dd>{{ context.edgeDatasetId || 'Not recorded' }}</dd><dt>Graph relationship</dt><dd>{{ context.geneSymbol }} → {{ context.cellType }} · {{ context.evidenceLabel }}</dd><dt>Graph evidence release</dt><dd>{{ context.edgeRelease || 'Not recorded' }}</dd><dt>Graph condition</dt><dd>{{ context.condition || 'Not recorded' }}</dd></template><dt>Expression values</dt><dd>Log-normalized RNA expression.</dd><dt>Cell alignment</dt><dd>All 448,935 atlas cell identifiers were matched to the normalized Seurat matrix on the data server. The compact map preserves the original coordinate and cell-type order. No cells are sampled. Source values are retained in full precision; delivery matches the existing three-decimal expression representation.</dd><dt>Atlas retrieved</dt><dd>{{ loaded ? loaded.atlas.retrievedAt : 'Not loaded' }}</dd><dt>Local cache</dt><dd>{{ loaded && loaded.atlas.cacheHit ? 'Using a compact map saved in this browser.' : 'Compact map served from the PanKgraph source snapshot.' }} </dd></dl>
+        </template>
         <div class="source-actions"><button :disabled="loading" @click="load(gene, true)">Refresh atlas data</button><a :href="sourceLink" target="_blank" rel="noopener noreferrer">Open PanKbase ↗</a><a href="https://data.pankbase.org/analysis-sets/PKBDS1349YHGQ/" target="_blank" rel="noopener noreferrer">Atlas analysis lineage ↗</a><a href="../api/pankbase-data/v1/manifest" target="_blank" rel="noopener noreferrer">Snapshot metadata</a><a href="./THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener noreferrer">Code & licenses</a></div>
       </section>
       </div>
@@ -46,7 +72,8 @@
       </div>
       <footer class="browser-footer"><span><template v-if="view"><strong>{{ view.count.toLocaleString() }} {{ copy.cells_label }}</strong> · </template>{{ tab === 'Cell map' ? copy.map_caption : tab === 'Expression' ? 'Expression by cell type' : 'Source atlas and methods' }}</span><span v-if="tab !== 'Source'" class="navigation-hint">{{ tab === 'Cell map' ? mapZoom : Math.round(expressionZoom*100) }}%</span></footer>
       <footer class="browser-source-footer" aria-label="Module source">
-        <span>{{ copy.atlas_label }}</span>
+        <span v-if="demoSource">{{ demoSource.data_source }} · Source version {{ demoSource.data_version }}</span>
+        <span v-else>{{ copy.atlas_label }}</span>
         <a v-if="fullView.external_browser.enabled" :href="sourceLink" target="_blank" rel="noopener noreferrer"><span>{{ copy.header_browser_link.replace(/\s*[→↗]\s*$/, '') }}</span><span class="external-icon"><img :src="icons.external" alt="" /></span></a>
       </footer>
     </template>
@@ -66,24 +93,26 @@ import zoomOutIcon from './assets/sc-zoom-out.svg';
 import ResearchUmapPlotGL from './vendor/ResearchUmapPlotGL.vue';
 import ResearchViolinPlot from './vendor/ResearchViolinPlot.vue';
 import { SC_CONFIG, SC_WORDING, resolveScWordings } from '../src/vnext/scBrowserConfig.js';
+import { complete_record } from '../src/schema/graph_viewer_panel_schema.json';
 import { FIELD } from './data.mjs';
 import { integratedBrowserLink } from './browserLink.mjs';
 import { SC_PROTOCOL, validBrowserContext } from '../src/vnext/singleCellContext.js';
 const EMBED_ORIGIN = window.parent.location.origin;
-// The preview changes display copy only. The worker, cache and links use the source atlas ID.
-const demo = document.baseURI === EMBED_ORIGIN + '/techdemo/scbrowser/';
-const copy = demo ? resolveScWordings({ ...SC_CONFIG.wording, display_release: SC_CONFIG.wording.demo_display_release }) : SC_WORDING;
+// The public PanKbase catalog and the local worker/cache have separate dataset IDs.
+const demoSource = document.baseURI === EMBED_ORIGIN + '/techdemo/scbrowser/' ? SC_CONFIG.demo_source : null;
+const copy = demoSource ? resolveScWordings({ ...SC_CONFIG.wording, display_release: 'V' + demoSource.data_version }) : SC_WORDING;
 const palette = ['#007bff','#048845','#8490c8','#bf61a5','#ee3124','#b08d00','#5555ff','#7a9c1c','#bd505f','#9f78ac','#ab6684','#78a550'];
 export default {
   components: { ResearchUmapPlotGL, ResearchViolinPlot, BrowserToolbar, BrowserSelect },
-  data: () => ({ viewportHeight: window.innerHeight, plotAreaHeight: 0, contentHeight:0, mapZoom: 100, fullscreen: false, expressionZoom:1, mapInfo:true, expressionInfo:false, icons: { select: selectIcon, external: externalIcon, fullscreen: fullscreenIcon, zoomIn: zoomInIcon, zoomOut: zoomOutIcon }, context: null, gene: '', geneInput: '', loading: false, error: '', loaded: null, view: null, tab: 'Cell map', visitedExpression: false, filtered: false, highlighted: '', request: 0, field: FIELD, copy, demo, fullView: SC_CONFIG.full_view, webgl: true }),
+  data: () => ({ viewportHeight: window.innerHeight, plotAreaHeight: 0, contentHeight:0, mapZoom: 100, fullscreen: false, expressionZoom:1, mapInfo:true, expressionInfo:false, icons: { select: selectIcon, external: externalIcon, fullscreen: fullscreenIcon, zoomIn: zoomInIcon, zoomOut: zoomOutIcon }, context: null, gene: '', geneInput: '', loading: false, error: '', loaded: null, view: null, tab: 'Cell map', visitedExpression: false, filtered: false, highlighted: '', request: 0, field: FIELD, copy, demoSource, fullView: SC_CONFIG.full_view, webgl: true }),
   computed: {
     plotHeight() { return Math.max(1, this.plotAreaHeight || this.viewportHeight - this.fullView.plot_reserved_height - 56); },
     tabs() { return [{ id: 'Cell map', label: this.copy.map_tab, icon: mapIcon }, { id: 'Expression', label: this.copy.expression_tab, icon: expressionIcon }, { id: 'Source', label: this.copy.source_tab, icon: sourceIcon }]; },
     cellTypes() { return this.loaded?.atlas.labels || []; },
     colors() { return { [FIELD]: Object.fromEntries((this.loaded?.atlas.labels || []).map((label, index) => [label, palette[index % palette.length]])) }; },
     maximum() { return this.view ? Math.max(...this.view.stats.map(row => row.max)) : 0; },
-    sourceLink() { return integratedBrowserLink(this.fullView.external_browser, this.context.datasetId, this.gene); },
+    sourcePolicy() { return complete_record.provenance; },
+    sourceLink() { return integratedBrowserLink(this.fullView.external_browser, this.demoSource?.dataset_id || this.context.datasetId, this.gene); },
   },
   mounted() {
     const canvas = document.createElement('canvas'); const gl = canvas.getContext('webgl'); this.webgl = !!gl; gl?.getExtension('WEBGL_lose_context')?.loseContext();
@@ -151,4 +180,5 @@ export default {
   },
 };
 </script>
+<style src="../src/vnext/evidence/provenanceDetails.css"></style>
 <style src="./browser.css"></style>

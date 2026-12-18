@@ -41,7 +41,7 @@ const modules = schema.main_visuals.default_order.filter(id => {
 });
 fs.writeFileSync(path.join(destination, 'techdemo-release.json'), JSON.stringify({
   ...config, source_commit: commit, host_commit: commit, schema_version: schema.schema.version, modules,
-  display_release: schema.main_visuals.items.single_cell_browser.wording.demo_display_release,
+  display_release: 'V' + schema.main_visuals.items.single_cell_browser.demo_source.data_version,
   built_at: new Date().toISOString(),
 }, null, 2) + '\n');
 require('./techdemo-snapshot.cjs').publishSnapshot(destination).catch(error => {

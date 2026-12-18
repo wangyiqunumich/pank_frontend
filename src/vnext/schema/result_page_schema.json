@@ -219,11 +219,18 @@
             }
           }
         },
+        "demo_source": {
+          "dataset_id": "islet_of_Langerhans_scRNA_v3-5",
+          "data_source": "PanKbase",
+          "data_version": "3.5",
+          "data_source_url": "https://zenodo.org/records/23745703",
+          "license": "LicenseRef-PanKbase-Data-Use",
+          "license_url": "https://pankbase.org/policies.html"
+        },
         "wording": {
           "card_title": "Single cell browser",
           "atlas_label": "PanKbase scRNAseq {display_release}",
           "display_release": "V3.4",
-          "demo_display_release": "V3.5",
           "related_context": "Related atlas context",
           "context_note": "Related context · See Source & methods",
           "open_browser": "Open interactive UMAP",

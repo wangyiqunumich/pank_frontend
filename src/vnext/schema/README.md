@@ -14,15 +14,18 @@ All fields below are under `main_visuals.items.single_cell_browser`:
   `kg_relation_types`; canonical names match case-insensitively. ATAC is excluded.
 - `selection.default_pair`: `first_available_in_graph_order`. The first eligible
   pair initializes the gene and cell type without reshuffling on rerender.
-- `wording`: shared display text. Change `display_release` to edit release labels
-  everywhere in this viewer. `atlas_label` interpolates `{display_release}`.
-  The current label is `PanKbase scRNAseq V3.3`. Other keys control titles,
-  navigation, controls and load/failure messages.
+- `wording`: shared display text. The regular viewer interpolates
+  `display_release` into `atlas_label`.
+- `demo_source`: the public PanKbase record used by the ADCY3 Tech Demo only.
+  The Source tab uses the same five fields as QTL Browser. Both external links
+  use `dataset_id` with the current gene. The PanKbase catalog lists
+  `islet_of_Langerhans_scRNA_v3-5`. The old 3.4 browser link selected `HPAP_v1`
+  when checked on 2026-12-18.
 
-This schema changes display copy. It does not relabel the source dataset, alter
-KG releases/conditions, or assert cohort equivalence. The registered technical
-atlas remains `islet_of_Langerhans_scRNA_v3-4`; Source & methods exposes its
-identity and the original KG source separately.
+The worker and expression cache remain pinned to `islet_of_Langerhans_scRNA_v3-4`.
+The displayed coordinates, cell types and ADCY3 expression matched the public
+3.5 atlas for all 448,935 cells on 2026-12-18. This check covers the demo
+projection only. See `single-cell-browser/DATA-PROCESSING.md` for atlas upgrades.
 
 Validate with the vNext schema and browser tests. Rebuild to publish schema edits to both bundles.
 
