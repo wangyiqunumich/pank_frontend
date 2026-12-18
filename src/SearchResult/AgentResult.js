@@ -1,4 +1,4 @@
-import { DEV_MODULES } from '../vnext/hosting';
+import { DEV_MODULES, TECH_DEMO } from '../vnext/hosting';
 import '../components/floatingAction.css';
 import React, {
   useCallback,
@@ -1165,7 +1165,7 @@ export function AgentResultLayout({
         const becameComplete = activeQuestionComplete && !previousQuestionCompleteRef.current;
         previousQuestionCompleteRef.current = activeQuestionComplete;
 
-        if (feedbackAutoPromptDisabled) {
+        if (TECH_DEMO || feedbackAutoPromptDisabled) {
             clearFeedbackPromptTimer();
             return;
         }

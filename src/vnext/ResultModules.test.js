@@ -52,5 +52,7 @@ test('the shared schema requirements gate automatic extension activation',()=>{
  expect(firstModuleContexts(result([gene('CFTR')])).genome_browser.geneSymbol).toBe('CFTR');
 });
 
-// Exercise the complete module registry on the dedicated demo page.
 jest.mock('./hosting', () => ({...jest.requireActual('./hosting'), TECH_DEMO: true}));
+
+// Exercise the full registry independently of which modules are currently published.
+jest.mock('./schema/activeResultPage', () => require('./schema/resultPageProfile')('registry'));

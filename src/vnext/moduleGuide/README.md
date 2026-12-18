@@ -9,6 +9,6 @@ Authoritative manual and action/API documentation live in private `RingoMao/pank
 
 `bridge.js` validates actions, serializes Apply, opens/creates the target, waits for its registered configuration handler and returns the inverse. Module adapters validate again. Open-only actions have no inverse; Undo restores controls, not tab creation. No arbitrary JS, DOM selectors, URLs or model-executed queries are permitted.
 
-Acceptance fixture: `/techdemo/result-new2?provider=vnext&run_id=33333333-3333-4333-8333-333333333333&session_id=module-guide-demo`. It starts with an empty graph and no module triggers. Ask to configure PCA or Genome, Apply, check a new tab and actual controls, then Undo. This is a fixed local result fixture with existing read-only data APIs, not a main-agent run. The original all-module fixture stays unchanged.
+The previous guide fixture is retired. The dev Tech Demo opens a single saved ADCY3 result with the guide disabled.
 
 Regression checks: `ResultSection.guide.test.js`, `techdemoApi.test.js`, `moduleGuide/ModuleGuide.test.js`; source browser startup/render checks remain in `single-cell-browser/render.test.mjs`.

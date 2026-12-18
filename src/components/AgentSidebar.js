@@ -1,3 +1,4 @@
+import { TECH_DEMO } from '../vnext/hosting';
 import { safeLocalStorage } from '../utils/safeStorage';
 import { recentChatPath, chatProvider } from '../utils/chatSessionStorage';
 import React, {
@@ -108,12 +109,15 @@ function SidebarButton({ active, icon, label, onClick, open }) {
 
 export default function AgentSidebar({ activeNav = 'new-chat', forceFullHeight: _forceFullHeight = false }) {
   const sidebarRef = useRef(null);
-  const navigate = useNavigate();
+  const routerNavigate = useNavigate();
+  // Leaving the isolated demo must load the normal app, outside its router basename.
+  const navigate = TECH_DEMO ? path => window.location.assign(path) : routerNavigate;
   const location = useLocation();
   const auth = useAuth();
   const [recentChats, setRecentChats] = useState([]);
   const [userMenuAnchorEl, setUserMenuAnchorEl] = useState(null);
   const [open, setOpen] = useState(() => {
+    if (TECH_DEMO) return false;
     if (typeof window === 'undefined') return true;
     const stored = safeLocalStorage.getItem('pank-sidebar-open');
     if (stored === null) return true;
@@ -137,7 +141,7 @@ export default function AgentSidebar({ activeNav = 'new-chat', forceFullHeight: 
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    safeLocalStorage.setItem('pank-sidebar-open', String(open));
+    if (!TECH_DEMO) safeLocalStorage.setItem('pank-sidebar-open', String(open));
     window.dispatchEvent(new CustomEvent('pank-sidebar-toggle', { detail: { open } }));
   }, [open]);
 

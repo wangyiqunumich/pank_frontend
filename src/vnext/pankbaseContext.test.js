@@ -29,5 +29,7 @@ test('donor node enables related functional and PCA resources without inventing 
  expect(result.functional_browser.available).toBe(true);expect(result.pca_explorer.available).toBe(true);expect(result.gene_browser).toBeUndefined();
 });
 
-// Exercise the complete module registry on the dedicated demo page.
 jest.mock('./hosting', () => ({...jest.requireActual('./hosting'), TECH_DEMO: true}));
+
+// Exercise the full registry independently of which modules are currently published.
+jest.mock('./schema/activeResultPage', () => require('./schema/resultPageProfile')('registry'));

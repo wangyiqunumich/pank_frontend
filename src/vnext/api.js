@@ -33,7 +33,11 @@ const validateIdentity = (body, field, expected, snapshot = false) => {
 };
 
 export async function request(path, options = {}) {
-  if (TECH_DEMO) return techdemoRequest(path, options);
+  if (TECH_DEMO) return techdemoRequest(path, options, requestJson);
+  return requestJson(apiPath(path), options);
+}
+
+async function requestJson(url, options) {
   const { timeoutMs = options.method && options.method !== 'GET' ? 10000 : 60000, signal, ...fetchOptions } = options;
   const controller = new AbortController();
   const cancel = () => controller.abort();
@@ -42,7 +46,7 @@ export async function request(path, options = {}) {
   let timedOut = false;
   const timer = timeoutMs ? setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs) : null;
   try {
-    const response = await fetch(apiPath(path), {
+    const response = await fetch(url, {
       credentials: 'same-origin', cache: 'no-store', ...fetchOptions, signal: controller.signal,
       headers: { 'Content-Type': 'application/json', ...fetchOptions.headers },
     });

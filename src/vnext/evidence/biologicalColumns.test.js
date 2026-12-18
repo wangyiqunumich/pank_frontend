@@ -22,5 +22,7 @@ test('new bp coordinates preserve explicit convention and exact navigation inter
  const graph={nodes:[{'~id':'g','~labels':['Gene'],'~properties':{name:'CFTR',chr:'7',start_bp:100,end_bp:200,genome_build:'GRCh38',coordinate_system:'0-based-half-open'}}]};
  expect(pankbaseContexts(graph).genome_browser.locus).toEqual({chromosome:'7',start:100,end:200,genomeBuild:'GRCh38'});
 });
-// Enable the same registered demo module surface as pankbaseContext.test.js.
 jest.mock('../hosting', () => ({...jest.requireActual('../hosting'), TECH_DEMO: true}));
+
+// Exercise the full registry independently of which modules are currently published.
+jest.mock('../schema/activeResultPage', () => require('../schema/resultPageProfile')('registry'));

@@ -1,5 +1,5 @@
 {
-  "demo_enabled": false,
+  "demo_enabled": true,
   "hidden_routes": [
     "/techdemo",
     "/hoverdev",

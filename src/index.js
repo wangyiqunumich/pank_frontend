@@ -102,8 +102,8 @@ loadDevConfig().then(() => root.render(
             <NavBar />
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
               <ReleaseSurface>{TECH_DEMO ? <Routes>
-                <Route path="/result-new2" element={<AgentResultLayout ResultView={AgentResultView} allowSearch={false} showFloatingSearchBar={false} />} />
-                <Route path="*" element={<Navigate to="/result-new2" replace />} />
+                <Route path="/" element={<AgentResultLayout ResultView={AgentResultView} allowSearch={false} showFloatingSearchBar={false} />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
               </Routes> : <Routes>
 
                 <Route path="/agent-vnext" element={<AgentPage />} />

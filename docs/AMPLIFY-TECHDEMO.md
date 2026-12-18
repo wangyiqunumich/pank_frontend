@@ -1,9 +1,11 @@
-# Tech Demo on Amplify
+# ADCY3 Tech Demo on dev
 
-The dedicated [Tech Demo](https://dev.pankgraph.org/techdemo/) and regular results load the same React bundle, stylesheets and module implementations from the current `xuteng/react` build. The dev postbuild step writes a marked entry document at `build/techdemo/index.html` and copies the two embedded browser asset directories to their existing demo paths. Existing Amplify rewrites and module API proxies continue to serve these paths.
+[Open the ADCY3 result](https://dev.pankgraph.org/techdemo/). The standard result page opens on scBrowser. The Knowledge Graph tab remains available. The entry does not appear in navigation.
 
-The normal and demo extension allowlists live in `src/vnext/schema/result_page_schema.json` under `main_visuals.extension_profiles`. The shared selector applies the active list to graph triggers and Guide actions. The demo document selects the full list under its dedicated path. Regular result parameters, keywords and graph evidence cannot select the demo profile.
+The dev hostname and exact entry path select the demo even when Amplify serves the root SPA document. Local packaging with `PANK_BUILD_TECHDEMO=1 npm run build` requires the marked demo document. Other hosts, ordinary results, query parameters and the former guide route cannot activate it.
 
-The default demo opens a fixed CFTR result with matching contexts for all six extensions. The separate guide fixture starts with an empty graph for manual exploration. Both use the standard result renderer and read-only module APIs. The demo uses a local fixture API for runs and results.
+`src/vnext/techdemoApi.js` pins one saved dev result at graph revision 2. The demo reads the existing result and viewer data through the same-origin dev API. It does not invoke the agent. Keep the saved result available when rotating dev storage.
 
-The dev build publishes provenance at `/result-modules-release.json` and `/techdemo/techdemo-release.json`. Both report the same source commit and their respective enabled extensions. For local packaging, run `PANK_BUILD_TECHDEMO=1 npm run build`.
+The `techdemo` profile in the result page schema permits only scBrowser. The `registry` profile supports cross-module tests. Neither changes the regular `result` profile. The V3.5 preview label applies to the demo only. The source atlas remains `islet_of_Langerhans_scRNA_v3-4` and retains its original cache keys and outbound links.
+
+Check `/techdemo/techdemo-release.json` against `/result-modules-release.json` for the deployed commit and enabled modules.

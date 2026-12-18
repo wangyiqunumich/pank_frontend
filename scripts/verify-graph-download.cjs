@@ -7,7 +7,7 @@ const os = require('node:os');
 const url = new URL(process.env.GRAPH_QA_URL || 'http://127.0.0.1:4188/techdemo/');
 assert(['localhost','127.0.0.1','[::1]'].includes(url.hostname), 'Downloads are verified against a local build');
 const demo = url.pathname.startsWith('/techdemo');
-const fixture = demo ? require('../src/vnext/techdemoFixture.json') : require('./scbrowser-demo-data.cjs');
+const fixture = demo ? {} : require('./scbrowser-demo-data.cjs');
 const output = process.env.GRAPH_QA_OUTPUT || path.join(os.tmpdir(),'pankgraph-download-qa');
 fs.mkdirSync(output,{recursive:true});
 (async()=>{
@@ -19,7 +19,13 @@ fs.mkdirSync(output,{recursive:true});
   await page.route(/https:\/\/(www\.)?(google-analytics|googletagmanager)\.com\//,r=>r.abort());
   if(!demo)await page.route('**/pankgraph-dev-config.json',r=>r.fulfill({json:{vnextEnabled:true,apiBase:'/pankgraph-vnext/api'}}));
   try{
+    const projection = demo && page.waitForResponse(response => new URL(response.url()).pathname.startsWith('/pankgraph-vnext/api/results/'));
     await page.goto(url.href);
+    if (demo) {
+      fixture.result = await (await projection).json();
+      await page.getByRole('tab',{name:'scBrowser',selected:true}).waitFor();
+      await page.getByRole('tab',{name:'Knowledge Graph',exact:true}).click();
+    }
     await page.locator('.graph-viewer canvas').first().waitFor({timeout:45000});
     const toolbar=page.getByRole('toolbar',{name:'Graph controls'});
     const trigger=toolbar.getByRole('button',{name:'Download',exact:true});

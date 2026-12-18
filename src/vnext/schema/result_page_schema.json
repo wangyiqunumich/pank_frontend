@@ -223,6 +223,7 @@
           "card_title": "Single cell browser",
           "atlas_label": "PanKbase scRNAseq {display_release}",
           "display_release": "V3.4",
+          "demo_display_release": "V3.5",
           "related_context": "Related atlas context",
           "context_note": "Related context · See Source & methods",
           "open_browser": "Open interactive UMAP",
@@ -655,7 +656,8 @@
         "qtl_browser",
         "genome_browser"
       ],
-      "techdemo": [
+      "techdemo": ["single_cell_browser"],
+      "registry": [
         "single_cell_browser",
         "genome_browser",
         "differential_expression",
@@ -665,7 +667,7 @@
       ]
     },
     "profile_overrides": {
-      "techdemo": {
+      "registry": {
         "genome_browser": {
           "title": "Genome Browser",
           "renderer": "PanKbaseModule",

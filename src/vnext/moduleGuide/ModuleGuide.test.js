@@ -93,5 +93,7 @@ test('the guide stays inside the visible viewport when a mobile keyboard changes
  }finally{unmount();if(previous)Object.defineProperty(window,'visualViewport',previous);else delete window.visualViewport;}
 });
 
-// Exercise the complete module registry on the dedicated demo page.
 jest.mock('../hosting', () => ({...jest.requireActual('../hosting'), TECH_DEMO: true}));
+
+// Exercise the full registry independently of which modules are currently published.
+jest.mock('../schema/activeResultPage', () => require('../schema/resultPageProfile')('registry'));

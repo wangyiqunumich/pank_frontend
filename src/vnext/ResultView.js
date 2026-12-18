@@ -1,5 +1,5 @@
 import { TECH_DEMO } from './hosting';
-import { demoRunId } from './techdemoApi';
+import { demoRunId, demoTab } from './techdemoApi';
 import {useResultModules} from './ResultModules';
 import { newIntent, ensureIntent } from '../utils/agentIdentity';
 import { useStableGraphPane } from './StableGraphPane';
@@ -179,7 +179,8 @@ export function ResultSection({ run, result, error, planning, busy, onRevise, on
   };
   const baseTabs = page.mainVisuals.filter(v=>legacyRenderers[v.id]).map(v=>({...v,content:legacyRenderers[v.id]}));
   const modules = useResultModules({result,scope:runId || anchorPrefix,baseTabs,guideEnabled:guideEnabled && !planning});
-  const visualMaterial = modules.tabs.length ? {title:page.mainVisualTitle,...modules} : undefined;
+  const requestedTab = TECH_DEMO && runId === demoRunId ? demoTab : modules.requestedTab;
+  const visualMaterial = modules.tabs.length ? {title:page.mainVisualTitle,...modules,requestedTab} : undefined;
   const planData = {
     questionId: 'PLAN', title: 'Confirm Query & Execution Steps', originalQuestion: run?.plan?.original_question || run?.question || '', parsedTitle: run?.plan?.interpreted_question || '',
     agentPlan: planMarkdown(run, graphData), revisionQuestion: run?.question || '', revisionKey: run?.plan_id,
@@ -206,7 +207,7 @@ export function ResultSection({ run, result, error, planning, busy, onRevise, on
     // answers update in place and must not interrupt the user's reading.
     aiOverview: { title: page.summaryTitle, sections, isLoading: !run?.graph_answer && !result?.answer, scrollToTop: false },
     graphData, visualMaterial, evidences: resources.tabs.length ? { title: page.supportingTitle, tabs: resources.tabs } : undefined,
-    followUp: { title: 'Follow Up', onSelect: onFollowUp ? (item) => onFollowUp(item.label) : undefined, items: (run?.evidence?.follow_up_questions || result?.evidence?.follow_up_questions || []).map((question) => ({ label: question })), loading: !canFollowUp(run), disabled: !canFollowUp(run) },
+    followUp: TECH_DEMO ? undefined : { title: 'Follow Up', onSelect: onFollowUp ? (item) => onFollowUp(item.label) : undefined, items: (run?.evidence?.follow_up_questions || result?.evidence?.follow_up_questions || []).map((question) => ({ label: question })), loading: !canFollowUp(run), disabled: !canFollowUp(run) },
   };
   return <>{resources.popup}{stableGraph.portal}<Box ref={sectionRef} onClickCapture={onResourceAccess} id={`${anchorPrefix}-question-1`}>{planning ? <PlanConfirmationPage data={planData} contentAnchorPrefix={anchorPrefix} /> : <QuestionAnswerPage data={data} contentAnchorPrefix={anchorPrefix} />}</Box></>;
 }
@@ -269,9 +270,9 @@ function AgentConversation({ contentAnchorPrefix = 'result-1', onContentMeta }) 
         setHistoryError(unavailable ? 'Some saved conversation turns could not be read. Refresh history to try again.' : '');
       });
       upsertRecentChat({ sessionId: snapshot.session_id, firstQuestion: snapshot.question, provider: 'vnext', version: 2 });
+      const params = new URLSearchParams({ provider: 'vnext', run_id: runId, session_id: snapshot.session_id });
+      window.history.replaceState({}, '', sitePath(`/result-new2?${params}`));
     }
-    const params = new URLSearchParams({ provider: 'vnext', run_id: runId, session_id: snapshot.session_id });
-    window.history.replaceState({}, '', sitePath(`/result-new2?${params}`));
     if (!TERMINAL_RUNS.has(snapshot.status)) streamRef.current = watchRun(runId, snapshot.event_sequence, (event) => {
       if (!mounted.current || version !== loadVersion.current) return;
       setRun((value) => applyRunEvent(value || snapshot, event));
@@ -284,7 +285,7 @@ function AgentConversation({ contentAnchorPrefix = 'result-1', onContentMeta }) 
     let stopped = false;
     const detach = () => { stopped = true; mounted.current = false; loadVersion.current += 1; readController.current?.abort(); streamRef.current?.(); };
     if (TECH_DEMO) {
-      attachRun(demoRunId(route.get('run_id')));
+      attachRun(demoRunId);
       return detach;
     }
     const intent = intentRef.current || ensureIntent(route);

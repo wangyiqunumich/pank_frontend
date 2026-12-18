@@ -115,3 +115,6 @@ test('mixed evidence uses persistent tabs without any visualization preview popu
 
 // The released result page hides this retained component.
 jest.mock('./hosting', () => ({...jest.requireActual('./hosting'), TECH_DEMO: true}));
+
+// Exercise the full registry independently of which modules are currently published.
+jest.mock('./schema/activeResultPage', () => require('./schema/resultPageProfile')('registry'));

@@ -63,3 +63,6 @@ test("result pages leave module guide disabled by default", async()=>{
  render(<ResultSection result={result} anchorPrefix="normal"/>);
  await expect(applyGuideAction(action)).rejects.toThrow("not available");
 });
+
+// Exercise the full registry independently of which modules are currently published.
+jest.mock('./schema/activeResultPage', () => require('./schema/resultPageProfile')('registry'));

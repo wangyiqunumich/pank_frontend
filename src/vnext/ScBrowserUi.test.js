@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import vm from 'vm';
 import { fireEvent, within } from '@testing-library/dom';
-import { SC_CONFIG, SC_WORDING } from './scBrowserConfig';
+import { SC_CONFIG, SC_WORDING, resolveScWordings } from './scBrowserConfig';
 import * as toolbarIcons from './graphToolbarIcons';
 
 // Compile the real Vue template into jsdom. Only the expensive WebGL/violin
@@ -35,6 +35,14 @@ const sandbox = { window, document, URLSearchParams, Event, SC_CONFIG, SC_WORDIN
   externalIcon: 'external.svg', fullscreenIcon: 'fullscreen.svg', zoomInIcon: 'zoom-in.svg', zoomOutIcon: 'zoom-out.svg' };
 vm.runInNewContext(script, sandbox);
 const component = sandbox.component;
+
+test('only the dedicated demo embed overrides the display release', () => {
+  const preview = { ...sandbox, resolveScWordings, document: {baseURI: window.location.origin + '/techdemo/scbrowser/'} };
+  vm.runInNewContext(script, preview);
+  expect(preview.component.data().copy.atlas_label).toBe('PanKbase scRNAseq V3.5');
+  expect(component.data().copy.atlas_label).toBe('PanKbase scRNAseq V3.4');
+  expect(preview.component.data().fullView.expression_cache).toEqual(SC_CONFIG.full_view.expression_cache);
+});
 let app;
 const tick = () => Vue.nextTick();
 beforeEach(async () => {
