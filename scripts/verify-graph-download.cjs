@@ -19,10 +19,10 @@ fs.mkdirSync(output,{recursive:true});
   await page.route(/https:\/\/(www\.)?(google-analytics|googletagmanager)\.com\//,r=>r.abort());
   if(!demo)await page.route('**/pankgraph-dev-config.json',r=>r.fulfill({json:{vnextEnabled:true,apiBase:'/pankgraph-vnext/api'}}));
   try{
-    const projection = demo && page.waitForResponse(response => new URL(response.url()).pathname.startsWith('/pankgraph-vnext/api/results/'));
+    const projection = demo && page.waitForResponse(response => new URL(response.url()).pathname === '/techdemo/adcy3-20261218.json');
     await page.goto(url.href);
     if (demo) {
-      fixture.result = await (await projection).json();
+      fixture.result = (await (await projection).json()).result;
       await page.getByRole('tab',{name:'scBrowser',selected:true}).waitFor();
       await page.getByRole('tab',{name:'Knowledge Graph',exact:true}).click();
     }

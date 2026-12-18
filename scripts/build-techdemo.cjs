@@ -26,11 +26,13 @@ fs.mkdirSync(destination, {recursive: true});
 fs.writeFileSync(path.join(destination, 'index.html'),
   html.replace('<head>', '<head><meta name="pankgraph-page" content="techdemo">'));
 
-// Only scBrowser needs a demo-relative worker and asset base.
-const browser = path.join(build, 'scbrowser');
-const entry = JSON.parse(fs.readFileSync(path.join(browser, 'embed.json'), 'utf8'));
-if (entry.version !== 1 || !entry.html.startsWith('<!doctype html')) throw new Error('Missing scBrowser entry');
-fs.cpSync(browser, path.join(destination, 'scbrowser'), {recursive: true});
+// Use the same browser builds as regular results, with the demo-relative base.
+for (const folder of ['scbrowser', 'pankbase-browser']) {
+  const browser = path.join(build, folder);
+  const entry = JSON.parse(fs.readFileSync(path.join(browser, 'embed.json'), 'utf8'));
+  if (entry.version !== 1 || !entry.html.startsWith('<!doctype html')) throw new Error('Missing module entry: ' + folder);
+  fs.cpSync(browser, path.join(destination, folder), {recursive: true});
+}
 const commit = execFileSync('git', ['rev-parse', 'HEAD'], {cwd: root, encoding: 'utf8'}).trim();
 const schema = resultPageProfile('techdemo');
 const modules = schema.main_visuals.default_order.filter(id => {
@@ -42,3 +44,7 @@ fs.writeFileSync(path.join(destination, 'techdemo-release.json'), JSON.stringify
   display_release: schema.main_visuals.items.single_cell_browser.wording.demo_display_release,
   built_at: new Date().toISOString(),
 }, null, 2) + '\n');
+require('./techdemo-snapshot.cjs').publishSnapshot(destination).catch(error => {
+  console.error('ADCY3 demo packaging failed', error.message);
+  process.exitCode = 1;
+});

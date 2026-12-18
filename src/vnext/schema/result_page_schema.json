@@ -656,7 +656,7 @@
         "qtl_browser",
         "genome_browser"
       ],
-      "techdemo": ["single_cell_browser"],
+      "techdemo": ["single_cell_browser", "genome_browser", "qtl_browser"],
       "registry": [
         "single_cell_browser",
         "genome_browser",

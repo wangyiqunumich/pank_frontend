@@ -1,6 +1,5 @@
 import schema from './schema/activeResultPage';
 import { genomeContext } from './genomeContext';
-import { TECH_DEMO } from './hosting';
 
 const text = value => typeof value === 'string' ? value.trim().slice(0, 500) : '';
 const list = value => Array.isArray(value) ? value : [];
@@ -67,7 +66,8 @@ export function pankbaseContexts(graph, selectedId) {
       relationship: edgeType(match.record), available: true, match: 'related',
     };
   }
-  if (!TECH_DEMO) {
+  // The saved result uses the same signal tracks as an ordinary result.
+  if (definitions.genome_browser?.kg_relation_types?.includes('PART_OF_QTL_SIGNAL')) {
     delete contexts.genome_browser;
     const genome = genomeContext(graph);
     if (genome) contexts.genome_browser = genome;
