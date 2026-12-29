@@ -2,12 +2,13 @@ import { UI_BASE_PATH, TECH_DEMO, uiPath } from './hosting';
 const DEFAULTS = Object.freeze({ vnextEnabled: TECH_DEMO, colocEnabled: false, apiBase: TECH_DEMO ? `${UI_BASE_PATH}/api` : '/pankgraph-vnext/api' });
 export const DIRECT_API_BASE = 'https://api-dev.pankgraph.org/pankgraph-vnext/api';
 let config = DEFAULTS;
-export const isDevHost = (hostname) => ['dev.pankgraph.org', 'localhost', '127.0.0.1'].includes(hostname) || (Boolean(UI_BASE_PATH) && hostname === 'jieliulab3.dcmb.med.umich.edu');
+const isLocalHost = hostname => hostname === 'localhost' || hostname === '127.0.0.1';
+export const isDevHost = (hostname) => isLocalHost(hostname) || hostname === 'dev.pankgraph.org' || (Boolean(UI_BASE_PATH) && hostname === 'jieliulab3.dcmb.med.umich.edu');
 export const normalizeDevConfig = (value, hostname) => ({
   vnextEnabled: isDevHost(hostname) && value?.vnextEnabled === true,
   colocEnabled: isDevHost(hostname) && value?.colocEnabled === true,
-  // Only the fixed dev backend is eligible; arbitrary configured URLs are rejected.
-  apiBase: isDevHost(hostname) && value?.apiBase === DIRECT_API_BASE ? DIRECT_API_BASE : DEFAULTS.apiBase,
+  // Local browsers use the same-origin CRA proxy. The direct API accepts the deployed dev origin.
+  apiBase: !isLocalHost(hostname) && isDevHost(hostname) && value?.apiBase === DIRECT_API_BASE ? DIRECT_API_BASE : DEFAULTS.apiBase,
 });
 export const getDevConfig = () => config;
 export async function loadDevConfig() {

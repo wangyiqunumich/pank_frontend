@@ -116,9 +116,18 @@ test('coloc explorer requires explicit dev-host activation independently of the 
   expect(normalizeDevConfig({ colocEnabled: 'true' }, 'dev.pankgraph.org').colocEnabled).toBe(false);
 });
 
- test('direct API is allowlisted only for dev hosts', () => {
- const direct = 'https://api-dev.pankgraph.org/pankgraph-vnext/api';
- expect(normalizeDevConfig({apiBase:direct}, 'dev.pankgraph.org').apiBase).toBe(direct);
- expect(normalizeDevConfig({apiBase:direct}, 'pankgraph.org').apiBase).toBe('/pankgraph-vnext/api');
- for(const apiBase of ['https://attacker.test',direct+'.evil',direct+'/../admin']) expect(normalizeDevConfig({apiBase}, 'dev.pankgraph.org').apiBase).toBe('/pankgraph-vnext/api');
- });
+test('local development keeps vNext enabled but uses the same-origin API proxy', () => {
+  const config = { vnextEnabled: true, apiBase: 'https://api-dev.pankgraph.org/pankgraph-vnext/api' };
+  for (const hostname of ['localhost', '127.0.0.1']) {
+    expect(normalizeDevConfig(config, hostname)).toMatchObject({ vnextEnabled: true, apiBase: '/pankgraph-vnext/api' });
+  }
+});
+
+test('direct API is allowlisted only for deployed dev hosts', () => {
+  const direct = 'https://api-dev.pankgraph.org/pankgraph-vnext/api';
+  expect(normalizeDevConfig({ apiBase: direct }, 'dev.pankgraph.org').apiBase).toBe(direct);
+  expect(normalizeDevConfig({ apiBase: direct }, 'pankgraph.org').apiBase).toBe('/pankgraph-vnext/api');
+  for (const apiBase of ['https://attacker.test', direct + '.evil', direct + '/../admin']) {
+    expect(normalizeDevConfig({ apiBase }, 'dev.pankgraph.org').apiBase).toBe('/pankgraph-vnext/api');
+  }
+});

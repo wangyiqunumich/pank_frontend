@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 import { useAuth } from 'react-oidc-context';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 
 import {
   Alert,
@@ -91,9 +91,26 @@ const Loading = ({ label }) => (
   </Box>
 );
 
+export function SignInCallback() {
+  const { isLoading, error } = useAuth();
+  const { search } = useLocation();
+  if (!isLoginEnabled()) return <Navigate to="/" replace />;
+  if (isLoading) return <Loading label="Signing you in…" />;
+  const params = new URLSearchParams(search);
+  // Only successful callbacks run completeSignIn. Drop failed callback parameters too.
+  if (error || params.has('error')) {
+    return <Navigate to={PROFILE_PATH} replace state={{ signInIncomplete: true }} />;
+  }
+  if (params.get('code') && params.get('state')) {
+    return <Loading label="Signing you in…" />;
+  }
+  return <Navigate to="/" replace />;
+}
+
 export default function ProfilePage() {
   const auth = useAuth();
   const navigate = useNavigate();
+  const { state } = useLocation();
   const enabled = isLoginEnabled();
   const isAuthenticated = Boolean(auth?.isAuthenticated);
   const sub = auth?.user?.profile?.sub || '';
@@ -126,6 +143,7 @@ export default function ProfilePage() {
   if (!enabled) return <Navigate to="/" replace />;
 
   const signIn = () => auth.signinRedirect({ state: { returnTo: PROFILE_PATH } });
+  const signInAction = <Button color="inherit" size="small" onClick={signIn}>Sign in</Button>;
 
   if (auth?.isLoading) {
     return <Shell><Loading label="Checking your sign-in…" /></Shell>;
@@ -138,6 +156,9 @@ export default function ProfilePage() {
           title="Your PanKgraph account"
           subtitle="Signing in is optional: all of PanKgraph works without an account."
         />
+        {state?.signInIncomplete && (
+          <Alert severity="info" sx={{ mt: 3 }}>Sign-in wasn’t completed. Try again or continue without an account.</Alert>
+        )}
         <Paper elevation={0} sx={{ mt: 4, p: 3, borderRadius: '14px', border: '1px solid #E2E8F0' }}>
           <Typography sx={{ ...TEXT, color: '#334155' }}>
             An account lets PanKgraph connect you to IIDP data you are approved for, matched by your ORCID iD.
@@ -162,10 +183,8 @@ export default function ProfilePage() {
         <Alert
           severity={expired ? 'warning' : 'error'}
           sx={{ mt: 4 }}
-          action={(
-            <Button color="inherit" size="small" onClick={expired ? signIn : () => setReloadKey((k) => k + 1)}>
-              {expired ? 'Sign in' : 'Try again'}
-            </Button>
+          action={expired ? signInAction : (
+            <Button color="inherit" size="small" onClick={() => setReloadKey((k) => k + 1)}>Try again</Button>
           )}
         >
           {load.error?.message || 'Your profile could not be loaded.'}
@@ -286,7 +305,12 @@ export default function ProfilePage() {
 
         {save.status === 'saved' ? <Alert severity="success">Profile saved.</Alert> : null}
         {save.status === 'error' ? (
-          <Alert severity="error">{save.error?.message || 'Your profile could not be saved.'}</Alert>
+          <Alert
+            severity={save.error?.status === 401 ? 'warning' : 'error'}
+            action={save.error?.status === 401 ? signInAction : null}
+          >
+            {save.error?.message || 'Your profile could not be saved.'}
+          </Alert>
         ) : null}
 
         <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>

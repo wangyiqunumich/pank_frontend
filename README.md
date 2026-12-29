@@ -78,12 +78,18 @@ raw results remain expandable. This presents both evidence tracks without
 asking Claude to synthesize a biomedical answer or implying equal evidence.
 The Anthropic key and usage database stay on the server.
 
-The local vNext UI proxies only `/pankgraph-vnext/api/*` and
-`/pankgraph-vnext/access*` to `https://dev.pankgraph.org`, matching the
-authenticated API namespace used by the deployed dev site. Override the
-server-side proxy target with `PANKGRAPH_DEV_PROXY_TARGET` when testing against
-another compatible environment. This proxy does not add credentials or bypass
-authentication; protected endpoints still require the normal dev-site access.
+Run the local vNext UI with `npm start`. On `localhost` and `127.0.0.1` the
+browser uses same-origin paths under `/pankgraph-vnext/api` and
+`/pankgraph-vnext/access`. The CRA server proxies these to
+`https://api-dev.pankgraph.org` by default. Set `PANKGRAPH_DEV_PROXY_TARGET`
+to use another compatible upstream. A static local preview needs an equivalent
+proxy. Deployed dev continues to call the configured dev API directly.
+
+Optional sign-in is enabled on `dev.pankgraph.org` and `localhost` by default.
+Use `http://localhost:3000` for the registered local Cognito callback.
+The account page is at `/account/profile`. Set `REACT_APP_ENABLE_LOGIN=false`
+to disable the entry points. Production keeps sign-in off unless explicitly
+enabled. The dedicated Tech Demo never offers sign-in.
 
 Run the integrated local page with `npm run start:hirn-demo` and open
 <http://localhost:3001/hirn-literature>.

@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import ProfilePage, { validateProfileForm } from './ProfilePage';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import ProfilePage, { SignInCallback, validateProfileForm } from './ProfilePage';
 
 let mockAuth;
 jest.mock('react-oidc-context', () => ({ useAuth: () => mockAuth }));
@@ -9,16 +9,22 @@ jest.mock('../components/AgentSidebar', () => () => <aside>Sidebar</aside>);
 
 const signedIn = { isAuthenticated: true, isLoading: false, user: { access_token: 'tok', profile: { sub: 'sub-1' } }, signinRedirect: jest.fn() };
 const reply = (status, body) => Promise.resolve({ ok: status >= 200 && status < 300, status, json: () => Promise.resolve(body) });
-const renderPage = () => render(
-  <MemoryRouter initialEntries={['/account/profile']}>
+function LocationProbe() {
+  const { pathname, search } = useLocation();
+  return <output data-testid="location">{pathname}{search}</output>;
+}
+const renderPage = (path = '/account/profile') => render(
+  <MemoryRouter initialEntries={[path]}>
+    <LocationProbe />
     <Routes>
+      <Route path="/callback" element={<SignInCallback />} />
       <Route path="/account/profile" element={<ProfilePage />} />
       <Route path="/" element={<div>Home page</div>} />
     </Routes>
   </MemoryRouter>,
 );
 
-beforeEach(() => { window.sessionStorage.clear(); });
+beforeEach(() => { window.sessionStorage.clear(); jest.clearAllMocks(); });
 afterEach(() => { delete global.fetch; });
 
 test('signed-out visitors see that sign-in is optional and can start it', () => {
@@ -29,6 +35,25 @@ test('signed-out visitors see that sign-in is optional and can start it', () => 
   fireEvent.click(screen.getByRole('button', { name: 'Sign in or create account' }));
   expect(mockAuth.signinRedirect).toHaveBeenCalledWith({ state: { returnTo: '/account/profile' } });
   expect(global.fetch).not.toHaveBeenCalled();
+});
+
+test.each([
+  ['/callback?error=access_denied&state=test', undefined],
+  ['/callback?code=test&state=test', { source: 'signinCallback' }],
+])('an incomplete sign-in clears the callback URL and offers a retry (%s)', async (url, error) => {
+  mockAuth = { isAuthenticated: false, isLoading: false, error, signinRedirect: jest.fn() };
+  renderPage(url);
+  expect(await screen.findByText(/Sign-in wasn’t completed/)).toBeTruthy();
+  expect(screen.getByTestId('location').textContent).toBe('/account/profile');
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in or create account' }));
+  expect(mockAuth.signinRedirect).toHaveBeenCalledWith({ state: { returnTo: '/account/profile' } });
+});
+
+test('a callback waits for the provider before leaving the sign-in route', () => {
+  mockAuth = { isLoading: true };
+  renderPage('/callback?code=test&state=test');
+  expect(screen.getByText('Signing you in…')).toBeTruthy();
+  expect(screen.getByTestId('location').textContent).toBe('/callback?code=test&state=test');
 });
 
 test('a new user sees prefilled names, can skip, and saves a cleaned profile', async () => {
@@ -70,6 +95,17 @@ test('an expired session offers sign-in again', async () => {
   expect(await screen.findByText('Unauthorized')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
   expect(signedIn.signinRedirect).toHaveBeenCalled();
+});
+
+test('an expired session during save offers a return to the profile', async () => {
+  mockAuth = signedIn;
+  global.fetch = jest.fn()
+    .mockImplementationOnce(() => reply(200, { exists: true, profile: {} }))
+    .mockImplementationOnce(() => reply(401, {}));
+  renderPage();
+  fireEvent.click(await screen.findByRole('button', { name: 'Save profile' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
+  expect(signedIn.signinRedirect).toHaveBeenCalledWith({ state: { returnTo: '/account/profile' } });
 });
 
 test('validateProfileForm clears empty fields and limits names', () => {

@@ -12,7 +12,7 @@ import { initializeGtag } from './utils/gtag';
 import { safeLocalStorage } from './utils/safeStorage';
 import { completeSignIn } from './account/authCallback';
 import { PROFILE_PATH } from './account/loginConfig';
-import ProfilePage from './account/ProfilePage';
+import ProfilePage, { SignInCallback } from './account/ProfilePage';
 import ProfilePrompt from './account/ProfilePrompt';
 import SessionRenewal from './account/SessionRenewal';
 
@@ -136,7 +136,7 @@ loadDevConfig().then(() => root.render(
                 <Route path="/agent-landing" element={<Navigate to="/" replace />} />
 
                 <Route path={PROFILE_PATH} element={<ProfilePage />} />
-                <Route path="/callback" element={<AgentLandingPage />} />
+                <Route path="/callback" element={<SignInCallback />} />
                 <Route path="/" element={<AgentLandingPage />} />
 
 
