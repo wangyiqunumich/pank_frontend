@@ -208,6 +208,14 @@
         font-size: 14px;
     }
 
+    .topmenu-button {
+        border: none;
+        background: transparent;
+        color: black;
+        font-family: inherit;
+        line-height: inherit;
+    }
+
     .topmenu-item-disabled {
         color: #d9d9d9;
         cursor: default;
@@ -306,6 +314,14 @@
     border: 1px solid rgba(33, 145, 151, 0.16);
     box-shadow: 0 10px 24px rgba(33, 145, 151, 0.08);
     font-weight: 700;
+}
+
+.pkb-nav-mobile-button {
+    width: 100%;
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
 }
 
 .pkb-nav-mobile-link.is-highlighted {
